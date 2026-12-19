@@ -145,6 +145,7 @@ class Pipeline extends Component
 
             return $id;
         });
+        \App\Security::record('parser.saved', 'project:'.$this->project);
         $this->transfer = json_encode($this->definition, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $this->dispatch('toast', message: __('Saved'));
     }
@@ -191,6 +192,7 @@ class Pipeline extends Component
             abort_unless($this->query('destinations')->find($this->target), 403);
         }
         DB::table('projects')->where('id', $this->project)->update(['destination_id' => $this->target]);
+        \App\Security::record('storage.changed', 'project:'.$this->project.'/destination:'.($this->target ?? 'database'));
         $this->dispatch('toast', message: __('Saved'));
     }
 

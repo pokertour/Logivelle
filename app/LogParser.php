@@ -162,17 +162,19 @@ class LogParser
         return [$events, count($lines) - count($events)];
     }
 
-    public static function clean($value, $depth = 0)
+    public static function clean($value, $depth = 0, ?array $fields = null)
     {
+        $fields ??= array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
         if ($depth > 12) {
             return '[…]';
         }
         if (is_array($value)) {
             foreach ($value as $key => $v) {
-                $value[$key] = preg_match('/password|passwd|secret|authorization|cookie|token|api[-_]?key|credential/i', $key) ? '[masqué]' : self::clean($v, $depth + 1);
+                $value[$key] = ((in_array(strtolower((string) $key), $fields, true) && ! ($depth === 0 && in_array($key, ['level', 'environment'], true))) || preg_match('/password|passwd|secret|authorization|cookie|token|api[-_]?key|credential|private[-_]?key|session[-_]?id/i', $key)) ? '[masqué]' : self::clean($v, $depth + 1, $fields);
             }
         } elseif (is_string($value)) {
-            $value = preg_replace('/(Bearer\s+|(?:password|token|secret|api_key)=)[^\s&]+/i', '$1[masqué]', $value);
+            $value = preg_replace('/\blv_[a-f0-9]{64}\b/i', '[masqué]', $value);
+            $value = preg_replace('/((?:Bearer|Basic)\s+|(?:password|passwd|token|secret|api[-_]?key|session[-_]?id)\s*=\s*)[^\s&]+/i', '$1[masqué]', $value);
         }
 
         return $value;

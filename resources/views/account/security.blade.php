@@ -1,5 +1,7 @@
 <x-preferences>
 @php($user=auth()->user())
+@php($required=$user->admin && \App\Security::policy()->admin_mfa)
+@if($required)<p class="muted">{{ __('Two-factor authentication is required for administrators.') }}</p>@endif
 <h2>{{ __('Security') }}</h2>
 <section class="card space-y-4">
 <div class="line"><h2>{{ __('Two-factor authentication') }}</h2><span class="state {{ $user->hasEnabledTwoFactorAuthentication()?'resolved':'ignored' }}">{{ $user->hasEnabledTwoFactorAuthentication()?__('Enabled'):__('Disabled') }}</span></div>
@@ -20,8 +22,10 @@
 <form action="{{ route('two-factor.regenerate-recovery-codes') }}" method="post">@csrf<button class="btn">{{ __('Regenerate codes') }}</button></form>
 </details>
 @endif
+@if(!$required || !$user->hasEnabledTwoFactorAuthentication())
 <form action="{{ route('two-factor.disable') }}" method="post">@csrf @method('DELETE')
 <button class="btn text-rose-600">{{ __('Disable 2FA') }}</button></form>
+@endif
 @endif
 </section>
 <section class="card space-y-4"><h2>{{ __('Linked accounts') }}</h2>

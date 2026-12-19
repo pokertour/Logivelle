@@ -21,7 +21,8 @@ class SignIn
         if ($request->input('action') === 'disable') {
             DB::table('providers')->where('driver', $driver)->update(['enabled' => false]);
 
-            return back()->with('saved', true);
+            \App\Security::record('sso.disabled', $driver);
+        return back()->with('saved', true);
         }
         $request->validate(['client' => 'required|string|max:255', 'password' => 'required|string|max:2048', 'issuer' => ($driver === 'oidc' ? 'required' : 'nullable').'|url:https|max:255']);
         $issuer = $driver === 'github' ? 'https://github.com' : rtrim($request->issuer, '/');
@@ -35,6 +36,7 @@ class SignIn
             DB::table('providers')->updateOrInsert(compact('driver'), ['issuer' => $issuer, 'client' => $request->client, 'secret' => encrypt($request->password), 'enabled' => true]);
         });
 
+        \App\Security::record('sso.configured', $driver);
         return back()->with('saved', true);
     }
 
@@ -42,6 +44,7 @@ class SignIn
     {
         DB::table('identities')->where('user_id', auth()->id())->whereIn('provider_id', DB::table('providers')->select('id')->where('driver', $driver))->delete();
 
+        \App\Security::record('identity.unlinked', $driver);
         return back()->with('saved', true);
     }
 
@@ -164,6 +167,7 @@ class SignIn
                 return $this->failure();
             }
 
+            \App\Security::record('identity.linked', $driver);
             return redirect('/security')->with('saved', true);
         }
         $user = User::find(DB::table('identities')->where($pair)->value('user_id'));

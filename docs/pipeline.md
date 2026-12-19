@@ -63,6 +63,9 @@ For maintenance, run `php artisan logivelle:compact --blocks=100` and `php artis
 
 ## Register a destination
 
+**Before upgrading an FTP installation** — Plain FTP is disabled by default, including access to historical objects. Keep the host allowlist and temporarily set LOGIVELLE_ALLOW_FTP=true if legacy archives still require FTP. Use FTPS or HTTPS S3 for new blocks and keep legacy access until those objects expire. Then remove the override.
+
+
 In **Administration → Archive storage**, choose the application, select **New destination**, provide a name and run **Test and activate**. This performs a write, read and delete. Credentials are encrypted with APP_KEY. A successful switch affects subsequent compactions. Historical blocks keep their previous destination. Keep the old credentials, host, endpoint and mount available until expiration. Switching is not a historical migration.
 
 | Driver | Server setup | Panel fields |

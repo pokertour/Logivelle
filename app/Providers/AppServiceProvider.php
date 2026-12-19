@@ -23,6 +23,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
+            session()->put('last_seen', now()->timestamp);
+            \App\Security::record('login.success', null, $event->user->id);
+        });
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class, function ($event) {
+            \App\Security::record('login.failed');
+        });
         Fortify::loginView(fn () => view('login', ['providers' => DB::table('providers')->where('enabled', true)->pluck('driver')]));
         Fortify::twoFactorChallengeView(fn () => view('account.challenge'));
         Fortify::confirmPasswordView(fn () => view('account.confirm'));

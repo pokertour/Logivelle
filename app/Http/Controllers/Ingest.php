@@ -16,7 +16,7 @@ class Ingest
     {
         abort_if(strlen($request->getContent()) > 524288, 413);
         $stream = DB::table('streams')->where('digest', hash('sha256', (string) $request->bearerToken()))->first();
-        abort_unless($stream, 401);
+        abort_unless($stream && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString()), 401);
         if ($request->is('*/heartbeat')) {
             DB::table('streams')->where('id', $stream->id)->update(['heartbeat' => now()]);
 
@@ -55,10 +55,11 @@ class Ingest
             return response()->json(['message' => 'Quota atteint'], 429, ['Retry-After' => RateLimiter::availableIn($bucket)]);
         }
         $bytes = strlen($request->getContent());
-        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs) {
+        $fields = array_filter(array_map('trim', explode(',', \App\Security::policy()->mask_fields)));
+        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields) {
             $alerts = 0;
             foreach ($events as $position => $raw) {
-                $e = LogParser::clean($raw);
+                $e = LogParser::clean($raw, 0, $fields);
                 $env = $e['environment'] ?? 'production';
                 $ex = $e['exception'] ?? [];
                 $hash = hash('sha256', json_encode([$env, $e['level'], $e['message'], $ex['class'] ?? null, $ex['file'] ?? null, $ex['line'] ?? null]));

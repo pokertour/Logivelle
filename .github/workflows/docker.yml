@@ -28,6 +28,10 @@ jobs:
           composer install --prefer-dist --no-interaction --no-progress
           php artisan key:generate --force
           vendor/bin/phpunit
+      - name: Audit locked dependencies
+        run: |
+          composer audit --locked
+          npm audit --audit-level=high
       - name: Build
         run: |
           docker build --provenance=false --sbom=false --tag "$IMAGE:sha-$GITHUB_SHA" \
@@ -48,6 +52,15 @@ jobs:
           curl -fsS -b /tmp/session -c /tmp/session -d "_token=$token" "$base/language/en"
           curl -fsS -b /tmp/session "$base/login" | grep -q '<h1>Sign in</h1>'
           curl -fsS "$base/login" | grep -q '<h1>Connexion</h1>'
+      - name: Scan runtime image with Trivy
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o trivy.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz trivy
+          ./trivy image --image-src docker --scanners vuln --no-progress --severity HIGH,CRITICAL --format json --output scan.json "$IMAGE:sha-$GITHUB_SHA"
+          ./trivy convert --format table scan.json
+          jq -e '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL" and (.FixedVersion // "") != "")] | length == 0' scan.json
       - name: Login to GHCR
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v4

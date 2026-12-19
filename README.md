@@ -37,7 +37,7 @@ docker compose exec -u www-data app php artisan logivelle:user --admin
 
 The app runs migrations before serving traffic. Compose binds port 8080 to loopback and starts the scheduler after [the health check](http://localhost:8080/api/v1/health) succeeds. The scheduler handles alerts every minute and retention and compression every five minutes. Both containers share SQLite and local archives on the **logivelle-data** volume. One Octane worker handles up to 500 requests before recycling. Set `OCTANE_WORKERS` to increase concurrency if needed.
 
-Open [localhost:8080](http://localhost:8080). Sign in, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
+Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2FA enrollment when prompted, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
 **Upgrading from Apache** — Back up SQLite and any local archives, stop the old container and remove the old host cron entry. Reuse its APP_KEY and logivelle-data volume. Copy any archives stored inside the old container into /data/archives with the same relative paths and grant the new www-data user access. The internal HTTP port is now 8000.
 
@@ -128,6 +128,18 @@ New users start without application access. Assign an existing email under **Mem
 Choose **EN** or **FR** at sign-in or in the header. Select your name at the bottom of the sidebar for your profile, password, security and notification settings. A change made while signed in is saved on the account. The charcoal theme is the default. The sun and moon controls switch themes. Internal page links use Livewire Navigate. The active sidebar route has a leading rail and a striped marker, and transitions follow the operating system’s reduced motion preference.
 
 ## Security and SSO
+
+Open **Administration → Security** and confirm your local password to manage the instance. [View the security center](docs/images/security-center.png).
+
+- New production installations with no users require administrator 2FA. Existing installations retain optional enrollment until an administrator enables enforcement. Enroll at least two administrators and store recovery codes offline. Enforced accounts cannot disable a confirmed second factor while the policy is active.
+- Password length applies to new accounts and password changes. A password change removes other database sessions and resets password confirmation. The idle timeout is capped by SESSION_LIFETIME (120 minutes by default). The session panel shows the latest 100 other active database sessions and lets an administrator end a session.
+- The stream key lifetime applies at creation or rotation. Zero keeps keys valid until revoked. To expire older keys, rotate them and update the sending servers. Expiration uses UTC and applies to all ingestion routes including heartbeats.
+- Add comma-separated structured field names such as phone or customer_id to mask incoming data across applications. Names match case-insensitively at any nesting depth. Existing archives are unchanged. Scrub free text at the source. Automatic redaction cannot guarantee removal of every secret.
+- The audit panel shows the last 100 recorded events with UTC timestamps, actor IDs when available, IP addresses and action codes. The scheduler removes entries older than 90 days daily. Protect database backups and apply the same privacy policy to them.
+
+**Upgrade notes.** Back up APP_KEY, SQLite and archives. Session encryption now defaults to enabled. Remove any explicit SESSION_ENCRYPT=false override to enable it. Users may need to sign in again. For legacy plain FTP destinations, read the [storage migration notes](docs/pipeline.md#register-a-destination) before deploying.
+
+**Deployment controls.** Use HTTPS and set APP_URL correctly. Laravel sends anti-framing, MIME, referrer and no-store headers and a CSP restricting frames, base URLs and objects. This is a partial CSP compatible with Livewire. Configure static asset headers and TLS at the proxy. The Docker workflow audits locked dependencies and scans the runtime image with Trivy before publication. Fixed critical findings block image publication. Review high and unfixed findings in the workflow logs.
 
 Open **My profile → Security** and confirm your local password. Keep a working local administrator account and back up APP_KEY. Provider secrets, TOTP secrets, recovery codes and personal channel settings are encrypted with that key.
 

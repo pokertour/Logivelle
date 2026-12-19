@@ -12,8 +12,8 @@ Artisan::command('logivelle:install', function () {
 });
 Artisan::command('logivelle:user {--admin}', function () {
     $email = strtolower(trim((string) $this->ask('E-mail')));
-    $password = $this->secret('Mot de passe (12 caractères minimum)');
-    validator(compact('email', 'password'), ['email' => 'required|email|unique:users', 'password' => 'required|string|min:12|max:72'])->validate();
+    $password = $this->secret('Mot de passe ('.\App\Security::policy()->password_min.' caractères minimum)');
+    validator(compact('email', 'password'), ['email' => 'required|email|unique:users', 'password' => \App\Security::passwordRules()])->validate();
     $user = new User(['name' => $email, 'email' => $email, 'password' => $password]);
     $user->admin = $this->option('admin');
     $user->save();
@@ -28,3 +28,7 @@ Artisan::command('logivelle:compact {--blocks=100}', function () {
 Schedule::command('logivelle:prune')->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::command('logivelle:compact')->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::call(fn () => Alerts::flush())->name('personal-alerts')->everyMinute()->withoutOverlapping(10);
+
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('security_events')
+    ->where('created_at', '<', now()->subDays(90))->delete())
+    ->name('security-history')->daily();

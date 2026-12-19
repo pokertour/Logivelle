@@ -30,6 +30,7 @@ class Administration
             'email' => $email, 'digest' => $digest, 'expires_at' => now()->addHours(48),
         ], ['email']);
 
+        \App\Security::record('invitation.created');
         $link = rtrim(config('app.url'), '/').'/invite/'.$token;
         if (in_array(config('mail.default'), ['log', 'array'])) {
             return back()->with('invitation', encrypt($link))->with('toast', __('Invitation created'));
@@ -51,6 +52,7 @@ class Administration
     {
         abort_unless(auth()->user()->admin, 403);
         DB::table('invitations')->where('id', $id)->delete();
+        \App\Security::record('invitation.revoked', 'invite:'.$id);
 
         return back()->with('toast', __('Invitation revoked'));
     }
@@ -70,12 +72,13 @@ class Administration
 
     public function accept(Request $request, string $token)
     {
-        $data = $request->validate(['name' => 'required|string|max:80', 'password' => 'required|string|min:12|max:72|confirmed']);
+        $data = $request->validate(['name' => 'required|string|max:80', 'password' => \App\Security::passwordRules().'|confirmed']);
         DB::transaction(function () use ($token, $data) {
             $invitation = $this->pending($token)->lockForUpdate()->first() ?? abort(410);
             abort_unless($this->pending($token)->delete() === 1, 410);
             abort_if(User::whereEmail($invitation->email)->exists(), 410);
-            User::create($data + ['email' => $invitation->email]);
+            $user = User::create($data + ['email' => $invitation->email]);
+            \App\Security::record('invitation.accepted', null, $user->id);
         });
 
         return redirect('/login')->with('toast', __('Account created'));

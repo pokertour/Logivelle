@@ -1,0 +1,37 @@
+<?php
+
+namespace App;
+
+use Illuminate\Support\Facades\DB;
+
+final class Security
+{
+    public static function policy(): object
+    {
+        return DB::table('security_policy')->find(1);
+    }
+
+    public static function passwordRules(): string
+    {
+        return 'required|string|min:'.self::policy()->password_min.'|max:72';
+    }
+
+    public static function record(string $action, ?string $target = null, ?int $actor = null): void
+    {
+        DB::table('security_events')->insert([
+            'actor' => $actor ?? auth()->id(),
+            'action' => $action,
+            'target' => $target,
+            'ip' => request()->ip(),
+            'created_at' => now(),
+        ]);
+    }
+
+    public static function revokeOthers(int $user): void
+    {
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table'))
+                ->where('user_id', $user)->where('id', '!=', session()->getId())->delete();
+        }
+    }
+}

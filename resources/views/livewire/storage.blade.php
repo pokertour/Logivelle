@@ -10,7 +10,7 @@
 <details><summary>+ {{ __('New destination') }}</summary>
 <form class="space-y-3" x-data="{pw:''}" x-on:submit.prevent="await $wire.destination(pw);pw=''">
 <label>{{ __('Name') }}<input class="ctrl" wire:model="destinationName" required></label>
-<label>{{ __('Backend') }}<select class="ctrl" wire:model.live="driver"><option value="path">{{ __('Local path') }}</option><option value="nfs">NFS</option><option value="s3">S3</option><option value="ftps">FTPS</option><option value="ftp">FTP</option></select></label>
+<label>{{ __('Backend') }}<select class="ctrl" wire:model.live="driver"><option value="path">{{ __('Local path') }}</option><option value="nfs">NFS</option><option value="s3">S3</option><option value="ftps">FTPS</option>@if(config('archives.allow_ftp'))<option value="ftp">FTP</option>@endif</select></label>
 @if($driver==='s3')
 <label>Bucket<input class="ctrl" wire:model="bucket" required></label>
 <label>{{ __('Region') }}<input class="ctrl" wire:model="region" placeholder="eu-west-3" required></label>

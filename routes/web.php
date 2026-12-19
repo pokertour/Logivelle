@@ -58,3 +58,9 @@ Route::middleware(['guest', 'throttle:20,1'])->group(function () {
 });
 Route::view('/{project}/integrations/{stream}', 'integration')
     ->whereNumber(['project', 'stream'])->middleware('auth');
+
+Route::middleware(['auth', 'password.confirm'])->prefix('admin/security')->controller(\App\Http\Controllers\SecurityCenter::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'save');
+    Route::delete('/sessions/{reference}', 'revoke')->middleware('throttle:30,1');
+});

@@ -48,6 +48,7 @@ class Console extends Component
     {
         $this->manage();
         DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->delete();
+        \App\Security::record('events.purged', 'project:'.$this->project);
         if (Archive::collect($this->project)) {
             $this->addError('archive', __('External deletion pending.'));
         } else {
@@ -120,6 +121,7 @@ class Console extends Component
         $this->validate(['email' => 'required|email|exists:users', 'role' => 'in:reader,developer,admin']);
         $id = User::whereEmail($this->email)->firstOrFail()->id;
         DB::table('members')->updateOrInsert(['project_id' => $this->project, 'user_id' => $id], ['role' => $this->role]);
+        \App\Security::record('member.'.$this->role, 'project:'.$this->project.'/user:'.$id);
         $this->reset('email', 'role');
         $this->dispatch('toast', message: __('Saved'));
     }
@@ -128,6 +130,7 @@ class Console extends Component
     {
         $this->manage();
         $this->members()->where('user_id', $id)->delete();
+        \App\Security::record('member.removed', 'project:'.$this->project.'/user:'.$id);
         DB::table('subscriptions')->where('user_id', $id)->where('project_id', $this->project)->delete();
         $this->dispatch('toast', message: __('Saved'));
     }
@@ -137,6 +140,7 @@ class Console extends Component
         $this->manage();
         $this->validate(['quota' => 'required|integer|min:1|max:1000000', 'days' => 'required|integer|min:1|max:3650', 'alert' => 'nullable|email|max:254']);
         DB::table('projects')->where('id', $this->project)->update(['quota' => $this->quota, 'days' => $this->days, 'alert' => $this->alert ?: null]);
+        \App\Security::record('settings.updated', 'project:'.$this->project);
         $this->dispatch('toast', message: __('Saved'));
     }
 
@@ -145,6 +149,7 @@ class Console extends Component
         $this->edit();
         $this->validate(['stream' => ['required', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)]]);
         DB::table('streams')->insert(['name' => $this->stream, 'project_id' => $this->project]);
+        \App\Security::record('stream.created', 'project:'.$this->project);
         $this->reset('stream');
         $this->dispatch('toast', message: __('Saved'));
     }
@@ -153,8 +158,13 @@ class Console extends Component
     {
         $this->manage();
         $token = 'lv_'.bin2hex(random_bytes(32));
-        $changed = $this->streams()->where('id', $id)->update(['digest' => $revoke ? null : hash('sha256', $token)]);
+        $days = \App\Security::policy()->key_days;
+        $changed = $this->streams()->where('id', $id)->update([
+            'digest' => $revoke ? null : hash('sha256', $token),
+            'key_expires_at' => $days && ! $revoke ? now()->addDays($days) : null,
+        ]);
         if ($changed) {
+            \App\Security::record($revoke ? 'key.revoked' : 'key.rotated', 'stream:'.$id);
             $this->dispatch('toast', message: __('Saved'));
         }
         if ($changed && ! $revoke) {
@@ -190,8 +200,11 @@ class Console extends Component
         $projects = $this->projects()->orderBy('name')->get(['id', 'name']);
         $current = $projects->firstWhere('id', $this->project);
         abort_if($this->project !== null && ! $current, 403);
-        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', DB::raw('digest is not null as active')]);
+        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'key_expires_at', DB::raw('digest is not null as active')]);
         $members = $access === 'admin' ? $this->members()->join('users', 'users.id', '=', 'members.user_id')->get(['user_id', 'email', 'role']) : [];
+        foreach ($streams as $stream) {
+            $stream->active = $stream->active && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString());
+        }
         $base = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')->join('streams as s', 'i.stream_id', '=', 's.id')->join('projects as p', 's.project_id', '=', 'p.id')->whereIn('s.id', $streams->pluck('id'));
         $end = now()->startOfHour();
         $start = $end->copy()->subHours(23);

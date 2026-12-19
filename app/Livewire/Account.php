@@ -15,9 +15,12 @@ class Account extends Component
 
     public function password(string $current, string $password)
     {
-        validator(compact('current', 'password'), ['current' => 'required|current_password', 'password' => 'required|string|min:12|max:72'])->validate();
+        validator(compact('current', 'password'), ['current' => 'required|current_password', 'password' => \App\Security::passwordRules()])->validate();
         auth()->user()->update(['password' => $password]);
-        session()->regenerate();
+        \App\Security::revokeOthers(auth()->id());
+        session()->regenerate(true);
+        session()->forget('auth.password_confirmed_at');
+        \App\Security::record('password.changed');
         $this->dispatch('toast', message: __('Password changed'));
     }
 
@@ -27,6 +30,7 @@ class Account extends Component
         $this->validate(['name' => 'required|string|max:80|unique:projects']);
         $id = DB::table('projects')->insertGetId(['name' => $this->name]);
 
+        \App\Security::record('application.created', 'project:'.$id);
         session()->flash('toast', __('Application created'));
         $this->redirect('/'.$id, navigate: true);
     }

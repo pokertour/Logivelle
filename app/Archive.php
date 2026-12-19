@@ -29,7 +29,7 @@ class Archive
                 $config += ['endpoint' => $url, 'use_path_style_endpoint' => true];
             }
         } else {
-            if (! in_array($options['host'], config('archives.ftp_hosts'), true)) {
+            if (($driver !== 'ftps' && ! config('archives.allow_ftp')) || ! in_array($options['host'], config('archives.ftp_hosts'), true)) {
                 throw new RuntimeException('Host not allowed');
             }
             $config = ['driver' => 'ftp', 'port' => config('archives.ftp_port', 21), 'host' => $options['host'], 'root' => $options['folder'], 'username' => $options['username'], 'password' => $options['password'], 'ssl' => $driver === 'ftps', 'passive' => true, 'ignorePassiveAddress' => true, 'timeout' => 8, 'maxTries' => 1];

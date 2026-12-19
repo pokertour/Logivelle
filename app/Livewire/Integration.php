@@ -19,7 +19,8 @@ class Integration extends Component
     {
         $application = Alerts::projects(auth()->user())->find($this->project) ?? abort(403);
         $source = DB::table('streams')->where('project_id', $this->project)
-            ->find($this->stream, ['name', DB::raw('digest is not null as active')]) ?? abort(404);
+            ->find($this->stream, ['name', 'key_expires_at', DB::raw('digest is not null as active')]) ?? abort(404);
+        $source->active = $source->active && (! $source->key_expires_at || $source->key_expires_at > now()->toDateTimeString());
         $received = DB::table('events')->join('issues', 'events.issue_id', '=', 'issues.id')
             ->where('issues.stream_id', $this->stream)
             ->where('events.message', 'Logivelle connection test')->max('received');

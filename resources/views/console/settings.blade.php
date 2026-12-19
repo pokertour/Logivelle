@@ -1,6 +1,6 @@
 <section class="card space-y-4"><h2>{{ __('Data streams') }}</h2><p class="muted">{{ __('Each stream has a dedicated key. Rotating it immediately revokes the previous key.') }}</p>
 @foreach($streams as $s)
-<div class="line flex-wrap"><div class="flex items-center flex-wrap gap-3"><x-link class="btn" :href="'/'.$project.'/integrations/'.$s->id">{{ __('Integrations') }}</x-link><div><b>{{ $s->name }}</b><p class="muted">{{ $s->active?__('Active key'):__('No key') }} · {{ __('Last heartbeat') }} {{ $s->heartbeat??'—' }}</p></div></div>
+<div class="line flex-wrap"><div class="flex items-center flex-wrap gap-3"><x-link class="btn" :href="'/'.$project.'/integrations/'.$s->id">{{ __('Integrations') }}</x-link><div><b>{{ $s->name }}</b><p class="muted">{{ $s->active?__('Active key'):($s->key_expires_at?__('Expired'):__('No key')) }} @if($s->key_expires_at) · {{ $s->key_expires_at }} UTC @endif · {{ __('Last heartbeat') }} {{ $s->heartbeat??'—' }}</p></div></div>
 @if($access==='admin')
 <div class="flex gap-2"><x-confirm :message="__('Create a key and revoke the previous one?')" action="$wire.rotate({{ $s->id }})">{{ $s->active?__('Rotate'):__('Create key') }}</x-confirm>
 @if($s->active)<x-confirm :message="__('Revoke key?')" action="key=''; $wire.rotate({{ $s->id }},true)">{{ __('Revoke') }}</x-confirm>@endif</div>
