@@ -1,0 +1,82 @@
+# Parsing, retention and storage
+
+Select an application and open **Parsing & storage**. Readers can view current policies and statistics. Application administrators manage parser definitions, stream assignments and retention. Instance administrators register storage destinations. An application administrator can switch between registered destinations for that application.
+
+![Live parser preview, stream settings and storage statistics](images/pipeline.png)
+
+## First parser
+
+1. Choose **New parser**, enter a name and select a format. The presets cover plain text, Laravel, Symfony/Monolog, PHP errors, common Apache and Nginx access logs, simple syslog, Python, Node.js, Docker JSON and custom JSON. They target common layouts and may need adjustment for your installation.
+2. Select **Custom regex** to use a PCRE expression without delimiters. Use a named message capture. Paste sample lines in the preview to check the first five results. Use synthetic data when testing.
+3. Save, then select a stream and the parser in **Stream policies**. Click **Apply**. Repeat to reuse a definition across streams in this application.
+4. Saved edits affect future incoming text immediately. Load a previous version and save to restore it. Copy the JSON definition to share it, or import it as a new draft. Existing events keep their original interpretation.
+
+Example expression and input
+
+```regex
+^\[(?<timestamp>[^\]]+)\]\s+(?<environment>[\w-]+)\.(?<level>\w+):\s*(?<message>.+)$
+```
+
+```text
+[2026-03-15 14:32:18] production.ERROR: Database connection failed
+```
+
+Level aliases such as WARN and FATAL are normalized. Missing levels use the configured default. Additional captures are stored under context. JSON paths use dotted keys such as data.message. A valid timestamp is displayed as source_time in context when it matches the configured PHP date format and time zone. Laravel defaults to Y-m-d H:i:s. For common access logs use d/M/Y:H:i:s O. Receipt time in UTC drives retention and dashboard calculations.
+
+Exclusions run before custom masking and extraction. A nonmatching line either rejects the whole batch or is retained with a fallback message and raw text. Invalid expressions and execution-limit errors reject the request. Patterns are capped at 1,024 bytes with PCRE match and depth limits. Raw retention is off by default for matching events. Text exceeding 4,000 message characters is preserved in context with a truncated searchable message. Built-in redaction is best effort. Remove credentials before shipping logs.
+
+## Send logs
+
+All three endpoints use the existing Bearer stream key, 512 KiB body limit and application quota. Send 1–50 nonempty records of up to 64 KiB each. Native JSON at /api/v1/events and /api/v1/events/batch always bypasses the selected parser.
+
+```bash
+read -rsp 'Stream key: ' KEY
+API=http://localhost:8080/api/v1
+curl -H "Authorization: Bearer $KEY" -H 'Content-Type: text/plain' \
+  --data-binary '[2026-03-15 14:32:18] production.ERROR: Database connection failed' "$API/logs"
+
+curl -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"logs":["[2026-03-15 14:33:00] staging.INFO: Ready"]}' "$API/logs/batch"
+
+# Use a separate stream with JSON parsing or no assigned parser.
+read -rsp 'JSON stream key: ' JSON_KEY
+printf '%s\n' '{"message":"Started","level":"info"}' '{"message":"Failed","level":"error"}' |
+  curl -H "Authorization: Bearer $JSON_KEY" -H 'Content-Type: application/x-ndjson' \
+  --data-binary @- "$API/logs/ndjson"
+unset KEY JSON_KEY
+```
+
+Text requests split on newlines unless the multiline option is enabled. Batch strings remain separate even with embedded newlines. Without an assigned parser, NDJSON uses the JSON preset and other log routes use plain text. The response includes accepted and excluded counts. Each accepted retry creates another occurrence.
+
+## Expiry and compression
+
+Run the Laravel scheduler every minute. Every five minutes, the scheduler prunes expired events and compacts local details. A stream can override application retention with 1–87,600 hours. Clear the override to inherit 1–3,650 days. Changes apply to existing history. Expiration uses five-minute UTC buckets and occurs on the next successful cleanup after the whole bucket expires. A stopped scheduler leaves data in place.
+
+Each gzip level 6 block contains up to 500 event payloads for one stream and one time bucket. The target is 2 MiB of normalized input per block. A JSON map associates event IDs with serialized payloads. Blocks use the database by default. Before replacing local details, Logivelle reads back the stored block and checks its SHA-256 digest and bytes. A failed transfer keeps the event details in SQL for retry. The searchable message is shared per issue after compaction. Time, level, environment and group metadata stay in SQL. Selecting an event reads only its block.
+
+- **Received** counts HTTP body bytes for retained events since this upgrade, including batch framing. A request with accepted rows attributes its bytes across them. Fully excluded or invalid requests add zero. Legacy intake sizes are unknown.
+- **JSON before gzip** sums normalized payload bytes for compacted rows, including legacy records. **Compressed** sums actual gzip object lengths. **Space saved** compares these two measurements. Small or unique logs can expand.
+- Metrics exclude SQL rows, indexes, filesystem allocation, object-store metadata, backups and deleted object versions. SQLite normally reuses freed pages. Its file size may not decrease. Schedule an offline VACUUM with sufficient free disk space only if necessary.
+- **Pending** counts uncompacted records. **Matched** and **Unmatched** cover parsed retained records only. Native events bypass these counters.
+
+For maintenance, run `php artisan logivelle:compact --blocks=100` and `php artisan logivelle:prune`. The scheduled compactor processes at most 100 blocks per pass. Monitor the pending count and adjust frequency or run additional passes for backlogs. Avoid simultaneous maintenance runs. Back up SQL, APP_KEY and all external archive objects together.
+
+## Register a destination
+
+Under **Archive storage → New destination**, provide a name and run **Test and activate**. This performs a write, read and delete. Credentials are encrypted with APP_KEY. A successful switch affects subsequent compactions. Historical blocks keep their previous destination. Keep the old credentials, host, endpoint and mount available until expiration. Switching is not a historical migration.
+
+| Driver | Server setup | Panel fields |
+| --- | --- | --- |
+| Local path | Precreate a writable subdirectory of LOGIVELLE_ARCHIVE_ROOT, default storage/app/archives. Keep it outside the web root. | Relative directory, e.g. team-a |
+| NFS | Mount on the host first. Bind the volume into the container. Create a .logivelle-volume file on the mounted share to guard against missing mounts. | Relative directory containing that marker |
+| S3 | Use AWS or set LOGIVELLE_S3_ENDPOINT for a trusted S3-compatible service with path-style access. | Bucket, region, access key and secret |
+| FTP / FTPS | Set LOGIVELLE_FTP_HOSTS to a comma-separated allowlist and LOGIVELLE_FTP_PORT (default 21). Use a dedicated account. | Host, relative directory, username and password |
+
+Docker example for a pre-mounted writable share at /mnt/team-a, with the marker on the share. Add these flags to the existing docker run command.
+
+```bash
+-e LOGIVELLE_ARCHIVE_ROOT=/archives \
+--mount type=bind,src=/mnt/team-a,dst=/archives/team-a
+```
+
+The scheduler and web process must see the same path and credentials. Use durable volumes, dedicated private buckets and minimal read/write/delete permissions under logivelle/. Raw FTP exposes both credentials and logs. Prefer private storage or HTTPS S3. Gzip is compression, not encryption. Configure encryption at rest on the target. An unavailable target prevents archived detail access but leaves search and summaries available. External deletion failures are tracked and retried. Configure object version expiration separately for versioned buckets.

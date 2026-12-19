@@ -252,3 +252,13 @@ aside .nav.active .locator{
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+.pipeline label{display:grid;min-width:0;gap:6px;color:var(--muted)}
+.pipeline .check{display:flex;align-items:center;gap:8px}
+.pipeline textarea,.policy{font-family:var(--mono);font-size:12px}
+.pipeline .ctrl{color:var(--ink);background:var(--bg)}
+.pipeline summary{color:var(--accent);padding-left:0}
+.pipeline .policy{display:grid;grid-template-columns:2fr 2fr 1fr;gap:10px;padding-block:9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.pipeline .feedback:not(:empty){position:sticky;top:8px;z-index:3;background:var(--paper);padding:8px}
+.pipeline .metric strong{font-size:18px}
+.pipeline .line label{flex:1 1 165px}
+@media(max-width:740px){.pipeline .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pipeline .metric strong{font-size:15px}.pipeline .card{min-width:0}}

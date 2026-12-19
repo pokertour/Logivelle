@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Alerts;
+use App\Archive;
+use App\LogParser;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class Pipeline extends Component
+{
+    #[Locked]
+    public int $project;
+
+    #[Locked]
+    public ?int $editing = null;
+
+    public string $name = '';
+
+    public string $sample = '';
+
+    public string $transfer = '';
+
+    public string $driver = 'path';
+
+    public string $destinationName = '';
+
+    public string $folder = '';
+
+    public string $username = '';
+
+    public string $bucket = '';
+
+    public string $region = '';
+
+    public string $host = '';
+
+    public ?int $parser = null;
+
+    public ?int $hours = null;
+
+    public ?int $stream = null;
+
+    public ?int $target = null;
+
+    public array $definition = ['kind' => 'laravel', 'pattern' => '', 'level' => 'info', 'failure' => 'reject', 'raw' => false, 'multiline' => false, 'timezone' => 'UTC', 'date_format' => 'Y-m-d H:i:s', 'exclude' => '', 'mask' => '', 'message_path' => '', 'level_path' => ''];
+
+    public function mount(int $project)
+    {
+        $this->project = $project;
+        $this->target = $this->application()->destination_id;
+        $this->stream = $this->query('streams')->value('id');
+        $this->updatedStream();
+    }
+
+    private function application()
+    {
+        return Alerts::projects(auth()->user())->find($this->project) ?? abort(403);
+    }
+
+    private function admin(): bool
+    {
+        return auth()->user()->admin || $this->query('members')->where('user_id', auth()->id())->value('role') === 'admin';
+    }
+
+    private function guard()
+    {
+        abort_unless($this->admin(), 403);
+    }
+
+    private function query($table)
+    {
+        return DB::table($table)->where('project_id', $this->project);
+    }
+
+    public function updatedStream()
+    {
+        $this->application();
+        $stream = $this->query('streams')->find($this->stream);
+        $this->parser = $stream?->parser_id;
+        $this->hours = $stream?->retention_hours;
+    }
+
+    public function assign()
+    {
+        $this->guard();
+        $this->validate(['hours' => 'nullable|integer|min:1|max:87600', 'stream' => 'required|integer']);
+        if ($this->parser !== null) {
+            abort_unless($this->query('parsers')->find($this->parser), 403);
+        }
+        abort_unless($this->query('streams')->find($this->stream), 403);
+        $this->query('streams')->where('id', $this->stream)->update(['parser_id' => $this->parser, 'retention_hours' => $this->hours]);
+        session()->flash('saved', true);
+    }
+
+    private function validatedDefinition(): array
+    {
+        $d = $this->validate([
+            'definition' => 'array:kind,pattern,level,failure,raw,multiline,timezone,date_format,exclude,mask,message_path,level_path',
+            'definition.kind' => ['required', Rule::in(array_keys(LogParser::PRESETS))],
+            'definition.pattern' => 'nullable|string|max:1024', 'definition.exclude' => 'nullable|string|max:1024', 'definition.mask' => 'nullable|string|max:1024',
+            'definition.level' => ['required', Rule::in(LogParser::LEVELS)], 'definition.failure' => 'required|in:reject,keep', 'definition.raw' => 'boolean', 'definition.multiline' => 'boolean',
+            'definition.timezone' => 'required|timezone', 'definition.date_format' => 'nullable|string|max:80', 'definition.message_path' => 'nullable|string|max:100', 'definition.level_path' => 'nullable|string|max:100',
+        ])['definition'];
+        foreach (['message_path', 'level_path'] as $field) {
+            if (empty($d[$field])) {
+                unset($d[$field]);
+            } elseif (! preg_match('/^[a-zA-Z0-9_.-]+$/D', $d[$field])) {
+                throw ValidationException::withMessages([$field => __('Invalid field path.')]);
+            }
+        }
+        LogParser::check($d);
+
+        return $d;
+    }
+
+    public function saveParser()
+    {
+        $this->guard();
+        $this->validate(['name' => ['required', 'string', 'max:80', Rule::unique('parsers', 'name')->where('project_id', $this->project)->ignore($this->editing)]]);
+        $json = json_encode($this->validatedDefinition(), JSON_THROW_ON_ERROR);
+        $this->editing = DB::transaction(function () use ($json) {
+            $data = ['name' => $this->name, 'definition' => $json, 'project_id' => $this->project];
+            if ($this->editing) {
+                $id = $this->editing;
+                abort_unless($this->query('parsers')->find($id), 403);
+                $this->query('parsers')->where('id', $id)->update($data);
+            } else {
+                $id = DB::table('parsers')->insertGetId($data);
+            }
+            DB::table('parser_versions')->insert(['parser_id' => $id, 'definition' => $json, 'created_at' => now()]);
+
+            return $id;
+        });
+        $this->transfer = json_encode($this->definition, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        session()->flash('saved', true);
+    }
+
+    public function edit(int $id, ?int $version = null)
+    {
+        $this->guard();
+        $p = $this->query('parsers')->find($id) ?? abort(403);
+        $definition = $version ? (DB::table('parser_versions')->where('parser_id', $id)->find($version) ?? abort(404))->definition : $p->definition;
+        $this->reset('definition', 'sample');
+        $this->editing = $id;
+        $this->name = $p->name;
+        $this->definition = array_replace($this->definition, json_decode($definition, true));
+        $this->transfer = json_encode($this->definition, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    }
+
+    public function freshParser()
+    {
+        $this->guard();
+        $this->reset('definition', 'editing', 'name', 'sample', 'transfer');
+        $this->resetValidation();
+    }
+
+    public function import()
+    {
+        $this->guard();
+        $this->validate(['transfer' => 'required|json|max:8192']);
+        $data = json_decode($this->transfer, true);
+        if (! is_array($data)) {
+            $this->addError('transfer', __('Invalid definition.'));
+
+            return;
+        }
+        $this->reset('definition', 'editing', 'name');
+        $this->definition = array_replace($this->definition, $data);
+        $this->validatedDefinition();
+    }
+
+    public function activate()
+    {
+        $this->guard();
+        if ($this->target !== null) {
+            abort_unless($this->query('destinations')->find($this->target), 403);
+        }
+        DB::table('projects')->where('id', $this->project)->update(['destination_id' => $this->target]);
+        session()->flash('saved', true);
+    }
+
+    public function destination(string $password)
+    {
+        abort_unless(auth()->user()->admin, 403);
+        $this->application();
+        $this->validate(['destinationName' => ['required', 'max:80', Rule::unique('destinations', 'name')->where('project_id', $this->project)], 'driver' => 'required|in:s3,path,nfs,ftp,ftps']);
+        if ($this->driver === 's3') {
+            $this->validate(['region' => ['required', 'regex:/^[a-z0-9-]{2,40}$/D'], 'bucket' => ['required', 'regex:/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/D']]);
+            $options = ['region' => $this->region, 'bucket' => $this->bucket];
+        } else {
+            $this->validate(['folder' => ['required', 'max:255', 'regex:~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$~D']]);
+            $options = ['folder' => $this->folder, 'host' => $this->host];
+        }
+        if (in_array($this->driver, ['ftp', 'ftps', 's3'])) {
+            $this->validate(['username' => 'required|max:256']);
+            validator(compact('password'), ['password' => 'required|string|max:2048'])->validate();
+            $options += ['username' => $this->username, 'password' => $password];
+        }
+        try {
+            Archive::probe($this->driver, $options);
+        } catch (\Throwable) {
+            $this->addError('driver', __('Storage test failed. Check access, path and server configuration.'));
+
+            return;
+        }
+        $this->target = DB::table('destinations')->insertGetId(['project_id' => $this->project, 'name' => $this->destinationName, 'driver' => $this->driver, 'settings' => encrypt($options)]);
+        $this->activate();
+        $this->reset('destinationName', 'folder', 'host', 'username', 'region', 'bucket');
+    }
+
+    public function render()
+    {
+        $app = $this->application();
+        $admin = $this->admin();
+        $streams = $this->query('streams')->get(['id', 'name', 'parser_id', 'retention_hours']);
+        $parsers = $this->query('parsers')->get(['id', 'name'])->keyBy('id');
+        $targets = $this->query('destinations')->get(['id', 'name', 'driver'])->keyBy('id');
+        $versions = $this->editing && $admin ? DB::table('parser_versions')->where('parser_id', $this->editing)->latest('id')->get(['id', 'created_at']) : [];
+        $preview = null;
+        if ($admin && $this->sample !== '') {
+            try {
+                $config = $this->validatedDefinition();
+                $lines = ($config['multiline'] ?? false) ? [$this->sample] : preg_split('/\r?\n/', trim($this->sample), 6);
+                $preview = array_map(fn ($line) => LogParser::parse($line, $config) ?? __('Excluded'), array_slice($lines, 0, 5));
+            } catch (ValidationException $e) {
+                $preview = $e->getMessage();
+            }
+        }
+        $stats = Archive::stats($this->project);
+
+        return view('livewire.pipeline',compact('stats','app','streams','parsers','targets','versions','preview','admin'));
+    }
+}

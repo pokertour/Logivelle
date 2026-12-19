@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Alerts;
+use App\LogParser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -21,9 +22,19 @@ class Ingest
 
             return response()->noContent();
         }
-        abort_unless($request->isJson(), 415);
-        $data = $request->json()->all();
-        $data = $request->is('*/batch') ? $data : ['events' => [$data]];
+        $logs = $request->is('api/v1/logs*');
+        $excluded = 0;
+        if ($logs) {
+            [$parsed,$excluded] = LogParser::receive($request, $stream);
+            if (! $parsed) {
+                return response()->json(['accepted' => 0, 'excluded' => $excluded], 201);
+            }
+            $data = ['events' => $parsed];
+        } else {
+            abort_unless($request->isJson(), 415);
+            $data = $request->json()->all();
+            $data = $request->is('*/batch') ? $data : ['events' => [$data]];
+        }
         $events = Validator::make($data, [
             'events' => 'required|array|list|min:1|max:50',
             'events.*' => 'array:message,level,environment,release,context,tags,exception',
@@ -43,10 +54,11 @@ class Ingest
         if (RateLimiter::increment($bucket, 60, count($events)) > $project->quota) {
             return response()->json(['message' => 'Quota atteint'], 429, ['Retry-After' => RateLimiter::availableIn($bucket)]);
         }
-        $count = DB::transaction(function () use ($stream, $events) {
+        $bytes = strlen($request->getContent());
+        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs) {
             $alerts = 0;
-            foreach ($events as $raw) {
-                $e = $this->clean($raw);
+            foreach ($events as $position => $raw) {
+                $e = LogParser::clean($raw);
                 $env = $e['environment'] ?? 'production';
                 $ex = $e['exception'] ?? [];
                 $hash = hash('sha256', json_encode([$env, $e['level'], $e['message'], $ex['class'] ?? null, $ex['file'] ?? null, $ex['line'] ?? null]));
@@ -59,7 +71,8 @@ class Ingest
                 if (($created || $issue->status === 'resolved') && in_array($e['level'], ['error', 'critical', 'alert', 'emergency'])) {
                     $alerts = max($alerts, $e['level'] === 'error' ? 1 : 2);
                 }
-                DB::table('events')->insert(['issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
+                $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                DB::table('events')->insert(['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
             }
 
             return $alerts;
@@ -75,22 +88,6 @@ class Ingest
             }
         }
 
-        return response()->json(['accepted' => count($events)], 201);
-    }
-
-    private function clean($value, $depth = 0)
-    {
-        if ($depth > 12) {
-            return '[…]';
-        }
-        if (is_array($value)) {
-            foreach ($value as $key => $v) {
-                $value[$key] = preg_match('/password|passwd|secret|authorization|cookie|token|api[-_]?key|credential/i', $key) ? '[masqué]' : $this->clean($v, $depth + 1);
-            }
-        } elseif (is_string($value)) {
-            $value = preg_replace('/(Bearer\s+|(?:password|token|secret|api_key)=)[^\s&]+/i', '$1[masqué]', $value);
-        }
-
-        return $value;
+        return response()->json(['accepted' => count($events), 'excluded' => $excluded], 201);
     }
 }

@@ -4,7 +4,9 @@
 <div class="line">
 <h1>{{ $current?->name ?? __('Overview') }}{{ $settings?' / '.__('Settings'):'' }}</h1>
 @if($current)
-<x-link class="btn" :href="'/'.$current->id.($settings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $settings?__('Back to events'):__('Streams and settings') }}</x-link>
+<div class="flex flex-wrap gap-2">
+<x-link class="btn" :href="'/'.$current->id.'/pipeline'"><flux:icon.server-stack class="size-4"/>{{ __('Parsing & storage') }}</x-link>
+<x-link class="btn" :href="'/'.$current->id.($settings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $settings?__('Back to events'):__('Streams and settings') }}</x-link></div>
 @endif
 </div>
 @if($settings)

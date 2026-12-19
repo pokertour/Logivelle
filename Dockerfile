@@ -1,6 +1,6 @@
 FROM php:8.4-apache-bookworm AS base
 WORKDIR /var/www/html
-RUN a2enmod rewrite && sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /etc/apache2/sites-available/000-default.conf \
+RUN if ! php -m | grep -qx ftp; then docker-php-ext-install ftp; fi && a2enmod rewrite && sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /etc/apache2/sites-available/000-default.conf \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 FROM base AS backend

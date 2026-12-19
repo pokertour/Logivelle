@@ -1,0 +1,180 @@
+<?php
+
+namespace App;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class LogParser
+{
+    const LEVELS = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
+
+    const PRESETS = [
+        'text' => '(?<message>.+)',
+        'laravel' => '^\[(?<timestamp>[^\]]+)\]\s+(?<environment>[\w-]+)\.(?<level>\w+):\s*(?<message>.+)$',
+        'monolog' => '^\[(?<timestamp>[^\]]+)\]\s+(?<channel>[\w-]+)\.(?<level>\w+):\s*(?<message>.+)$',
+        'php' => '^\[(?<timestamp>[^\]]+)\]\s+(?:PHP )?(?<level>Fatal error|Warning|Notice|Error|Parse error):\s*(?<message>.+)$',
+        'nginx' => '^(?<ip>\S+) \S+ \S+ \[(?<timestamp>[^\]]+)\] "(?<message>[^"]+)" (?<status>\d{3}) (?<bytes>\S+)',
+        'apache' => '^(?<ip>\S+) \S+ \S+ \[(?<timestamp>[^\]]+)\] "(?<message>[^"]+)" (?<status>\d{3}) (?<bytes>\S+)',
+        'syslog' => '^(?:<\d+>)?(?<timestamp>\w{3}\s+\d+ \d\d:\d\d:\d\d|\S+)\s+(?<host>\S+)\s+(?<service>[^:]+):\s*(?<message>.+)$',
+        'python' => '^(?<level>DEBUG|INFO|WARNING|ERROR|CRITICAL):(?<logger>[^:]+):(?<message>.+)$',
+        'node' => '^\[?(?<level>debug|info|warn|error|fatal)\]?[ :]+(?<message>.+)$',
+        'json' => '', 'docker' => '', 'regex' => '',
+    ];
+
+    public static function check(array $config): void
+    {
+        foreach (['pattern', 'exclude', 'mask'] as $field) {
+            if (($config[$field] ?? '') !== '') {
+                self::match($config[$field], '');
+            }
+        }
+        if ($config['kind'] === 'regex' && ! str_contains($config['pattern'] ?? '', '<message>')) {
+            self::invalid('Add a named message capture.');
+        }
+    }
+
+    private static function invalid(string $message): never
+    {
+        throw ValidationException::withMessages(['parser' => __($message)]);
+    }
+
+    private static function expression(string $pattern): string
+    {
+        if (strlen($pattern) > 1024 || str_contains($pattern, "\x1f") || str_contains($pattern, '(*') || preg_match('/\{\d{4,}/', $pattern)) {
+            self::invalid('Invalid or expensive expression.');
+        }
+
+        return "\x1f(*LIMIT_MATCH=50000)(*LIMIT_DEPTH=256)".$pattern."\x1fsu";
+    }
+
+    private static function match(string $pattern, string $line): array
+    {
+        $ok = @preg_match(self::expression($pattern), $line, $matches, PREG_UNMATCHED_AS_NULL);
+        if ($ok === false) {
+            self::invalid('Invalid or expensive expression.');
+        }
+
+        return array_filter($matches, fn ($v, $k) => is_string($k) && $v !== null, ARRAY_FILTER_USE_BOTH);
+    }
+
+    public static function parse(string $line, array $config): ?array
+    {
+        if (! mb_check_encoding($line, 'UTF-8') || strlen($line) > 65536 || trim($line) === '') {
+            self::invalid('Invalid or oversized log.');
+        }
+        if (($config['exclude'] ?? '') !== '') {
+            $hit = @preg_match(self::expression($config['exclude']), $line);
+            if ($hit === false) {
+                self::invalid('Invalid or expensive expression.');
+            }
+            if ($hit) {
+                return null;
+            }
+        }
+        if (($config['mask'] ?? '') !== '') {
+            $line = @preg_replace(self::expression($config['mask']), '[redacted]', $line, -1) ?? self::invalid('Invalid or expensive expression.');
+            if (strlen($line) > 65536) {
+                self::invalid('Invalid or oversized log.');
+            }
+        }
+        $kind = $config['kind'];
+        if (in_array($kind, ['json', 'docker'])) {
+            $decoded = json_decode($line, true, 32);
+            $fields = is_array($decoded) ? $decoded : [];
+            $fields['message'] = data_get($fields, $config['message_path'] ?? ($kind === 'docker' ? 'log' : 'message'));
+            $fields['level'] = data_get($fields, $config['level_path'] ?? 'level_name') ?? $fields['level'] ?? null;
+            if ($kind === 'docker' && ($fields['stream'] ?? '') === 'stderr') {
+                $fields['level'] = 'error';
+            }
+        } else {
+            $fields = self::match($kind === 'regex' ? $config['pattern'] : self::PRESETS[$kind], $line);
+        }
+        $failed = ! is_string($fields['message'] ?? null) || trim($fields['message']) === '';
+        if ($failed && ($config['failure'] ?? 'reject') === 'reject') {
+            self::invalid('The log does not match the parser.');
+        }
+        $message = $failed ? $line : $fields['message'];
+        $level = is_scalar($fields['level'] ?? null) ? strtolower((string) $fields['level']) : '';
+        $level = match ($level) {
+            'warn','wrn' => 'warning','fatal','fatal error','crit' => 'critical','parse error','err' => 'error','emerg' => 'emergency',default => $level
+        };
+        if (in_array($kind, ['nginx', 'apache']) && isset($fields['status'])) {
+            $level = $fields['status'] >= 500 ? 'error' : ($fields['status'] >= 400 ? 'warning' : 'info');
+        }
+        $event = ['message' => mb_substr($message, 0, 4000), 'level' => in_array($level, self::LEVELS) ? $level : ($config['level'] ?? 'info')];
+        if (is_string($fields['environment'] ?? null) && trim($fields['environment']) !== '') {
+            $event['environment'] = $fields['environment'];
+        }
+        if (isset($fields['timestamp']) && is_string($fields['timestamp']) && ! empty($config['date_format'])) {
+            $stamp = \DateTimeImmutable::createFromFormat($config['date_format'], $fields['timestamp'], new \DateTimeZone($config['timezone'] ?? 'UTC'));
+            if ($stamp) {
+                $fields['source_time'] = $stamp->format(DATE_ATOM);
+            }
+        }
+        unset($fields['message'],$fields['level'],$fields['environment']);
+        if ($kind === 'docker') {
+            unset($fields['log']);
+        }
+        if ($fields) {
+            $event['context'] = $fields;
+        }
+        $event['context']['_parser'] = $failed ? 'unmatched' : 'matched';
+        if (($config['raw'] ?? false) || $failed || mb_strlen($message) > 4000) {
+            $event['context']['_raw'] = isset($decoded) && is_array($decoded) ? json_encode(self::clean($decoded), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : $line;
+        }
+
+        return self::clean($event);
+    }
+
+    public static function receive($request, $stream): array
+    {
+        $definition = DB::table('parsers')->where('project_id', $stream->project_id)->where('id', $stream->parser_id)->value('definition');
+        $config = $definition ? json_decode($definition, true) : ['kind' => 'text'];
+        $body = $request->getContent();
+        $type = strtolower(trim(explode(';', $request->header('Content-Type', ''))[0]));
+        if ($request->is('*/batch')) {
+            abort_unless($request->isJson(), 415);
+            $lines = $request->json('logs');
+        } elseif ($request->is('*/ndjson')) {
+            abort_unless(in_array($type, ['application/x-ndjson', 'application/ndjson']), 415);
+            $lines = preg_split('/\r?\n/', rtrim($body, "\r\n"), 51);
+            if (! $definition) {
+                $config = ['kind' => 'json'];
+            }
+        } else {
+            abort_unless($type === 'text/plain', 415);
+            $lines = ($config['multiline'] ?? false) ? [rtrim($body, "\r\n")] : preg_split('/\r?\n/', rtrim($body, "\r\n"), 51);
+        }
+        if (! is_array($lines) || ! array_is_list($lines) || ! count($lines) || count($lines) > 50) {
+            self::invalid('Send one to fifty logs.');
+        }
+        $events = [];
+        foreach ($lines as $line) {
+            if (! is_string($line)) {
+                self::invalid('Invalid or oversized log.');
+            }
+            if ($e = self::parse($line, $config)) {
+                $events[] = $e;
+            }
+        }
+
+        return [$events, count($lines) - count($events)];
+    }
+
+    public static function clean($value, $depth = 0)
+    {
+        if ($depth > 12) {
+            return '[…]';
+        }
+        if (is_array($value)) {
+            foreach ($value as $key => $v) {
+                $value[$key] = preg_match('/password|passwd|secret|authorization|cookie|token|api[-_]?key|credential/i', $key) ? '[masqué]' : self::clean($v, $depth + 1);
+            }
+        } elseif (is_string($value)) {
+            $value = preg_replace('/(Bearer\s+|(?:password|token|secret|api_key)=)[^\s&]+/i', '$1[masqué]', $value);
+        }
+
+        return $value;
+    }
+}

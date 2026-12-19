@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Archive;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,11 @@ class Console extends Component
     {
         $this->manage();
         DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->delete();
-        session()->flash('purged', true);
+        if (Archive::collect($this->project)) {
+            $this->addError('archive', __('External deletion pending.'));
+        } else {
+            session()->flash('purged', true);
+        }
     }
 
     #[Locked]
@@ -202,8 +207,16 @@ class Console extends Component
             $series[(int) $row->bucket][$index] += $row->amount;
         }
         $stats = (clone $recent)->selectRaw("count(*) total, count(distinct e.issue_id) groups_count, count(distinct case when i.status='open' then i.id end) pending")->first();
-        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.status', 'p.name as project', 'p.id as project_id', 's.name as stream']) : null;
-        $query = (clone $base)->when($this->search !== '', fn ($q) => $q->where('e.message', 'like', '%'.$this->search.'%'));
+        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.summary', 'i.stream_id', 'i.status', 'p.name as project', 'p.id as project_id', 's.name as stream']) : null;
+        if ($selected && $selected->block_id) {
+            $selected->message = $selected->summary ?? $selected->message;
+            try {
+                $selected->payload = Archive::payload($selected);
+            } catch (\Throwable) {
+                $selected->payload = json_encode(['error' => __('Archived details unavailable.')]);
+            }
+        }
+        $query = (clone $base)->when($this->search !== '', fn ($q) => $q->where(DB::raw('coalesce(i.summary,e.message)'), 'like', '%'.$this->search.'%'));
         foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
             if ($v !== '') {
                 $query->where($k, $v);
@@ -213,7 +226,7 @@ class Console extends Component
             $query->where('e.received', '>=', now()->subHours((int) $this->since));
         }
         $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy($this->mode === 'issues' ? 'e.issue_id' : 'e.id');
-        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', 'e.message', 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
+        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
 
         return view('livewire.console', compact('series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected'));
     }

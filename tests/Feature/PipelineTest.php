@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Archive;
+use App\Livewire\Console;
+use App\Livewire\Pipeline;
+use App\LogParser;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class PipelineTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        foreach ([1, 2] as $i) {
+            DB::table('projects')->insert(['id' => $i, 'name' => 'Project'.$i]);
+            DB::table('streams')->insert(['id' => $i, 'project_id' => $i, 'name' => 'Backend', 'digest' => hash('sha256', 'key'.$i)]);
+        }
+        $this->actingAs(User::factory()->create(['admin' => true]));
+    }
+
+    private function logs($text, $type = 'text/plain', $path = 'logs')
+    {
+        return $this->call('POST', '/api/v1/'.$path, [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer key1', 'CONTENT_TYPE' => $type], $text);
+    }
+
+    public function test_parser_and_storage()
+    {
+        $this->get('/1/pipeline')->assertOk()->assertSee('gzip');
+        $ui = Livewire::test(Pipeline::class, ['project' => 1])->set('name', 'Backend pattern')->set('definition.kind', 'regex')->set('definition.pattern', '^(?<level>\\w+) (?<message>.+)$')->set('sample', 'WARN delayed')->assertSee('warning')->call('saveParser')->assertHasNoErrors();
+        $ui->set('parser', 1)->set('hours', 2)->call('assign')->assertHasNoErrors();
+        $this->logs('unmatched')->assertStatus(422);
+        $batch = implode("\n", array_fill(0, 50, 'ERROR A failure token=hidden'));
+        $this->logs($batch)->assertCreated()->assertJson(['accepted' => 50]);
+        $this->assertDatabaseCount('events', 50);
+        $this->assertDatabaseCount('issues', 1);
+        $this->assertSame(0, Archive::compact());
+        $stats = Archive::stats(1);
+        $this->assertSame(strlen($batch), (int) $stats->input);
+        $this->assertGreaterThan(0, $stats->compressed);
+        $this->assertLessThan($stats->packed, $stats->compressed);
+        $this->assertSame('', DB::table('events')->value('payload'));
+        Livewire::test(Console::class, ['project' => 1])->set('detail', 1)->assertSee('masqué')->assertDontSee('token=hidden');
+        $this->travel(3)->hours();
+        $this->artisan('logivelle:prune')->assertSuccessful();
+        $this->assertDatabaseCount('events', 0);
+        $this->assertDatabaseCount('log_blocks', 0);
+    }
+
+    public function test_paths_and_retry()
+    {
+        $root = sys_get_temp_dir().'/logs-'.bin2hex(random_bytes(6));
+        mkdir($root.'/team', 0700, true);
+        config(['archives.root' => $root]);
+        $ui = Livewire::test(Pipeline::class, ['project' => 1])->set('folder', 'team')->set('destinationName', 'Mounted')->call('destination', '')->assertHasNoErrors();
+        $this->logs('hello')->assertCreated();
+        config(['archives.root' => $root.'/offline']);
+        $this->assertGreaterThan(0, Archive::compact());
+        $this->assertStringContainsString('hello', DB::table('events')->value('payload'));
+        config(['archives.root' => $root]);
+        $this->assertSame(0, Archive::compact());
+        $block = DB::table('log_blocks')->first();
+        $this->assertFileExists($root.'/team/'.$block->path);
+        $ui->set('target', null)->call('activate');
+        Livewire::test(Console::class, ['project' => 1])->set('detail', 1)->assertSee('hello')->call('purge');
+        $this->assertFileDoesNotExist($root.'/team/'.$block->path);
+    }
+
+    public function test_isolation()
+    {
+        $owner = User::factory()->create();
+        DB::table('members')->insert(['project_id' => 1, 'user_id' => $owner->id, 'role' => 'admin']);
+        Livewire::test(Pipeline::class, ['project' => 2])->set('name', 'private')->call('saveParser');
+        $this->actingAs($owner)->get('/2/pipeline')->assertForbidden();
+        Livewire::test(Pipeline::class, ['project' => 1])->set('parser', 1)->call('assign')->assertForbidden();
+        Livewire::test(Pipeline::class, ['project' => 1])->set('stream', 2)->call('assign')->assertForbidden();
+        Livewire::test(Pipeline::class, ['project' => 1])->call('destination', '')->assertForbidden();
+        DB::table('members')->update(['role' => 'reader']);
+        Livewire::test(Pipeline::class, ['project' => 1])->call('saveParser')->assertForbidden();
+    }
+
+    public function test_formats()
+    {
+        $this->logs('{"message":"ok","level":"debug"}', 'application/x-ndjson', 'logs/ndjson')->assertCreated();
+        $this->withToken('key1')->postJson('/api/v1/logs/batch', ['logs' => ['one', 'two']])->assertCreated();
+        $this->assertDatabaseCount('events', 3);
+        $this->logs("valid\n\ninvalid")->assertUnprocessable();
+        $this->assertDatabaseCount('events', 3);
+        $this->assertSame('error', LogParser::parse('[2026-03-15 14:32:18] production.ERROR: failed', ['kind' => 'laravel'])['level']);
+        $this->assertNull(LogParser::parse('ping', ['kind' => 'text', 'exclude' => '^ping']));
+        Livewire::test(Pipeline::class, ['project' => 1])->set('name', 'bad')->set('definition.kind', 'regex')->set('definition.pattern', '(?<message>[')->call('saveParser')->assertHasErrors('parser');
+    }
+
+    public function test_mount_loss_during_expiry_preserves_cleanup_record()
+    {
+        $dir = sys_get_temp_dir().'/lv-'.bin2hex(random_bytes(6));
+        mkdir($dir.'/mount', 0700, true);
+        touch($dir.'/mount/.logivelle-volume');
+        config(['archives.root' => $dir]);
+        Livewire::test(Pipeline::class, ['project' => 1])->set('hours', 1)->call('assign')->set('driver', 'nfs')->set('folder', 'mount')->set('destinationName', 'NFS')->call('destination', '')->assertHasNoErrors();
+        $this->logs('archived')->assertCreated();
+        $this->assertSame(0, Archive::compact());
+        $path = $dir.'/mount/'.DB::table('log_blocks')->value('path');
+        $this->assertFileExists($path);
+        rename($dir.'/mount/.logivelle-volume', $dir.'/mount/away');
+        $this->travel(2)->hours();
+        $this->assertSame(1, Archive::prune());
+        $this->assertDatabaseCount('events', 0);
+        $this->assertSame(1, Archive::stats(1)->orphaned);
+        rename($dir.'/mount/away', $dir.'/mount/.logivelle-volume');
+        $this->assertSame(0, Archive::collect());
+        $this->assertFileDoesNotExist($path);
+    }
+
+    public function test_reuse_versions_and_search()
+    {
+        DB::table('streams')->insert(['project_id' => 1, 'name' => 'worker', 'digest' => hash('sha256', 'key3')]);
+        $ui = Livewire::test(Pipeline::class, ['project' => 1])->set('name', 'shared')->set('definition.kind', 'json')->set('definition.message_path', 'data.msg')->set('definition.level_path', 'data.lvl')->call('saveParser')->assertHasNoErrors()->set('parser', 1)->call('assign')->set('stream', 3)->set('parser', 1)->call('assign')->call('edit', 1)->set('definition.mask', 'private')->call('saveParser')->assertHasNoErrors();
+        $this->assertDatabaseCount('parser_versions', 2);
+        $this->assertSame(2, DB::table('streams')->where('parser_id', 1)->count());
+        $this->logs('{"data":{"msg":"private example","lvl":"WARN"}}')->assertCreated();
+        $this->assertSame(0,Archive::compact());
+        $this->assertDatabaseHas('events',['message' => '', 'level' => 'warning']);
+        Livewire::test(Console::class,['project' => 1])->set('search','example')->assertSee('[redacted] example')->set('detail',1)->assertSee('[redacted] example');
+        $ui->call('edit',1,1)->assertSet('definition.mask','');
+    }
+}

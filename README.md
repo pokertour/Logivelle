@@ -41,7 +41,7 @@ docker exec -it -u www-data logivelle php artisan logivelle:user --admin
 
 Open [localhost:8080](http://localhost:8080). Sign in, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
-Add this entry to the host crontab to enable personal alerts and the daily retention job.
+Add this entry to the host crontab to enable personal alerts, retention and compression.
 
 ```cron
 * * * * * docker exec -u www-data logivelle php artisan schedule:run
@@ -87,6 +87,18 @@ Expect HTTP 201 and `{"accepted":1}`. Open **Event log** to see individual event
 All writes require a Bearer token. An event must contain a message of up to 4,000 characters and a level chosen from `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert` or `emergency`. Other fields in the example are optional. The default environment is `production`. Logivelle records receipt time in UTC and counts retries as new occurrences.
 
 Requests are limited to 512 KiB and 300 writes per IP per minute. Each application starts with a configurable quota of 1,000 events per minute. Rejected attempts may consume quota. Handle 401 (invalid key), 413 (too large), 415 (content type), 422 (validation) and 429 (rate limit). Honor the Retry-After header.
+
+## Parsing and storage
+
+Open **Parsing & storage** in an application to test and reuse parsers, set per-stream expiry, compare JSON and gzip volumes or select an archive destination. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
+
+| New route | Input |
+| --- | --- |
+| POST /api/v1/logs | Plain text, one line per event or a multiline record |
+| POST /api/v1/logs/batch | JSON object with a logs array of strings |
+| POST /api/v1/logs/ndjson | One JSON record per line |
+
+[View the live parser and storage dashboard](docs/images/pipeline.png)
 
 ## Understanding the dashboard
 
@@ -148,7 +160,7 @@ The scheduler checks pending alerts every minute, processing up to 50 at a time.
 
 ## Install from source
 
-Use PHP 8.3+ with Laravel extensions and PDO SQLite, Composer 2, Node.js 22.12+ and npm. The application uses Laravel 13, Livewire 4, Flux, Fortify and Tailwind CSS 4.
+Use PHP 8.3+ with Laravel extensions, zlib, FTP and PDO SQLite, Composer 2, Node.js 22.12+ and npm. The application uses Laravel 13, Livewire 4, Flux, Fortify and Tailwind CSS 4.
 
 ```bash
 git clone https://github.com/pokertour/Logivelle.git
@@ -171,7 +183,7 @@ The installer migrates the database and prompts for the first administrator. Ope
 
 **Data handling.** Remove credentials and personal information before sending events. Built-in masking covers selected sensitive keys and some bearer tokens. Free text and stack traces can still contain secrets.
 
-**Retention.** The default is 30 days, adjustable per application from 1 to 3,650 days. At midnight UTC the scheduler deletes expired records in batches of 500 and removes empty groups. Run `php artisan logivelle:prune` to apply the policy immediately. Shortening retention can permanently delete history at the next run. The manual purge clears the entire selected application history immediately.
+**Retention.** The default is 30 days, adjustable per application from 1 to 3,650 days. Every five minutes the scheduler deletes expired records in batches of 500 and removes empty groups. Run `php artisan logivelle:prune` to apply the policy immediately. Shortening retention can permanently delete history at the next run. The manual purge clears the entire selected application history immediately.
 
 **Application-wide email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened groups of severity error or higher trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
 

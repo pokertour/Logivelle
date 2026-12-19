@@ -30,3 +30,4 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/{id}/test', [Preferences::class, 'test'])->middleware('throttle:5,1');
 });
 Route::view('/{project}/settings', 'home')->whereNumber('project')->middleware('auth')->name('project.settings');
+Route::view('/{project}/pipeline', 'pipeline')->whereNumber('project')->middleware('auth')->name('pipeline');
