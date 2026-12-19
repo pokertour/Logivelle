@@ -79,3 +79,33 @@ Installer les dépendances de développement avec `composer install`, puis lance
 SQLite est la cible testée. Les performances sur 512 Mo et les autres moteurs SQL restent à mesurer. Les recherches et regroupements SQL peuvent devenir coûteux sur de gros historiques. Les SDK dédiés, alertes de signal manquant, connecteurs de messagerie, SSO et compatibilité Sentry restent à développer.
 
 Voir [pistes de licences](docs/licences.md). Aucune activation ni télémétrie de licence.
+
+## Docker et GitHub Container Registry
+
+Le [workflow Docker](.github/workflows/docker.yml) construit une image Linux amd64 et vérifie la connexion HTTP ainsi que la route de santé. Les PR restent en mode test. Un push sur main publie `latest` et `sha-<SHA complet>`. Un tag v* compatible avec Docker publie sa version et le SHA. Un lancement manuel sur une autre branche ne publie que le SHA. Les droits de publication proviennent du GITHUB_TOKEN de la tâche.
+
+Pour un paquet privé, utiliser `docker login ghcr.io` avec un compte autorisé et un jeton de lecture des paquets. Garder la clé générée au premier lancement pour toutes les mises à jour.
+
+```bash
+image=ghcr.io/pokertour/logivelle:latest
+docker pull "$image"
+(umask 077; set -C; echo "APP_KEY=base64:$(openssl rand -base64 32)" > .env.docker)
+docker run -d --name logivelle --restart unless-stopped \
+  --env-file .env.docker -e APP_URL=http://localhost:8080 \
+  -v logivelle-data:/data -p 127.0.0.1:8080:80 "$image"
+docker logs logivelle
+# Une fois les migrations terminées, au premier démarrage uniquement
+docker exec -it -u www-data logivelle php artisan logivelle:user --admin
+```
+
+Ouvrir http://localhost:8080. Le volume /data contient la base SQLite. Sauvegarder ce volume avant les mises à jour, les migrations sont automatiques. Placer un proxy HTTPS devant le conteneur pour un accès distant et adapter APP_URL, les cookies et les paramètres SMTP. Ajouter au cron de l’hôte pour la rétention automatique.
+
+```cron
+* * * * * docker exec -u www-data logivelle php artisan schedule:run
+```
+
+## Captures avec données fictives
+
+![Vue globale](docs/images/dashboard.png)
+
+[Connexion](docs/images/connexion.png) · [Détail d’une erreur](docs/images/erreur.png) · [Réglages](docs/images/reglages.png)

@@ -1,0 +1,14 @@
+.git
+.github
+.env*
+vendor
+node_modules
+public/build
+public/hot
+database/*.sqlite*
+storage
+bootstrap/cache
+auth.json
+tests
+docs
+*.log
