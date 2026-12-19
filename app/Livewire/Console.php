@@ -191,17 +191,43 @@ class Console extends Component
         }
     }
 
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'source', 'env', 'level', 'since', 'status', 'detail');
+        $this->resetPage();
+    }
+
     public function render()
     {
         $access = $this->access();
         $projects = $this->projects()->orderBy('name')->get(['id', 'name']);
         $current = $projects->firstWhere('id', $this->project);
         abort_if($this->project !== null && ! $current, 403);
-        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'name', 'heartbeat', DB::raw('digest is not null as active')]);
+        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', DB::raw('digest is not null as active')]);
         $members = $access === 'admin' ? $this->members()->join('users', 'users.id', '=', 'members.user_id')->get(['user_id', 'email', 'role']) : [];
         $base = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')->join('streams as s', 'i.stream_id', '=', 's.id')->join('projects as p', 's.project_id', '=', 'p.id')->whereIn('s.id', $streams->pluck('id'));
-        $stats = (clone $base)->where('e.received', '>=', now()->subDay())->selectRaw("count(*) total, count(distinct e.issue_id) groups_count, count(distinct case when i.status='open' then i.id end) pending")->first();
-        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.status', 's.name as stream']) : null;
+        $end = now()->startOfHour();
+        $start = $end->copy()->subHours(23);
+        $recent = (clone $base)->whereBetween('e.received', [$start, now()]);
+        $hour = match (DB::getDriverName()) {
+            'sqlite' => "strftime('%H', e.received)",
+            'pgsql' => 'extract(hour from e.received)',
+            default => 'hour(e.received)',
+        };
+        $series = [];
+        for ($i = 0; $i < 24; $i++) {
+            $series[$start->copy()->addHours($i)->hour] = [0, 0, 0];
+        }
+        foreach ((clone $recent)->selectRaw("$hour as bucket, e.level, count(*) as amount")->groupByRaw("$hour, e.level")->get() as $row) {
+            $index = match ($row->level) {
+                'warning' => 1,
+                'debug','info','notice' => 0,
+                default => 2,
+            };
+            $series[(int) $row->bucket][$index] += $row->amount;
+        }
+        $stats = (clone $recent)->selectRaw("count(*) total, count(distinct e.issue_id) groups_count, count(distinct case when i.status='open' then i.id end) pending")->first();
+        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.status', 'p.name as project', 'p.id as project_id', 's.name as stream']) : null;
         $query = (clone $base)->when($this->search !== '', fn ($q) => $q->where('e.message', 'like', '%'.$this->search.'%'));
         foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
             if ($v !== '') {
@@ -212,8 +238,8 @@ class Console extends Component
             $query->where('e.received', '>=', now()->subHours((int) $this->since));
         }
         $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy($this->mode === 'issues' ? 'e.issue_id' : 'e.id');
-        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id','e.issue_id','e.message','e.level','e.environment','e.received','s.name as stream','p.name as project','i.status','g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
+        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', 'e.message', 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
 
-        return view('livewire.console',compact('access','projects','current','members','streams','rows','stats','selected'));
+        return view('livewire.console', compact('series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected'));
     }
 }

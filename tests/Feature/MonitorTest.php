@@ -99,7 +99,22 @@ class MonitorTest extends TestCase
         $panel = Livewire::test(Console::class, ['project' => 1])->set('account', 'reader@example.org')->call('registerAccount', 'long-random-example')->assertHasNoErrors()->set('email', 'reader@example.org')->call('member')->assertHasNoErrors();
         $member = User::whereEmail('reader@example.org')->firstOrFail();
         $this->assertDatabaseHas('members', ['user_id' => $member->id, 'role' => 'reader']);
-        $panel->call('remove',$member->id);
+        $panel->call('remove', $member->id);
         $this->actingAs($member)->get('/1')->assertForbidden();
+    }
+
+    public function test_chart_is_scoped_and_filters_can_be_cleared(): void
+    {
+        $this->sendEvent(1)->assertCreated();
+        $this->travel(25)->hours();
+        $this->sendEvent(1)->assertCreated();
+        $this->sendEvent(2)->assertCreated();
+        $user = User::factory()->create();
+        DB::table('members')->insert(['project_id' => 1, 'user_id' => $user->id, 'role' => 'reader']);
+        $this->actingAs($user);
+        Livewire::test(Console::class)
+            ->assertViewHas('series', fn ($hours) => count($hours) === 24 && array_sum(array_column($hours, 2)) === 1)
+            ->set('search', 'missing')->assertSee('Aucun événement')
+            ->call('clearFilters')->assertSee('Crash1')->assertDontSee('Crash2');
     }
 }

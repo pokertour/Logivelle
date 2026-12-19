@@ -1,90 +1,27 @@
-# Logivelle
+<p align="center"><img src="public/logivelle.png" width="88" alt="Logivelle logo"></p>
+<h1 align="center">Logivelle</h1>
+<p align="center">Self-hosted log collection and error tracking for teams running multiple applications.</p>
+<p align="center"><a href="#quick-start-with-docker">Quick start</a> · <a href="#screenshots">Screenshots</a> · <a href="#send-your-first-event">Send an event</a> · <a href="#operations">Operations</a></p>
 
-Console auto-hébergée de suivi des erreurs et des journaux applicatifs. Laravel 13, Livewire 4, Flux, Tailwind CSS 4 et Fortify. Version initiale destinée aux essais sur une petite instance.
+Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
-## Installation
+![Global dashboard showing hourly event volume, severity and grouped errors](docs/images/dashboard.png)
 
-PHP 8.3+ avec les extensions Laravel, PDO SQLite et Composer 2. Pour compiler les sources Git, utiliser Node 22.12+ et npm. L’archive avec assets précompilés permet de sauter la compilation. Aucun service Redis ni worker permanent requis.
+## Screenshots
 
-```sh
-git clone https://github.com/pokertour/Logivelle.git
-cd Logivelle
-cp .env.example .env
-touch database/database.sqlite
-composer install --no-dev --optimize-autoloader
-php artisan key:generate
-npm ci
-npm run build
-php artisan logivelle:install
-```
+These screenshots use fictional data. The interface is currently in French. French control names below match the application.
 
-La commande finale exécute les migrations et demande les identifiants du premier administrateur. Pour une démonstration locale, lancer `php artisan serve` puis ouvrir http://127.0.0.1:8000. Pour les comptes supplémentaires, utiliser le menu Compte ou `php artisan logivelle:user`. Le drapeau `--admin` donne accès à toute l’instance.
+| Investigate an exception | Manage streams, members and retention |
+| --- | --- |
+| [![Error details and stack trace](docs/images/erreur.png)](docs/images/erreur.png) | [![Application settings](docs/images/reglages.png)](docs/images/reglages.png) |
 
-En production, définir APP_URL et SESSION_SECURE_COOKIE=true, servir uniquement public/ en HTTPS, garder APP_DEBUG=false. Autoriser PHP à écrire dans storage, bootstrap/cache, le fichier SQLite et son répertoire. Sauvegarder la base et la clé APP_KEY hors racine web. Limiter le corps des requêtes à 512 Kio sur le proxy. Planifier chaque minute avec le bon chemin PHP.
+[Sign-in screen](docs/images/connexion.png) · [Mobile dashboard](docs/images/mobile.png)
 
-```cron
-* * * * * cd /srv/logivelle && php artisan schedule:run >> /dev/null 2>&1
-```
+## Quick start with Docker
 
-La purge quotidienne à minuit UTC supprime les événements expirés par lots de 500 puis les groupes vides. Elle se déclenche aussi avec `php artisan logivelle:prune`. La conservation initiale de 30 jours est modifiable de 1 à 3650 jours par application. Réduire ce délai peut supprimer définitivement des données au prochain passage. La purge manuelle efface immédiatement tout l’historique de l’application.
+The published image targets **Linux amd64**. For a private package, sign in with `docker login ghcr.io` using an account with package access and a token with `read:packages`.
 
-## Premier flux
-
-1. Créer une application et ouvrir **Flux et réglages**.
-2. Ajouter un flux, créer une clé puis la copier immédiatement dans un gestionnaire de secrets. Seule son empreinte est conservée. Le renouvellement invalide l’ancienne clé.
-3. Depuis le serveur émetteur, envoyer un événement. Garder la clé côté serveur, hors du JavaScript public.
-
-```bash
-read -rsp 'Clé du flux ' LOGIVELLE_KEY
-curl -i http://127.0.0.1:8000/api/v1/events \
-  -H "Authorization: Bearer $LOGIVELLE_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"Paiement refusé","level":"error","environment":"production","release":"1.0","tags":{"service":"checkout"},"context":{"order":42},"exception":{"class":"PaymentException","file":"Payment.php","line":82,"trace":["Checkout::pay"]}}'
-```
-
-## API v1
-
-| Requête | Entrée et résultat |
-|---|---|
-| GET /api/v1/health | Publique, indique que le processus répond |
-| POST /api/v1/events | Objet JSON, 201 avec le nombre accepté |
-| POST /api/v1/events/batch | Objet `{"events":[...]}` de 1 à 50 événements, transaction unique |
-| POST /api/v1/heartbeat | Sans corps, 204, actualise le dernier signal du flux |
-
-Toutes les écritures requièrent un Bearer. La clé fixe le flux et l’application. Un événement exige message (4000 caractères maximum) et level parmi debug, info, notice, warning, error, critical, alert, emergency. Les autres champs de l’exemple sont facultatifs. L’environnement par défaut est production. L’heure de réception est en UTC. Une nouvelle soumission compte comme nouvelle occurrence.
-
-Codes possibles 401 (clé invalide), 413 (plus de 512 Kio), 415 (format), 422 (validation), 429 (limite). Respecter Retry-After. Limites initiales de 300 requêtes par minute par IP et 1000 événements par minute par application, ce dernier plafond étant configurable. Le quota utilise le cache et peut compter des tentatives refusées. Pour éviter une saturation disque, surveiller aussi le volume en octets.
-
-Le serveur masque certains champs sensibles comme password, token et authorization, ainsi que des motifs Bearer. Ce filtre reste partiel. Retirer les secrets et données personnelles à la source, y compris dans les messages et traces.
-
-## Exploitation
-
-La vue globale regroupe les applications autorisées. Ouvrir une application pour agir. Le journal montre chaque événement. Les groupes rassemblent les occurrences par flux, environnement, niveau, message exact, classe, fichier et ligne. Les messages dynamiques peuvent multiplier les groupes. Les compteurs en haut portent sur les dernières 24 heures hors filtres. Les occurrences des lignes tiennent compte des filtres. Un clic affiche la dernière occurrence correspondante et sa trace JSON.
-
-| Rôle | Droits |
-|---|---|
-| Lecteur | Consulter les données de ses applications |
-| Développeur | Aussi créer des flux et résoudre, ignorer ou rouvrir des groupes |
-| Administrateur d’application | Aussi gérer membres, clés, quotas, purge, alertes et rétention |
-| Administrateur d’instance | Toutes les applications et création des comptes et applications |
-
-Les affectations sont propres à chaque application. Pour modifier un rôle, soumettre à nouveau la même adresse avec le nouveau rôle. Un compte ordinaire démarre sans accès. Les contrôles sont effectués côté serveur dans le composant Livewire. Aucune inscription publique.
-
-Configurer MAIL_MAILER=smtp et les paramètres MAIL_* puis renseigner le destinataire dans l’application. Par défaut Laravel écrit les messages dans les logs locaux. Une nouvelle erreur de niveau error ou supérieur ou une régression déclenche au maximum un courriel par application toutes les cinq minutes. Les autres alertes de cette fenêtre sont supprimées. Un groupe résolu se rouvre en cas de réapparition. Un groupe ignoré le reste. L’envoi est synchrone après stockage, sans reprise automatique. Utiliser un relais proche et un délai d’attente court.
-
-## Développement
-
-Installer les dépendances de développement avec `composer install`, puis lancer `php artisan test`. La suite utilise SQLite en mémoire. Pour mettre à jour une instance, sauvegarder, installer les dépendances verrouillées, recompiler les assets puis exécuter `php artisan migrate --force` et `php artisan optimize:clear`.
-
-SQLite est la cible testée. Les performances sur 512 Mo et les autres moteurs SQL restent à mesurer. Les recherches et regroupements SQL peuvent devenir coûteux sur de gros historiques. Les SDK dédiés, alertes de signal manquant, connecteurs de messagerie, SSO et compatibilité Sentry restent à développer.
-
-Voir [pistes de licences](docs/licences.md). Aucune activation ni télémétrie de licence.
-
-## Docker et GitHub Container Registry
-
-Le [workflow Docker](.github/workflows/docker.yml) construit une image Linux amd64 et vérifie la connexion HTTP ainsi que la route de santé. Les PR restent en mode test. Un push sur main publie `latest` et `sha-<SHA complet>`. Un tag v* compatible avec Docker publie sa version et le SHA. Un lancement manuel sur une autre branche ne publie que le SHA. Les droits de publication proviennent du GITHUB_TOKEN de la tâche.
-
-Pour un paquet privé, utiliser `docker login ghcr.io` avec un compte autorisé et un jeton de lecture des paquets. Garder la clé générée au premier lancement pour toutes les mises à jour.
+Run these commands in Bash from an empty directory. Keep the generated environment file for subsequent starts.
 
 ```bash
 image=ghcr.io/pokertour/logivelle:latest
@@ -94,18 +31,113 @@ docker run -d --name logivelle --restart unless-stopped \
   --env-file .env.docker -e APP_URL=http://localhost:8080 \
   -v logivelle-data:/data -p 127.0.0.1:8080:80 "$image"
 docker logs logivelle
-# Une fois les migrations terminées, au premier démarrage uniquement
+```
+
+The container runs migrations on startup. Once [the health endpoint](http://localhost:8080/api/v1/health) returns `{"ok":true}`, create the first instance administrator.
+
+```bash
 docker exec -it -u www-data logivelle php artisan logivelle:user --admin
 ```
 
-Ouvrir http://localhost:8080. Le volume /data contient la base SQLite. Sauvegarder ce volume avant les mises à jour, les migrations sont automatiques. Placer un proxy HTTPS devant le conteneur pour un accès distant et adapter APP_URL, les cookies et les paramètres SMTP. Ajouter au cron de l’hôte pour la rétention automatique.
+Open [localhost:8080](http://localhost:8080). Sign in, choose **Nouvelle application**, then open **Flux et réglages**. Add a stream with **Ajouter un flux** and select **Créer une clé**. Save the key immediately. Logivelle stores only a digest.
+
+Add this entry to the host crontab to enable the daily retention job.
 
 ```cron
 * * * * * docker exec -u www-data logivelle php artisan schedule:run
 ```
 
-## Captures avec données fictives
+## Send your first event
 
-![Vue globale](docs/images/dashboard.png)
+Run the following from the Docker host. Keep ingestion keys on trusted servers. Each key selects one stream and its parent application. Rotating or revoking a key immediately invalidates the old value.
 
-[Connexion](docs/images/connexion.png) · [Détail d’une erreur](docs/images/erreur.png) · [Réglages](docs/images/reglages.png)
+```bash
+read -rsp 'Stream key: ' LOGIVELLE_KEY
+curl -i http://localhost:8080/api/v1/events \
+  -H "Authorization: Bearer $LOGIVELLE_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "message": "Payment declined",
+    "level": "error",
+    "environment": "production",
+    "release": "1.0.0",
+    "tags": {"service": "checkout"},
+    "context": {"order": 42},
+    "exception": {
+      "class": "PaymentException",
+      "file": "Payment.php",
+      "line": 82,
+      "trace": ["Checkout::pay"]
+    }
+  }'
+unset LOGIVELLE_KEY
+```
+
+Expect HTTP 201 and `{"accepted":1}`. Open **Journal** to see individual events or **Groupes** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to inspect the trace and expand **Données JSON** for the payload.
+
+### API reference
+
+| Method | Path | Payload | Success |
+| --- | --- | --- | --- |
+| GET | `/api/v1/health` | Public liveness check | 200 |
+| POST | `/api/v1/events` | One JSON event | 201 |
+| POST | `/api/v1/events/batch` | `{"events":[...]}` with 1–50 events in one transaction | 201 |
+| POST | `/api/v1/heartbeat` | Empty body, records the latest stream signal | 204 |
+
+All writes require a Bearer token. An event must contain a message of up to 4,000 characters and a level chosen from `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert` or `emergency`. Other fields in the example are optional. The default environment is `production`. Logivelle records receipt time in UTC and counts retries as new occurrences.
+
+Requests are limited to 512 KiB and 300 writes per IP per minute. Each application starts with a configurable quota of 1,000 events per minute. Rejected attempts may consume quota. Handle 401 (invalid key), 413 (too large), 415 (content type), 422 (validation) and 429 (rate limit). Honor the Retry-After header.
+
+## Understanding the dashboard
+
+- **Vue globale** includes all applications you can access. Select an application to manage its groups and streams.
+- The summary and chart cover the current UTC hour and the previous 23 hourly buckets. Hover or focus a bar for counts. Information includes debug, info and notice. Errors include error and higher severities.
+- Filters apply to the list and its occurrence counts. The summary remains independent. **Réinitialiser les filtres** restores the full list.
+- Groups match the stream, environment, severity, exact message, exception class, file and line. Put changing IDs in context to keep groups stable.
+- **Résoudre** marks a group resolved. A recurrence reopens it. **Ignorer** keeps it muted until **Rouvrir** is selected.
+
+### Access control
+
+An instance administrator creates accounts under **Créer un compte**. New users start without application access. Assign an existing email under **Membres** in the application settings. Submit the same email again to change a role.
+
+| Role | Scope |
+| --- | --- |
+| Reader · Lecteur | View assigned applications and their logs |
+| Developer · Développeur | Reader access plus stream creation and issue management |
+| Application administrator · Administrateur | Developer access plus members, keys, alerts, quotas and deletion |
+| Instance administrator | All applications, account creation and application creation |
+
+## Install from source
+
+Use PHP 8.3+ with Laravel extensions and PDO SQLite, Composer 2, Node.js 22.12+ and npm. The application uses Laravel 13, Livewire 4, Flux, Fortify and Tailwind CSS 4.
+
+```bash
+git clone https://github.com/pokertour/Logivelle.git
+cd Logivelle
+cp .env.example .env
+touch database/database.sqlite
+composer install --no-dev --optimize-autoloader
+php artisan key:generate
+npm ci
+npm run build
+php artisan logivelle:install
+php artisan serve
+```
+
+The installer migrates the database and prompts for the first administrator. Open [localhost:8000](http://localhost:8000) and adjust the example API port accordingly. Schedule `php artisan schedule:run` every minute in the application directory. For development, run `composer install` with dev dependencies and then `php artisan test`. Tests use in-memory SQLite.
+
+## Operations
+
+**Deployment.** Set APP_URL to the external URL, keep APP_DEBUG=false, configure HTTPS and secure cookies, and only expose the public directory. Set a 512 KiB request body limit at the proxy. For source installations, grant PHP write access to storage, bootstrap/cache and the SQLite file and directory. Back up the database and APP_KEY securely. The Docker volume stores SQLite under /data.
+
+**Data handling.** Remove credentials and personal information before sending events. Built-in masking covers selected sensitive keys and some bearer tokens. Free text and stack traces can still contain secrets.
+
+**Retention.** The default is 30 days, adjustable per application from 1 to 3,650 days. At midnight UTC the scheduler deletes expired records in batches of 500 and removes empty groups. Run `php artisan logivelle:prune` to apply the policy immediately. Shortening retention can permanently delete history at the next run. The manual purge clears the entire selected application history immediately.
+
+**Email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened groups of severity error or higher trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
+
+**Updates.** Back up first. Recreate the Docker container using the same volume and environment file. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
+
+**Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds and checks the login and health endpoints. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. Docker-compatible Git tags starting with v also publish their version tag. The workflow uses GITHUB_TOKEN with package write permission.
+
+**Current scope.** SQLite is the tested database. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting, SSO and Sentry protocol compatibility are future work. [Edition planning notes in French](docs/licences.md) describe tentative options. No license activation is required.
