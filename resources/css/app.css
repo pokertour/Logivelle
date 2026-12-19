@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+@custom-variant dark (&:where(.dark, .dark *));
+:root{--bg:#f6f7fb;--paper:white;--ink:#1b2036;--muted:#60697d;--line:#e1e4ee;--accent:#5539cd;--wash:#edeaff}
+.dark{color-scheme:dark;--bg:#0e1019;--paper:#191c29;--ink:#eef0ff;--muted:#a9b0cb;--line:#303449;--accent:#beb2ff;--wash:#322956}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+header,.card,.panel,.btn,.ctrl{background:var(--paper);border:1px solid var(--line)}
+.bar,.shell{max-width:1440px;margin:auto;padding:0 4%}
+.bar,.brand,.nav,.line,.event{display:flex;align-items:center;gap:12px}
+.bar{height:70px}.brand{font-size:21px;font-weight:750;letter-spacing:-.8px}
+.shell{display:grid;grid-template-columns:208px 1fr;gap:4%;padding-block:36px}
+.nav,.btn,.ctrl,summary{padding:9px 13px;border-radius:9px;font-weight:500;max-width:100%}
+button,summary,select{cursor:pointer}
+.nav:hover,.btn:hover,.event:hover,.active{color:var(--accent);background:var(--wash)}
+.dot{background:var(--accent);width:7px;height:7px;border-radius:50%}
+.primary{color:white;background:#6145dd}
+h1,.metric{font-size:28px;letter-spacing:-1px;font-weight:700}
+h2{font-size:18px;font-weight:650}
+h3{margin:28px 12px 10px;text-transform:uppercase;font-size:11px;letter-spacing:1.6px;font-weight:650}
+.muted,h3,summary{color:var(--muted)}
+.line{justify-content:space-between;flex-wrap:wrap}
+.card,.panel{border-radius:16px;box-shadow:0 2px 6px #10103004;overflow:hidden}
+.card{padding:22px}.metric{display:block;margin-top:8px;font-variant-numeric:tabular-nums}
+.event{padding:17px;width:100%;text-align:left}.event+.event{border-top:1px solid var(--line)}
+.badge{font:12px monospace;border-radius:6px;padding:5px 8px;color:var(--accent);background:var(--wash)}
+.error,.critical,.alert,.emergency{background:#ffe3e8;color:#ad143f}.warning{background:#fff0c8;color:#905000}
+pre{background:#101426;color:#e3defd;overflow:auto;max-height:420px;padding:18px;border-radius:10px;font-size:13px}
+[x-cloak]{display:none!important}
+@media(max-width:800px){.shell{display:block;padding-block:16px}aside{margin-bottom:20px}.event{flex-wrap:wrap}.event>span:nth-child(2){width:60%}.brand{font-size:17px}}

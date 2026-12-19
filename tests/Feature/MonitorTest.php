@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Console;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class MonitorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        foreach ([1, 2] as $i) {
+            DB::table('projects')->insert(['id' => $i, 'name' => 'Project'.$i]);
+            DB::table('streams')->insert(['id' => $i, 'project_id' => $i, 'name' => 'api', 'digest' => hash('sha256', 'key'.$i)]);
+        }
+    }
+
+    private function sendEvent($id)
+    {
+        return $this->withToken('key'.$id)->postJson('/api/v1/events', ['message' => 'Crash'.$id, 'level' => 'error', 'context' => ['password' => 'hide-me']]);
+    }
+
+    public function test_auth_and_dashboard(): void
+    {
+        $this->get('/')->assertRedirect('/login');
+        $this->get('/login')->assertOk();
+        $admin = User::factory()->create(['admin' => true]);
+        $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertRedirect('/');
+        $this->get('/')->assertOk()->assertSee('Project2');
+        $this->get('/1')->assertOk()->assertSee('Révoquer');
+        Livewire::test(Console::class, ['project' => 1])->set('stream', 'worker')->call('addStream')->assertSee('worker')->call('rotate', 1)->assertDispatched('key-created');
+        $this->sendEvent(1)->assertUnauthorized();
+    }
+
+    public function test_isolation_and_revocation(): void
+    {
+        $this->sendEvent(1)->assertCreated();
+        $this->sendEvent(2)->assertCreated();
+        $user = User::factory()->create();
+        DB::table('members')->insert(['project_id' => 1, 'user_id' => $user->id, 'role' => 'reader']);
+        $this->actingAs($user)->get('/2')->assertForbidden();
+        $this->get('/')->assertOk()->assertSee('Crash1')->assertDontSee('Crash2');
+        Livewire::test(Console::class, ['project' => 1])->set('detail', 2)->assertDontSee('Crash2')->call('rotate', 1)->assertForbidden();
+        Livewire::test(Console::class, ['project' => 1])->call('change', 1, 'ignored')->assertForbidden();
+        DB::table('members')->update(['role' => 'admin']);
+        $screen = Livewire::test(Console::class, ['project' => 1])->call('rotate', 2, true)->call('change', 2, 'resolved');
+        $this->sendEvent(2)->assertCreated();
+        $this->assertDatabaseHas('issues', ['id' => 2, 'status' => 'open']);
+        DB::table('members')->delete();
+        $screen->call('settings')->assertForbidden();
+    }
+
+    public function test_ingestion(): void
+    {
+        $this->postJson('/api/v1/events', [])->assertUnauthorized();
+        $this->sendEvent(1)->assertCreated();
+        $this->sendEvent(1)->assertCreated();
+        $this->assertDatabaseCount('issues', 1);
+        $this->assertDatabaseCount('events', 2);
+        $this->assertStringNotContainsString('hide-me', DB::table('events')->value('payload'));
+        $this->actingAs(User::factory()->create(['admin' => true]));
+        Livewire::test(Console::class, ['project' => 1])->set('detail', 1)->assertSee('masqué')->call('change', 1, 'resolved')->assertSee('Résolu');
+        $this->sendEvent(1)->assertCreated();
+        $this->assertDatabaseHas('issues', ['status' => 'open']);
+        $this->postJson('/api/v1/events/batch', ['events' => [['level' => 'warning', 'message' => 'ok'], ['level' => 'oops']]])->assertUnprocessable();
+        $this->assertDatabaseCount('events', 3);
+        $this->postJson('/api/v1/events/batch', ['events' => [['level' => 'warning', 'message' => 'ok']]])->assertCreated();
+        $this->postJson('/api/v1/heartbeat')->assertNoContent();
+        $this->travel(31)->days();
+        $this->sendEvent(2)->assertCreated();
+        $this->artisan('logivelle:prune')->assertSuccessful();
+        $this->assertDatabaseCount('events', 1);
+        $this->assertDatabaseCount('issues', 1);
+    }
+
+    public function test_limits_and_purge(): void
+    {
+        $this->actingAs(User::factory()->create(['admin' => true]));
+        $panel = Livewire::test(Console::class, ['project' => 1])->set('quota', 1)->set('alert', 'alerts@example.org')->call('settings')->assertHasNoErrors();
+        $this->sendEvent(1)->assertCreated();
+        $this->sendEvent(1)->assertStatus(429);
+        $this->sendEvent(2)->assertCreated();
+        $panel->call('purge');
+        $this->assertDatabaseCount('events', 1);
+        $this->assertDatabaseHas('events', ['message' => 'Crash2']);
+    }
+
+    public function test_members(): void
+    {
+        $this->actingAs(User::factory()->create(['admin' => true]));
+        $panel = Livewire::test(Console::class, ['project' => 1])->set('account', 'reader@example.org')->call('registerAccount', 'long-random-example')->assertHasNoErrors()->set('email', 'reader@example.org')->call('member')->assertHasNoErrors();
+        $member = User::whereEmail('reader@example.org')->firstOrFail();
+        $this->assertDatabaseHas('members', ['user_id' => $member->id, 'role' => 'reader']);
+        $panel->call('remove',$member->id);
+        $this->actingAs($member)->get('/1')->assertForbidden();
+    }
+}

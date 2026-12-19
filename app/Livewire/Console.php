@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class Console extends Component
+{
+    use WithPagination;
+
+    #[Locked]
+    public ?int $project = null;
+
+    public string $name = '';
+
+    public string $stream = '';
+
+    public string $email = '';
+
+    public string $role = 'reader';
+
+    public string $alert = '';
+
+    public string $search = '';
+
+    public string $level = '';
+
+    public string $env = '';
+
+    public string $source = '';
+
+    public string $status = '';
+
+    public string $mode = 'issues';
+
+    public int $days = 30;
+
+    public int $quota = 1000;
+
+    public string $account = '';
+
+    public string $since = '';
+
+    public function registerAccount(string $password)
+    {
+        abort_unless(auth()->user()->admin, 403);
+        $this->account = strtolower(trim($this->account));
+        $this->validate(['account' => 'required|email|max:254|unique:users,email']);
+        validator(compact('password'), ['password' => 'required|string|min:12|max:72'])->validate();
+        User::create(['name' => $this->account, 'email' => $this->account, 'password' => $password]);
+        $this->reset('account');
+        session()->flash('created', true);
+    }
+
+    public function password(string $current, string $password)
+    {
+        validator(compact('current', 'password'), ['current' => 'required|current_password', 'password' => 'required|string|min:12|max:72'])->validate();
+        auth()->user()->update(['password' => $password]);
+        session()->regenerate();
+        session()->flash('changed', true);
+    }
+
+    public function purge()
+    {
+        $this->manage();
+        DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->delete();
+        session()->flash('purged', true);
+    }
+
+    public ?int $detail = null;
+
+    public function mount(?int $project = null)
+    {
+        $this->project = $project;
+        if ($project) {
+            $p = $this->projects()->find($project);
+            abort_unless($p, 403);
+            $this->days = $p->days;
+            $this->quota = $p->quota;
+            if ($this->access() === 'admin') {
+                $this->alert = $p->alert ?? '';
+            }
+        }
+    }
+
+    private function projects()
+    {
+        return DB::table('projects')->when(! auth()->user()->admin, fn ($q) => $q->whereIn('id', DB::table('members')->where('user_id', auth()->id())->select('project_id')));
+    }
+
+    private function members()
+    {
+        return DB::table('members')->where('project_id', $this->project);
+    }
+
+    private function access()
+    {
+        if (! $this->project) {
+            return 'reader';
+        }
+        if (auth()->user()->admin) {
+            return 'admin';
+        }
+
+        return $this->members()->where('user_id', auth()->id())->value('role') ?? abort(403);
+    }
+
+    private function manage()
+    {
+        abort_unless($this->access() === 'admin', 403);
+    }
+
+    private function edit()
+    {
+        abort_unless(in_array($this->access(), ['admin', 'developer']), 403);
+    }
+
+    private function streams()
+    {
+        return DB::table('streams')->where('project_id', $this->project);
+    }
+
+    public function create()
+    {
+        abort_unless(auth()->user()->admin, 403);
+        $this->validate(['name' => 'required|string|max:80|unique:projects']);
+        $id = DB::table('projects')->insertGetId(['name' => $this->name]);
+
+        return redirect('/'.$id);
+    }
+
+    public function member()
+    {
+        $this->manage();
+        $this->email = strtolower(trim($this->email));
+        $this->validate(['email' => 'required|email|exists:users', 'role' => 'in:reader,developer,admin']);
+        $id = User::whereEmail($this->email)->firstOrFail()->id;
+        DB::table('members')->updateOrInsert(['project_id' => $this->project, 'user_id' => $id], ['role' => $this->role]);
+        $this->reset('email', 'role');
+    }
+
+    public function remove(int $id)
+    {
+        $this->manage();
+        $this->members()->where('user_id', $id)->delete();
+    }
+
+    public function settings()
+    {
+        $this->manage();
+        $this->validate(['quota' => 'required|integer|min:1|max:1000000', 'days' => 'required|integer|min:1|max:3650', 'alert' => 'nullable|email|max:254']);
+        DB::table('projects')->where('id', $this->project)->update(['quota' => $this->quota, 'days' => $this->days, 'alert' => $this->alert ?: null]);
+        session()->flash('saved', true);
+    }
+
+    public function addStream()
+    {
+        $this->edit();
+        $this->validate(['stream' => ['required', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)]]);
+        DB::table('streams')->insert(['name' => $this->stream, 'project_id' => $this->project]);
+        $this->reset('stream');
+    }
+
+    public function rotate(int $id, bool $revoke = false)
+    {
+        $this->manage();
+        $token = 'lv_'.bin2hex(random_bytes(32));
+        $changed = $this->streams()->where('id', $id)->update(['digest' => $revoke ? null : hash('sha256', $token)]);
+        if ($changed && ! $revoke) {
+            $this->dispatch('key-created', token: $token);
+        }
+    }
+
+    public function change(int $id, string $status)
+    {
+        $this->edit();
+        abort_unless(in_array($status, ['open', 'resolved', 'ignored']), 422);
+        DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->where('id', $id)->update(compact('status'));
+    }
+
+    public function updated($key)
+    {
+        if (in_array($key, ['since', 'search', 'env', 'level', 'status', 'source', 'mode'])) {
+            $this->resetPage();
+            $this->detail = null;
+        }
+    }
+
+    public function render()
+    {
+        $access = $this->access();
+        $projects = $this->projects()->orderBy('name')->get(['id', 'name']);
+        $current = $projects->firstWhere('id', $this->project);
+        abort_if($this->project !== null && ! $current, 403);
+        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'name', 'heartbeat', DB::raw('digest is not null as active')]);
+        $members = $access === 'admin' ? $this->members()->join('users', 'users.id', '=', 'members.user_id')->get(['user_id', 'email', 'role']) : [];
+        $base = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')->join('streams as s', 'i.stream_id', '=', 's.id')->join('projects as p', 's.project_id', '=', 'p.id')->whereIn('s.id', $streams->pluck('id'));
+        $stats = (clone $base)->where('e.received', '>=', now()->subDay())->selectRaw("count(*) total, count(distinct e.issue_id) groups_count, count(distinct case when i.status='open' then i.id end) pending")->first();
+        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.status', 's.name as stream']) : null;
+        $query = (clone $base)->when($this->search !== '', fn ($q) => $q->where('e.message', 'like', '%'.$this->search.'%'));
+        foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
+            if ($v !== '') {
+                $query->where($k, $v);
+            }
+        }
+        if (in_array($this->since, ['1', '24', '168'], true)) {
+            $query->where('e.received', '>=', now()->subHours((int) $this->since));
+        }
+        $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy($this->mode === 'issues' ? 'e.issue_id' : 'e.id');
+        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id','e.issue_id','e.message','e.level','e.environment','e.received','s.name as stream','p.name as project','i.status','g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
+
+        return view('livewire.console',compact('access','projects','current','members','streams','rows','stats','selected'));
+    }
+}
