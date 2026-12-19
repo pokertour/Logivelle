@@ -24,6 +24,20 @@ class MonitorTest extends TestCase
         }
     }
 
+    public function test_integration_receipts_are_scoped_to_the_stream(): void
+    {
+        $user = User::factory()->create();
+        DB::table('members')->insert(['user_id' => $user->id, 'project_id' => 1, 'role' => 'developer']);
+        $this->actingAs($user)->get('/1/integrations/1')->assertOk()->assertSee('logivelle.mjs')->assertDontSee(hash('sha256', 'key1'));
+        $this->get('/2/integrations/2')->assertForbidden();
+        $this->get('/1/integrations/2')->assertNotFound();
+        $event = ['message' => 'Logivelle connection test', 'level' => 'info'];
+        $this->withToken('key2')->postJson('/api/v1/events', $event)->assertCreated();
+        $this->get('/1/integrations/1')->assertSee('Aucun test reçu');
+        $this->withToken('key1')->postJson('/api/v1/events', $event)->assertCreated();
+        $this->get('/1/integrations/1')->assertSee(' UTC')->assertDontSee('Aucun test reçu');
+    }
+
     private function sendEvent($id)
     {
         return $this->withToken('key'.$id)->postJson('/api/v1/events', ['message' => 'Crash'.$id, 'level' => 'error', 'context' => ['password' => 'hide-me']]);

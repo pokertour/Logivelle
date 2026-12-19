@@ -56,3 +56,5 @@ Route::middleware(['guest', 'throttle:20,1'])->group(function () {
     Route::get('/invite/{token}', [Administration::class, 'show']);
     Route::post('/invite/{token}', [Administration::class, 'accept']);
 });
+Route::view('/{project}/integrations/{stream}', 'integration')
+    ->whereNumber(['project', 'stream'])->middleware('auth');

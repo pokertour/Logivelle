@@ -43,6 +43,8 @@ Open [localhost:8080](http://localhost:8080). Sign in, choose **New application*
 
 ## Send your first event
 
+Open **Streams and settings → Integrations** beside the target stream. Choose [Laravel, PHP, Node.js, Python or cURL](integrations/README.md) to copy the setup and verify delivery. [Preview the integration screen](docs/images/integrations.png).
+
 Run the following from the Docker host. Keep ingestion keys on trusted servers. Each key selects one stream and its parent application. Rotating or revoking a key immediately invalidates the old value.
 
 ```bash

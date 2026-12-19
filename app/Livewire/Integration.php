@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Alerts;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class Integration extends Component
+{
+    #[Locked]
+    public int $project;
+
+    #[Locked]
+    public int $stream;
+
+    public function render()
+    {
+        $application = Alerts::projects(auth()->user())->find($this->project) ?? abort(403);
+        $source = DB::table('streams')->where('project_id', $this->project)
+            ->find($this->stream, ['name', DB::raw('digest is not null as active')]) ?? abort(404);
+        $received = DB::table('events')->join('issues', 'events.issue_id', '=', 'issues.id')
+            ->where('issues.stream_id', $this->stream)
+            ->where('events.message', 'Logivelle connection test')->max('received');
+
+        return view('livewire.integration', compact('application', 'source', 'received'));
+    }
+}

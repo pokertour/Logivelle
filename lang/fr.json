@@ -245,5 +245,19 @@
   "Saved": "Modifications enregistrées",
   "Application created": "Application créée",
   "Cancel": "Annuler",
-  "Remove this channel?": "Supprimer ce canal ?"
+  "Remove this channel?": "Supprimer ce canal ?",
+  "Integrations": "Intégrations",
+  "Copied": "Copié",
+  "Copy": "Copier",
+  "Select and copy the code manually.": "Sélectionnez et copiez le code manuellement.",
+  "Configure the sender": "Configurer l’application émettrice",
+  "Ask an administrator to create a key for this stream first.": "Demandez à un administrateur de créer une clé pour ce flux.",
+  "Use the stream key on the server only. Use HTTPS in production and keep secrets out of messages.": "Utilisez la clé du flux uniquement côté serveur. En production, utilisez HTTPS et évitez les secrets dans les messages.",
+  "Add the integration": "Ajouter l’intégration",
+  "Forward warnings and higher with PHP cURL. Add these entries to the services array and the provider boot method, then reload configuration.": "Avec PHP cURL, transmettez les avertissements et les niveaux supérieurs. Ajoutez ces extraits au tableau des services et à la méthode boot du fournisseur, puis rechargez la configuration.",
+  "Send a test event": "Envoyer un événement de test",
+  "Run the command on the sending server, then check the timestamp below.": "Exécutez la commande sur le serveur émetteur, puis vérifiez l’heure de réception ci-dessous.",
+  "Last test received": "Dernier test reçu",
+  "No test received yet": "Aucun test reçu",
+  "Check again": "Vérifier à nouveau"
 }
