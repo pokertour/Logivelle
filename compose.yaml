@@ -1,0 +1,29 @@
+x-logivelle: &logivelle
+  image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:latest}
+  restart: unless-stopped
+  env_file: .env
+  volumes:
+    - data:/data
+
+services:
+  app:
+    <<: *logivelle
+    ports:
+      - "127.0.0.1:${LOGIVELLE_PORT:-8080}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  scheduler:
+    <<: *logivelle
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  data:
+    name: logivelle-data

@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Verify navigation and application features
@@ -33,16 +33,24 @@ jobs:
           docker build --provenance=false --sbom=false --tag "$IMAGE:sha-$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
-      - name: Smoke test
+      - name: Verify Compose, scheduler and isolated Octane sessions
         run: |
-          docker run -d --name smoke -p 127.0.0.1:8080:80 \
-            -e APP_KEY="base64:$(openssl rand -base64 32)" "$IMAGE:sha-$GITHUB_SHA"
-          trap 'docker logs smoke; docker rm -fv smoke' EXIT
-          curl -fsS --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/api/v1/health | grep -q '"ok":true'
-          curl -fsS http://127.0.0.1:8080/login | grep -q Logivelle
+          export LOGIVELLE_IMAGE="$IMAGE:sha-$GITHUB_SHA"
+          sed "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.production.example > .env
+          trap 'docker compose logs --tail=60; docker compose down' EXIT
+          docker compose up -d --wait --wait-timeout 120
+          docker compose exec -T -u www-data scheduler php artisan schedule:list | grep logivelle:compact
+          base=http://127.0.0.1:8080
+          curl -fsS "$base/api/v1/health" | grep '"ok":true'
+          curl -fsS -c /tmp/session "$base/login" > /tmp/login
+          token=$(sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' /tmp/login | head -1)
+          test -n "$token"
+          curl -fsS -b /tmp/session -c /tmp/session -d "_token=$token" "$base/language/en"
+          curl -fsS -b /tmp/session "$base/login" | grep -q '<h1>Sign in</h1>'
+          curl -fsS "$base/login" | grep -q '<h1>Connexion</h1>'
       - name: Login to GHCR
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

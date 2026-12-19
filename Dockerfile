@@ -1,19 +1,20 @@
-FROM php:8.4-apache-bookworm AS base
-WORKDIR /var/www/html
-RUN if ! php -m | grep -qx ftp; then docker-php-ext-install ftp; fi && a2enmod rewrite && sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /etc/apache2/sites-available/000-default.conf \
+FROM dunglas/frankenphp:1-php8.4-alpine AS base
+WORKDIR /app
+RUN apk add --no-cache su-exec curl \
+    && install-php-extensions pcntl ftp opcache \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 FROM base AS backend
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends unzip
+RUN apk add --no-cache --no-install-recommends unzip
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
 COPY . .
 RUN mkdir -p bootstrap/cache storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs \
     && composer dump-autoload --no-dev --optimize --no-interaction
 
-FROM node:22-bookworm-slim AS assets
+FROM node:22-alpine AS assets
 WORKDIR /app
 COPY package*.json .npmrc ./
 RUN npm ci
@@ -25,7 +26,10 @@ FROM base
 ENV APP_ENV=production APP_DEBUG=false APP_NAME=Logivelle DB_CONNECTION=sqlite DB_DATABASE=/data/logivelle.sqlite LOG_CHANNEL=stderr
 COPY --from=backend /app/ ./
 COPY --from=assets /app/public/build ./public/build
-RUN mkdir /data && chmod -R a+rX . && chown -R www-data:www-data storage bootstrap/cache /data
+ENV OCTANE_SERVER=frankenphp LOGIVELLE_ARCHIVE_ROOT=/data/archives XDG_CONFIG_HOME=/tmp/config XDG_DATA_HOME=/tmp/data
+RUN cp vendor/laravel/octane/src/Commands/stubs/frankenphp-worker.php public/ \
+    && mkdir -p /data && chmod -R a+rX . && chown -R www-data:www-data storage bootstrap/cache /data
 VOLUME /data
-ENTRYPOINT ["sh", "/var/www/html/docker/start.sh"]
-CMD ["apache2-foreground"]
+EXPOSE 8000
+ENTRYPOINT ["sh", "/app/docker/start.sh"]
+CMD ["web"]
