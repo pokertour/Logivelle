@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Build
         run: |
-          docker build --tag "$IMAGE:sha-$GITHUB_SHA" \
+          docker build --provenance=false --sbom=false --tag "$IMAGE:sha-$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - name: Smoke test
