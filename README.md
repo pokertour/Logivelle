@@ -19,33 +19,27 @@ These screenshots use fictional data. Switch between English and French from the
 
 ## Quick start with Docker
 
-The published image targets **Linux amd64**. For a private package, sign in with `docker login ghcr.io` using an account with package access and a token with `read:packages`.
+The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Octane. Install Docker with Compose v2 and OpenSSL. For a private package, sign in with `docker login ghcr.io` using a token with `read:packages`.
 
-Run these commands in Bash from an empty directory. Keep the generated environment file for subsequent starts.
-
-```bash
-image=ghcr.io/pokertour/logivelle:latest
-docker pull "$image"
-(umask 077; set -C; echo "APP_KEY=base64:$(openssl rand -base64 32)" > .env.docker)
-docker run -d --name logivelle --restart unless-stopped \
-  --env-file .env.docker -e APP_URL=http://localhost:8080 \
-  -v logivelle-data:/data -p 127.0.0.1:8080:80 "$image"
-docker logs logivelle
-```
-
-The container runs migrations on startup. Once [the health endpoint](http://localhost:8080/api/v1/health) returns `{"ok":true}`, create the first instance administrator.
+From a fresh checkout, or a directory containing [compose.yaml](compose.yaml) and [.env.production.example](.env.production.example), generate the production environment file once.
 
 ```bash
-docker exec -it -u www-data logivelle php artisan logivelle:user --admin
+(umask 077; set -C; sed "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.production.example > .env)
 ```
+
+Only two settings are required. Keep **APP_KEY** private and back it up. Set **APP_URL** to the public origin before starting. The default is http://localhost:8080. For production, terminate TLS at a reverse proxy, preserve the original Host header and set an HTTPS URL to enable secure cookies and HTTPS links. The image defaults to production mode with debug output disabled.
+
+```bash
+docker compose pull
+docker compose up -d --wait
+docker compose exec -u www-data app php artisan logivelle:user --admin
+```
+
+The app runs migrations before serving traffic. Compose binds port 8080 to loopback and starts the scheduler after [the health check](http://localhost:8080/api/v1/health) succeeds. The scheduler handles alerts every minute and retention and compression every five minutes. Both containers share SQLite and local archives on the **logivelle-data** volume. One Octane worker handles up to 500 requests before recycling. Set `OCTANE_WORKERS` to increase concurrency if needed.
 
 Open [localhost:8080](http://localhost:8080). Sign in, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
-Add this entry to the host crontab to enable personal alerts, retention and compression.
-
-```cron
-* * * * * docker exec -u www-data logivelle php artisan schedule:run
-```
+**Upgrading from Apache** — Back up SQLite and any local archives, stop the old container and remove the old host cron entry. Reuse its APP_KEY and logivelle-data volume. Copy any archives stored inside the old container into /data/archives with the same relative paths and grant the new www-data user access. The internal HTTP port is now 8000.
 
 ## Send your first event
 
@@ -187,8 +181,8 @@ The installer migrates the database and prompts for the first administrator. Ope
 
 **Application-wide email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened groups of severity error or higher trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
 
-**Updates.** Back up first. Recreate the Docker container using the same volume and environment file. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
+**Updates.** Back up first. Run `docker compose pull && docker compose up -d --wait` using the same volume and environment file. Avoid `docker compose down -v`, which deletes the data volume. Inspect both services with `docker compose logs --tail=100`. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
 
-**Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds and checks the login and health endpoints. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. Docker-compatible Git tags starting with v also publish their version tag. The workflow uses GITHUB_TOKEN with package write permission.
+**Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds the image and checks Compose startup, the scheduled compactor, health and language isolation between sessions. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. Docker-compatible Git tags starting with v also publish their version tag. The workflow uses GITHUB_TOKEN with package write permission.
 
 **Current scope.** SQLite is the tested database. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting and Sentry protocol compatibility are future work. [Edition planning notes in French](docs/licences.md) describe tentative options. No license activation is required.

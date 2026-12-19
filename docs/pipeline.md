@@ -50,7 +50,7 @@ Text requests split on newlines unless the multiline option is enabled. Batch st
 
 ## Expiry and compression
 
-Run the Laravel scheduler every minute. Every five minutes, the scheduler prunes expired events and compacts local details. A stream can override application retention with 1–87,600 hours. Clear the override to inherit 1–3,650 days. Changes apply to existing history. Expiration uses five-minute UTC buckets and occurs on the next successful cleanup after the whole bucket expires. A stopped scheduler leaves data in place.
+Compose starts the scheduler automatically. For a source installation run the Laravel scheduler every minute. Every five minutes, the scheduler prunes expired events and compacts local details. A stream can override application retention with 1–87,600 hours. Clear the override to inherit 1–3,650 days. Changes apply to existing history. Expiration uses five-minute UTC buckets and occurs on the next successful cleanup after the whole bucket expires. A stopped scheduler leaves data in place.
 
 Each gzip level 6 block contains up to 500 event payloads for one stream and one time bucket. The target is 2 MiB of normalized input per block. A JSON map associates event IDs with serialized payloads. Blocks use the database by default. Before replacing local details, Logivelle reads back the stored block and checks its SHA-256 digest and bytes. A failed transfer keeps the event details in SQL for retry. The searchable message is shared per issue after compaction. Time, level, environment and group metadata stay in SQL. Selecting an event reads only its block.
 
@@ -67,16 +67,19 @@ Under **Archive storage → New destination**, provide a name and run **Test and
 
 | Driver | Server setup | Panel fields |
 | --- | --- | --- |
-| Local path | Precreate a writable subdirectory of LOGIVELLE_ARCHIVE_ROOT, default storage/app/archives. Keep it outside the web root. | Relative directory, e.g. team-a |
+| Local path | Precreate a writable subdirectory of LOGIVELLE_ARCHIVE_ROOT, default /data/archives in Docker or storage/app/archives from source. Keep it outside the web root. | Relative directory, e.g. team-a |
 | NFS | Mount on the host first. Bind the volume into the container. Create a .logivelle-volume file on the mounted share to guard against missing mounts. | Relative directory containing that marker |
 | S3 | Use AWS or set LOGIVELLE_S3_ENDPOINT for a trusted S3-compatible service with path-style access. | Bucket, region, access key and secret |
 | FTP / FTPS | Set LOGIVELLE_FTP_HOSTS to a comma-separated allowlist and LOGIVELLE_FTP_PORT (default 21). Use a dedicated account. | Host, relative directory, username and password |
 
-Docker example for a pre-mounted writable share at /mnt/team-a, with the marker on the share. Add these flags to the existing docker run command.
+For a pre-mounted writable share at /mnt/team-a, create the marker on the share and add this entry under `x-logivelle.volumes` in [compose.yaml](../compose.yaml), alongside the existing data volume. Recreate both services with `docker compose up -d --wait`. Select **NFS** and enter **team-a**.
 
-```bash
--e LOGIVELLE_ARCHIVE_ROOT=/archives \
---mount type=bind,src=/mnt/team-a,dst=/archives/team-a
+```yaml
+- type: bind
+  source: /mnt/team-a
+  target: /data/archives/team-a
+  bind:
+    create_host_path: false
 ```
 
 The scheduler and web process must see the same path and credentials. Use durable volumes, dedicated private buckets and minimal read/write/delete permissions under logivelle/. Raw FTP exposes both credentials and logs. Prefer private storage or HTTPS S3. Gzip is compression, not encryption. Configure encryption at rest on the target. An unavailable target prevents archived detail access but leaves search and summaries available. External deletion failures are tracked and retried. Configure object version expiration separately for versioned buckets.
