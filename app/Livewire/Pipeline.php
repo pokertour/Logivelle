@@ -49,10 +49,19 @@ class Pipeline extends Component
 
     public array $definition = ['kind' => 'laravel', 'pattern' => '', 'level' => 'info', 'failure' => 'reject', 'raw' => false, 'multiline' => false, 'timezone' => 'UTC', 'date_format' => 'Y-m-d H:i:s', 'exclude' => '', 'mask' => '', 'message_path' => '', 'level_path' => ''];
 
-    public function mount(int $project)
+    #[Locked]
+    public bool $storage = false;
+
+    public function mount(int $project, bool $storage = false)
     {
         $this->project = $project;
-        $this->target = $this->application()->destination_id;
+        $this->storage = $storage;
+        $app = $this->application();
+        if ($storage) {
+            abort_unless(auth()->user()->admin, 403);
+            $this->target = $app->destination_id;
+            return;
+        }
         $this->stream = $this->query('streams')->value('id');
         $this->updatedStream();
     }
@@ -94,7 +103,7 @@ class Pipeline extends Component
         }
         abort_unless($this->query('streams')->find($this->stream), 403);
         $this->query('streams')->where('id', $this->stream)->update(['parser_id' => $this->parser, 'retention_hours' => $this->hours]);
-        session()->flash('saved', true);
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     private function validatedDefinition(): array
@@ -137,7 +146,7 @@ class Pipeline extends Component
             return $id;
         });
         $this->transfer = json_encode($this->definition, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        session()->flash('saved', true);
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     public function edit(int $id, ?int $version = null)
@@ -176,12 +185,13 @@ class Pipeline extends Component
 
     public function activate()
     {
-        $this->guard();
+        abort_unless(auth()->user()->admin, 403);
+        $this->application();
         if ($this->target !== null) {
             abort_unless($this->query('destinations')->find($this->target), 403);
         }
         DB::table('projects')->where('id', $this->project)->update(['destination_id' => $this->target]);
-        session()->flash('saved', true);
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     public function destination(string $password)
@@ -216,10 +226,14 @@ class Pipeline extends Component
     public function render()
     {
         $app = $this->application();
+        if ($this->storage) {
+            abort_unless(auth()->user()->admin, 403);
+            $targets = $this->query('destinations')->get(['id', 'name', 'driver']);
+            return view('livewire.storage', compact('app', 'targets'));
+        }
         $admin = $this->admin();
         $streams = $this->query('streams')->get(['id', 'name', 'parser_id', 'retention_hours']);
         $parsers = $this->query('parsers')->get(['id', 'name'])->keyBy('id');
-        $targets = $this->query('destinations')->get(['id', 'name', 'driver'])->keyBy('id');
         $versions = $this->editing && $admin ? DB::table('parser_versions')->where('parser_id', $this->editing)->latest('id')->get(['id', 'created_at']) : [];
         $preview = null;
         if ($admin && $this->sample !== '') {
@@ -233,6 +247,6 @@ class Pipeline extends Component
         }
         $stats = Archive::stats($this->project);
 
-        return view('livewire.pipeline',compact('stats','app','streams','parsers','targets','versions','preview','admin'));
+        return view('livewire.pipeline',compact('stats','app','streams','parsers','versions','preview','admin'));
     }
 }

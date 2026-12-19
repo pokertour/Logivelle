@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Account;
 use App\Livewire\Console;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,7 +97,7 @@ class MonitorTest extends TestCase
     public function test_members(): void
     {
         $this->actingAs(User::factory()->create(['admin' => true]));
-        Livewire::test(Account::class)->set('account', 'reader@example.org')->call('registerAccount', 'long-random-example')->assertHasNoErrors();
+        User::factory()->create(['email' => 'reader@example.org']);
         $panel = Livewire::test(Console::class, ['project' => 1])->set('email', 'reader@example.org')->call('member')->assertHasNoErrors();
         $member = User::whereEmail('reader@example.org')->firstOrFail();
         $this->assertDatabaseHas('members', ['user_id' => $member->id, 'role' => 'reader']);

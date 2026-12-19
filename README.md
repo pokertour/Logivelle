@@ -84,7 +84,7 @@ Requests are limited to 512 KiB and 300 writes per IP per minute. Each applicati
 
 ## Parsing and storage
 
-Open **Parsing & storage** in an application to test and reuse parsers, set per-stream expiry, compare JSON and gzip volumes or select an archive destination. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
+Open **Parsing & storage** in an application to test and reuse parsers, set per-stream expiry, and compare JSON and gzip volumes. Only instance administrators can register or switch destinations under **Administration → Archive storage**. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
 
 | New route | Input |
 | --- | --- |
@@ -104,28 +104,34 @@ Open **Parsing & storage** in an application to test and reuse parsers, set per-
 
 ### Access control
 
-An instance administrator creates accounts under **Create account**. New users start without application access. Assign an existing email under **Members** in the application settings. Submit the same email again to change a role.
+Open **Administration → Users** as an instance administrator. Invite a user by email. The recipient chooses their name and password using a single-use link valid for 48 hours. Reissuing an invitation invalidates the previous link. Pending invitations can be revoked.
+
+Set APP_URL to the public origin before inviting anyone. Configure SMTP for delivery. With the default log mailer, the private link appears once in the admin panel for secure manual delivery. Avoid logging invitation URLs at the proxy.
+
+[User directory](docs/images/admin.png) · [Storage administration](docs/images/storage.png) · [My profile](docs/images/profile.png)
+
+New users start without application access. Assign an existing email under **Members** in the application settings. Submit the same email again to change a role.
 
 | Role | Scope |
 | --- | --- |
 | Reader · Lecteur | View assigned applications and their logs |
 | Developer · Développeur | Reader access plus stream creation and issue management |
 | Application administrator · Administrateur | Developer access plus members, keys, alerts, quotas and deletion |
-| Instance administrator | All applications, account creation and application creation |
+| Instance administrator | All applications, invitations, application creation, SSO and archive destinations |
 
 ## Language and navigation
 
 [Watch the sidebar and page transitions](docs/images/navigation.gif)
 
-Choose **English** or **Français** at sign-in or in the sidebar. A change made while signed in is saved on the account. The charcoal theme is the default. The sun and moon controls switch themes. Internal page links use Livewire Navigate. The active sidebar route has a leading rail and a striped marker, and transitions follow the operating system’s reduced motion preference.
+Choose **EN** or **FR** at sign-in or in the header. Select your name at the bottom of the sidebar for your profile, password, security and notification settings. A change made while signed in is saved on the account. The charcoal theme is the default. The sun and moon controls switch themes. Internal page links use Livewire Navigate. The active sidebar route has a leading rail and a striped marker, and transitions follow the operating system’s reduced motion preference.
 
 ## Security and SSO
 
-Open **Security · SSO** and confirm your local password. Keep a working local administrator account and back up APP_KEY. Provider secrets, TOTP secrets, recovery codes and personal channel settings are encrypted with that key.
+Open **My profile → Security** and confirm your local password. Keep a working local administrator account and back up APP_KEY. Provider secrets, TOTP secrets, recovery codes and personal channel settings are encrypted with that key.
 
 **Two-factor authentication.** Select **Set up 2FA**, scan the QR code with a TOTP app and enter the six-digit code. Save the recovery codes offline. Each works once. Regenerating replaces the entire set. Once confirmed, a second factor is required for password and SSO sign-ins.
 
-**Instance administration.** Set APP_URL to the exact public HTTPS origin before registering a provider. The security page shows the exact callback to register. Enter the client ID and secret in the admin section and select **Save and enable**.
+**Instance administration.** Set APP_URL to the exact public HTTPS origin before registering a provider. **Administration → SSO** shows the exact callback to register. Enter the client ID and secret in the admin section and select **Save and enable**.
 
 | Provider | Callback path | Requirements |
 | --- | --- | --- |
@@ -136,11 +142,11 @@ This version supports one GitHub application and one OIDC issuer. The issuer mus
 
 **Linking.** Each member signs in locally and selects **Link account** in Security. Complete the provider flow, then use the provider button on the sign-in page. Logivelle matches the linked provider subject. It never grants access by matching email or creates accounts on first sign-in. Disabling a provider preserves links. Changing the issuer or client ID removes links and requires members to link again. Local passwords are still needed to manage security.
 
-[Security and provider settings](docs/images/security.png)
+[Personal security settings](docs/images/security.png)
 
 ## Personal notifications
 
-Select **Notifications** in the sidebar. Choose an application, a minimum severity and a channel. Save it, then use **Send test**. Saving the same application and channel again replaces its configuration.
+Select **My profile → Notifications**. Choose an application, a minimum severity and a channel. Save it, then use **Send test**. Saving the same application and channel again replaces its configuration.
 
 | Channel | Setup |
 | --- | --- |

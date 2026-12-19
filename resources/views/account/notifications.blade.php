@@ -1,5 +1,5 @@
 <x-preferences>
-<h1>{{ __('Notifications') }}</h1>
+<h2>{{ __('Notifications') }}</h2>
 <p>{{ __('New and reopened errors only. One alert per channel and application every five minutes.') }}</p>
 <section class="card space-y-4">
 <h2>{{ __('My channels') }}</h2>
@@ -8,7 +8,7 @@
 <div><b>{{ $projects[$s->project_id]->name }} / {{ $s->channel }}</b>
 <p class="muted">{{ $s->critical?__('Critical and above'):__('Error and above') }} · {{ __($s->result??'Not tested') }} </p></div>
 <div class="flex gap-2"><form action="/notifications/{{ $s->id }}/test" method="post">@csrf<button class="btn">{{ __('Send test') }}</button></form>
-<form action="/notifications/{{ $s->id }}" method="post">@csrf @method('DELETE')<button class="btn">{{ __('Remove') }}</button></form></div>
+<form action="/notifications/{{ $s->id }}" method="post">@csrf @method('DELETE')<x-confirm :message="__('Remove this channel?')">{{ __('Remove') }}</x-confirm></form></div>
 </div>
 @empty <p class="muted">{{ __('No personal alerts yet.') }}</p>@endforelse
 </section>

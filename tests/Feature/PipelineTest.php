@@ -83,6 +83,8 @@ class PipelineTest extends TestCase
         Livewire::test(Pipeline::class, ['project' => 1])->set('parser', 1)->call('assign')->assertForbidden();
         Livewire::test(Pipeline::class, ['project' => 1])->set('stream', 2)->call('assign')->assertForbidden();
         Livewire::test(Pipeline::class, ['project' => 1])->call('destination', '')->assertForbidden();
+        Livewire::test(Pipeline::class, ['project' => 1])->call('activate')->assertForbidden();
+        $this->get('/admin/storage/1')->assertForbidden();
         DB::table('members')->update(['role' => 'reader']);
         Livewire::test(Pipeline::class, ['project' => 1])->call('saveParser')->assertForbidden();
     }

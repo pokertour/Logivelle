@@ -1,8 +1,24 @@
 <x-frame>
 @auth
 <x-shell>
-<x-slot:title>{{ request()->is('notifications')?__('Notifications'):__('Security') }}</x-slot:title>
+@php($adminPage=request()->is('admin','admin/*'))
+<x-slot:title>{{ $adminPage?'Administration':__('My profile') }}</x-slot:title>
 <div class="preferences">
+@if($adminPage)
+<h1>Administration</h1>
+<nav class="subnav">
+<x-link href="/admin">{{ __('Users') }}</x-link>
+<x-link href="/admin/storage">{{ __('Archive storage') }}</x-link>
+<x-link href="/admin/sso">SSO</x-link>
+</nav>
+@elseif(request()->is('profile','security','notifications'))
+<h1>{{ __('My profile') }}</h1>
+<nav class="subnav">
+<x-link href="/profile">{{ __('Account') }}</x-link>
+<x-link href="/security">{{ __('Security') }}</x-link>
+<x-link href="/notifications">{{ __('Notifications') }}</x-link>
+</nav>
+@endif
 @include('account.messages')
 {{ $slot }}
 </div></x-shell>

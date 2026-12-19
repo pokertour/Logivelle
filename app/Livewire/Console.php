@@ -51,12 +51,12 @@ class Console extends Component
         if (Archive::collect($this->project)) {
             $this->addError('archive', __('External deletion pending.'));
         } else {
-            session()->flash('purged', true);
+            $this->dispatch('toast', message: __('Purge complete'));
         }
     }
 
     #[Locked]
-    public bool $settings = false;
+    public bool $showSettings = false;
 
     #[Url(history: true)]
     public ?int $detail = null;
@@ -64,7 +64,7 @@ class Console extends Component
     public function mount(?int $project = null)
     {
         $this->project = $project;
-        $this->settings = request()->routeIs('project.settings');
+        $this->showSettings = request()->routeIs('project.settings');
         if ($project) {
             $p = $this->projects()->find($project);
             abort_unless($p, 403);
@@ -121,6 +121,7 @@ class Console extends Component
         $id = User::whereEmail($this->email)->firstOrFail()->id;
         DB::table('members')->updateOrInsert(['project_id' => $this->project, 'user_id' => $id], ['role' => $this->role]);
         $this->reset('email', 'role');
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     public function remove(int $id)
@@ -128,6 +129,7 @@ class Console extends Component
         $this->manage();
         $this->members()->where('user_id', $id)->delete();
         DB::table('subscriptions')->where('user_id', $id)->where('project_id', $this->project)->delete();
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     public function settings()
@@ -135,7 +137,7 @@ class Console extends Component
         $this->manage();
         $this->validate(['quota' => 'required|integer|min:1|max:1000000', 'days' => 'required|integer|min:1|max:3650', 'alert' => 'nullable|email|max:254']);
         DB::table('projects')->where('id', $this->project)->update(['quota' => $this->quota, 'days' => $this->days, 'alert' => $this->alert ?: null]);
-        session()->flash('saved', true);
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     public function addStream()
@@ -144,6 +146,7 @@ class Console extends Component
         $this->validate(['stream' => ['required', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)]]);
         DB::table('streams')->insert(['name' => $this->stream, 'project_id' => $this->project]);
         $this->reset('stream');
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     public function rotate(int $id, bool $revoke = false)
@@ -151,6 +154,9 @@ class Console extends Component
         $this->manage();
         $token = 'lv_'.bin2hex(random_bytes(32));
         $changed = $this->streams()->where('id', $id)->update(['digest' => $revoke ? null : hash('sha256', $token)]);
+        if ($changed) {
+            $this->dispatch('toast', message: __('Saved'));
+        }
         if ($changed && ! $revoke) {
             $this->dispatch('key-created', token: $token);
         }
@@ -161,6 +167,7 @@ class Console extends Component
         $this->edit();
         abort_unless(in_array($status, ['open', 'resolved', 'ignored']), 422);
         DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->where('id', $id)->update(compact('status'));
+        $this->dispatch('toast', message: __('Saved'));
     }
 
     public function updated($key)

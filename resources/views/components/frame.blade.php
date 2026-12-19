@@ -8,5 +8,6 @@
 @fluxAppearance
 </head><body>
 {{ $slot }}
+<x-toast/>
 @fluxScripts
 </body></html>

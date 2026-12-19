@@ -2,33 +2,23 @@
 
 namespace App\Livewire;
 
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Account extends Component
 {
+    #[Locked]
+    public bool $profile = false;
+
     public string $name = '';
-
-    public string $account = '';
-
-    public function registerAccount(string $password)
-    {
-        abort_unless(auth()->user()->admin, 403);
-        $this->account = strtolower(trim($this->account));
-        $this->validate(['account' => 'required|email|max:254|unique:users,email']);
-        validator(compact('password'), ['password' => 'required|string|min:12|max:72'])->validate();
-        User::create(['name' => $this->account, 'email' => $this->account, 'password' => $password]);
-        $this->reset('account');
-        session()->flash('created', true);
-    }
 
     public function password(string $current, string $password)
     {
         validator(compact('current', 'password'), ['current' => 'required|current_password', 'password' => 'required|string|min:12|max:72'])->validate();
         auth()->user()->update(['password' => $password]);
         session()->regenerate();
-        session()->flash('changed', true);
+        $this->dispatch('toast', message: __('Password changed'));
     }
 
     public function create()
@@ -37,6 +27,7 @@ class Account extends Component
         $this->validate(['name' => 'required|string|max:80|unique:projects']);
         $id = DB::table('projects')->insertGetId(['name' => $this->name]);
 
+        session()->flash('toast', __('Application created'));
         $this->redirect('/'.$id, navigate: true);
     }
 

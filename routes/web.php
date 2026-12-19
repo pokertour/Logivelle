@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Administration;
 use App\Http\Controllers\Preferences;
 use App\Http\Controllers\SignIn;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/{project?}', 'home')->whereNumber('project')->middleware('auth')->name('home');
@@ -31,3 +33,26 @@ Route::middleware('auth')->group(function () {
 });
 Route::view('/{project}/settings', 'home')->whereNumber('project')->middleware('auth')->name('project.settings');
 Route::view('/{project}/pipeline', 'pipeline')->whereNumber('project')->middleware('auth')->name('pipeline');
+
+Route::middleware('auth')->group(function () {
+    Route::view('/profile', 'account.profile');
+    Route::get('/admin', [Administration::class, 'index']);
+    Route::post('/admin/invitations', [Administration::class, 'invite'])->middleware('throttle:10,1');
+    Route::delete('/admin/invitations/{id}', [Administration::class, 'revoke']);
+    Route::get('/admin/sso', function () {
+        abort_unless(auth()->user()->admin, 403);
+
+        return view('account.sso', ['providers' => DB::table('providers')->get(['driver', 'client', 'issuer', 'enabled'])->keyBy('driver')]);
+    })->middleware('password.confirm');
+    Route::get('/admin/storage/{project?}', function (?int $project = null) {
+        abort_unless(auth()->user()->admin, 403);
+        $projects = DB::table('projects')->orderBy('name')->get(['id', 'name']);
+        $project ??= $projects->first()?->id;
+
+        return view('account.storage', compact('projects', 'project'));
+    })->whereNumber('project');
+});
+Route::middleware(['guest', 'throttle:20,1'])->group(function () {
+    Route::get('/invite/{token}', [Administration::class, 'show']);
+    Route::post('/invite/{token}', [Administration::class, 'accept']);
+});

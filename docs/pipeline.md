@@ -1,6 +1,6 @@
 # Parsing, retention and storage
 
-Select an application and open **Parsing & storage**. Readers can view current policies and statistics. Application administrators manage parser definitions, stream assignments and retention. Instance administrators register storage destinations. An application administrator can switch between registered destinations for that application.
+Select an application and open **Parsing & storage**. Readers can view current policies and statistics. Application administrators manage parser definitions, stream assignments and retention. Only instance administrators can register or switch storage destinations.
 
 ![Live parser preview, stream settings and storage statistics](images/pipeline.png)
 
@@ -63,7 +63,7 @@ For maintenance, run `php artisan logivelle:compact --blocks=100` and `php artis
 
 ## Register a destination
 
-Under **Archive storage → New destination**, provide a name and run **Test and activate**. This performs a write, read and delete. Credentials are encrypted with APP_KEY. A successful switch affects subsequent compactions. Historical blocks keep their previous destination. Keep the old credentials, host, endpoint and mount available until expiration. Switching is not a historical migration.
+In **Administration → Archive storage**, choose the application, select **New destination**, provide a name and run **Test and activate**. This performs a write, read and delete. Credentials are encrypted with APP_KEY. A successful switch affects subsequent compactions. Historical blocks keep their previous destination. Keep the old credentials, host, endpoint and mount available until expiration. Switching is not a historical migration.
 
 | Driver | Server setup | Panel fields |
 | --- | --- | --- |

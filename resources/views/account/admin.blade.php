@@ -1,0 +1,30 @@
+<x-preferences>
+<section class="card space-y-3">
+<h2>{{ __('Invite a user') }}</h2>
+<p class="muted">{{ __('The recipient chooses a password. Links expire after 48 hours.') }}</p>
+<form action="/admin/invitations" method="post" class="flex flex-wrap gap-2">@csrf
+<input name="email" type="email" class="ctrl grow min-w-0" aria-label="{{ __('Email address') }}" placeholder="alex@example.org" required>
+<button class="btn primary">{{ __('Invite') }}</button>
+</form>
+@if(session('invitation'))
+<label>{{ __('Email delivery is off. Share this private link securely now.') }}
+<input class="ctrl" readonly @click="$el.select()" value="{{ decrypt(session('invitation')) }}"></label>
+@endif
+</section>
+@if($pending->isNotEmpty())
+<section class="card space-y-4"><h2>{{ __('Invitations') }}</h2>
+@foreach($pending as $invite)
+<div class="line flex-wrap"><div class="min-w-0 break-all">{{ $invite->email }}<p class="muted">{{ $invite->expires_at <= now()->toDateTimeString()?__('Expired'):__('Expires') }} · {{ $invite->expires_at }} UTC</p></div>
+<form method="post" action="/admin/invitations/{{ $invite->id }}">@csrf @method('DELETE')
+<x-confirm :message="__('Revoke invitation?')">{{ __('Revoke') }}</x-confirm>
+</form></div>
+@endforeach
+</section>
+@endif
+<section class="card"><h2>{{ __('Users') }} · {{ $users->count() }}</h2>
+@foreach($users as $user)
+<div class="person line flex-wrap"><div class="min-w-0 break-all"><b>{{ $user->name }}</b><p class="muted">{{ $user->email }}</p></div>
+<span class="state {{ $user->admin?'resolved':'' }}">{{ $user->admin?__('Administrator'):__('Member') }}</span></div>
+@endforeach
+</section>
+</x-preferences>

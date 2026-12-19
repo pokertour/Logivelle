@@ -1,6 +1,6 @@
 <x-preferences>
 @php($user=auth()->user())
-<h1>{{ __('Security') }}</h1>
+<h2>{{ __('Security') }}</h2>
 <section class="card space-y-4">
 <div class="line"><h2>{{ __('Two-factor authentication') }}</h2><span class="state {{ $user->hasEnabledTwoFactorAuthentication()?'resolved':'ignored' }}">{{ $user->hasEnabledTwoFactorAuthentication()?__('Enabled'):__('Disabled') }}</span></div>
 @if(!$user->two_factor_secret)
@@ -33,24 +33,4 @@
 </form></div>
 @empty <p class="muted">{{ __('No provider enabled.') }}</p>@endforelse
 </section>
-@if($user->admin)
-<h2>{{ __('Instance administration') }} / SSO</h2>
-<p class="muted">{{ __('Changing the issuer or client ID removes existing links. Disabling preserves them.') }}</p>
-@foreach(['github'=>'GitHub','oidc'=>'OpenID Connect'] as $driver=>$title)
-@php($p=$providers->get($driver))
-<section class="card space-y-4">
-<div class="line"><h2>{{ $title }}</h2>
-<span class="state {{ $p?->enabled?'resolved':'ignored' }}">{{ $p?->enabled?__('Enabled'):__('Disabled') }}</span></div>
-<div>{{ __('Callback URL') }}<pre>{{ rtrim(config('app.url'),'/') }}/sso/{{ $driver }}/callback</pre></div>
-<form method="post" action="/security/{{ $driver }}" class="space-y-4">@csrf
-@if($driver==='oidc')
-<label>{{ __('Issuer URL') }}<input class="ctrl" type="url" required name="issuer" placeholder="https://id.example.org/realms/team" value="{{ $p?->issuer }}"></label>
-@endif
-<label>Client ID<input class="ctrl" name="client" required value="{{ $p?->client }}"></label>
-<label>Client secret<input class="ctrl" type="password" name="password" required autocomplete="new-password"></label>
-<div class="flex gap-2"><button class="btn primary">{{ __('Save and enable') }}</button>
-@if($p?->enabled)<button class="btn" name="action" value="disable" formnovalidate>{{ __('Disable') }}</button>@endif</div>
-</form></section>
-@endforeach
-@endif
 </x-preferences>

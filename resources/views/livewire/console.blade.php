@@ -2,14 +2,14 @@
 @php($states=['open'=>__('Open'),'resolved'=>__('Resolved'),'ignored'=>__('Ignored')])
 @if($errors->any())<p role="alert" class="text-red-500">{{ $errors->first() }}</p>@endif
 <div class="line">
-<h1>{{ $current?->name ?? __('Overview') }}{{ $settings?' / '.__('Settings'):'' }}</h1>
+<h1>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
 @if($current)
 <div class="flex flex-wrap gap-2">
 <x-link class="btn" :href="'/'.$current->id.'/pipeline'"><flux:icon.server-stack class="size-4"/>{{ __('Parsing & storage') }}</x-link>
-<x-link class="btn" :href="'/'.$current->id.($settings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $settings?__('Back to events'):__('Streams and settings') }}</x-link></div>
+<x-link class="btn" :href="'/'.$current->id.($showSettings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $showSettings?__('Back to events'):__('Streams and settings') }}</x-link></div>
 @endif
 </div>
-@if($settings)
+@if($showSettings)
 <div class="space-y-5">
 @include('console.settings')
 </div>
