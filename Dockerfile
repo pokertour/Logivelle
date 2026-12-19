@@ -7,7 +7,7 @@ RUN apk add --no-cache su-exec curl \
 FROM base AS backend
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
-RUN apk add --no-cache --no-install-recommends unzip
+RUN apk add --no-cache unzip
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
 COPY . .
