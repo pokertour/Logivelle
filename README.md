@@ -79,6 +79,8 @@ Expect HTTP 201 and `{"accepted":1}`. Open **Event log** to see individual event
 | POST | `/api/v1/events` | One JSON event | 201 |
 | POST | `/api/v1/events/batch` | `{"events":[...]}` with 1–50 events in one transaction | 201 |
 | POST | `/api/v1/heartbeat` | Empty body, records the latest stream signal | 204 |
+| POST | `/api/v1/checkins` | Named job result (ok or failed) | 204 |
+| POST | `/api/v1/deployments` | Release and environment | 201 |
 
 All writes require a Bearer token. An event must contain a message of up to 4,000 characters and a level chosen from `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert` or `emergency`. Other fields in the example are optional. The default environment is `production`. Logivelle records receipt time in UTC and counts retries as new occurrences.
 
@@ -95,6 +97,10 @@ Open **Parsing & storage** in an application to test and reuse parsers, set per-
 | POST /api/v1/logs/ndjson | One JSON record per line |
 
 [View the live parser and storage dashboard](docs/images/pipeline.png)
+
+## Live Tail, monitors and releases
+
+Open **Live Tail · Operations** in an application for saved searches, request correlation, heartbeat and cron rules, release tracking and storage projections. [Setup and API examples](docs/operations.md) · [Live Tail preview](docs/images/live-tail.png)
 
 ## Understanding the dashboard
 
@@ -168,7 +174,7 @@ Select **My profile → Notifications**. Choose an application, a minimum severi
 | Telegram | Start the bot in the target chat. Enter its bot token and numeric chat ID. |
 | ntfy.sh | Use a restricted topic, grant the token publish access and subscribe in your ntfy client. A token alone does not make a publicly readable topic private. |
 
-The scheduler checks pending alerts every minute, processing up to 50 at a time. Each new or reopened group at or above the selected level can trigger an alert. Pending alerts are combined per subscription and delivery attempts are limited to one every five minutes. Failed attempts are visible in the panel and have no automatic retry. Membership is checked again before sending. External channels receive the application name and link only. Do not send sensitive project names to untrusted services.
+The scheduler checks pending alerts every minute, processing up to 50 at a time. Each new or reopened group at or above the selected level can trigger an alert. Pending alerts are combined per subscription and delivery attempts are limited to one every five minutes. Failed attempts are visible in the panel and have no automatic retry. Membership is checked again before sending. Error alerts include the application name and link. Opt-in monitor alerts also include the monitor name and follow their own transition schedule. Do not send sensitive project names to untrusted services.
 
 [Personal notification settings](docs/images/notifications.png)
 

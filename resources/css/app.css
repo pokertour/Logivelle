@@ -292,3 +292,15 @@ aside .nav.active .locator{
  header.line b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .subnav{gap:12px}
 }
+
+.ops{overflow-wrap:anywhere}
+.ops-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));align-items:end;gap:14px}
+.ops-form label{display:grid;gap:6px;color:var(--muted);font-size:13px}
+.ops-form .ctrl{min-width:0;color:var(--ink)}
+.ops code,.tail-line{font:12px/1.6 var(--mono)}
+.tail-line{display:grid;grid-template-columns:150px 92px minmax(0,1fr) minmax(80px,18%);padding:11px 16px;align-items:center;gap:14px}
+.tail-line+.tail-line{border-top:1px solid var(--line)}
+.tail-line:hover{background:var(--soft)}
+.tail-line time,.ops summary,.ops a.person:hover{color:var(--accent)}
+.tail-line small{font-size:11px}
+@media(max-width:850px){.tail-line{grid-template-columns:1fr auto;gap:6px}.tail-line>span:nth-child(3),.tail-line code{grid-column:1/-1}}

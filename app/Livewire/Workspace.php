@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Alerts;
+use App\Archive;
+use App\Operations;
+use App\Security;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+class Workspace extends Component
+{
+    #[Locked]
+    public int $project;
+
+    #[Locked]
+    public string $tab;
+
+    #[Url(as: 'q')]
+    public string $expression = '';
+
+    #[Locked]
+    public ?int $ceiling = null;
+
+    public string $name = '';
+
+    public bool $shared = false;
+
+    public string $kind = 'count';
+
+    public ?int $stream = null;
+
+    public int $minutes = 5;
+
+    public int $threshold = 10;
+
+    public string $level = 'error';
+
+    public string $environment = '';
+
+    private function application()
+    {
+        return Alerts::projects(auth()->user())->find($this->project) ?? abort(403);
+    }
+
+    private function admin(): bool
+    {
+        return auth()->user()->admin || DB::table('members')->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists();
+    }
+
+    private function streams()
+    {
+        return DB::table('streams')->where('project_id', $this->project);
+    }
+
+    private function searches()
+    {
+        return DB::table('saved_searches')->where('project_id', $this->project)
+            ->where(fn ($q) => $q->where('user_id', auth()->id())->orWhere('shared', true));
+    }
+
+    public function freeze(?int $visible = null)
+    {
+        $this->application();
+        $this->ceiling = $this->ceiling === null ? ($visible ?? (int) Operations::events($this->project)->max('e.id')) : null;
+    }
+
+    public function saveSearch()
+    {
+        $this->application();
+        $this->validate(['name' => 'required|string|max:60', 'expression' => 'required|string|max:500']);
+        DB::table('saved_searches')->updateOrInsert(['project_id' => $this->project, 'user_id' => auth()->id(), 'name' => trim($this->name)], ['expression' => $this->expression, 'shared' => $this->shared]);
+        $this->reset('name', 'shared');
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function applySearch(int $id)
+    {
+        $this->application();
+        $this->expression = ($this->searches()->find($id) ?? abort(404))->expression;
+    }
+
+    public function forgetSearch(int $id)
+    {
+        $this->application();
+        $this->searches()->where('user_id', auth()->id())->where('id', $id)->delete();
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function addMonitor()
+    {
+        $this->application();
+        abort_unless($this->admin(), 403);
+        $this->validate([
+            'kind' => 'required|in:count,heartbeat,cron',
+            'name' => ['required', 'string', 'max:60', Rule::unique('monitors')->where('stream_id', $this->stream)],
+            'stream' => 'required|integer',
+            'minutes' => 'required|integer|between:1,43200',
+            'threshold' => 'required|integer|between:1,10000000',
+            'level' => 'required|in:warning,error,critical,alert,emergency',
+            'environment' => 'nullable|string|max:80',
+        ]);
+        abort_unless($this->streams()->find($this->stream), 403);
+        $id = DB::table('monitors')->insertGetId([
+            'name' => $this->name, 'kind' => $this->kind, 'stream_id' => $this->stream, 'minutes' => $this->minutes,
+            'threshold' => $this->threshold, 'level' => $this->level, 'environment' => $this->kind === 'count' && trim($this->environment) !== '' ? trim($this->environment) : null, 'created_at' => now(),
+        ]);
+        Security::record('monitor.created', 'monitor:'.$id);
+        $this->reset('name');
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function removeMonitor(int $id)
+    {
+        $this->application();
+        abort_unless($this->admin(), 403);
+        abort_unless(DB::table('monitors')->whereIn('stream_id', $this->streams()->select('id'))->where('id', $id)->delete(), 404);
+        Security::record('monitor.removed', 'monitor:'.$id);
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    private function volume()
+    {
+        $stats = Archive::stats($this->project);
+        $streams = Operations::events($this->project)->groupBy('s.id', 's.name')
+            ->selectRaw('s.id,s.name,count(*) as amount,sum(e.wire_bytes) as volume,sum(case when e.block_id is null then e.json_bytes else 0 end) as pending')
+            ->orderByDesc('volume')->get();
+        $blocks = DB::table('log_blocks')->whereIn('stream_id', $this->streams()->select('id'))
+            ->whereExists(fn ($q) => $q->from('events')->whereColumn('events.block_id', 'log_blocks.id'))
+            ->groupBy('stream_id')->selectRaw('stream_id,sum(bytes) as bytes')->pluck('bytes', 'stream_id');
+        $daily = Operations::events($this->project)->where('e.received', '>=', now()->subDays(7))->sum('e.wire_bytes') / 7;
+
+        return compact('stats', 'streams', 'blocks', 'daily');
+    }
+
+    public function render()
+    {
+        $application = $this->application();
+        $extra = match ($this->tab) {
+            'tail' => [
+                'searches' => $this->searches()->orderBy('name')->get(),
+                'events' => Operations::search(Operations::events($this->project), $this->expression)
+                    ->when($this->ceiling !== null, fn ($q) => $q->where('e.id', '<=', $this->ceiling))
+                    ->orderByDesc('e.id')->limit(60)->get(['e.id', 'e.received', 'e.level', 'e.environment', 'e.request_id', 'e.release_name', 'e.http_status', 's.name as stream', DB::raw('coalesce(i.summary,e.message) as message')]),
+            ],
+            'monitors' => [
+                'canManage' => $this->admin(),
+                'streams' => $this->streams()->get(['id', 'name', 'heartbeat'])->keyBy('id'),
+                'monitors' => DB::table('monitors')->whereIn('stream_id', $this->streams()->select('id'))->latest('id')->get(),
+            ],
+            'releases' => [
+                'releases' => Operations::events($this->project)->whereNotNull('e.release_name')->groupBy('e.release_name', 'e.environment')
+                    ->selectRaw("e.release_name,e.environment,count(*) as total,max(e.received) as recent,sum(case when e.level in ('error','critical','alert','emergency') then 1 else 0 end) as errors")
+                    ->orderByDesc('recent')->limit(50)->get(),
+                'deploys' => DB::table('deployments as d')->join('streams as s', 's.id', '=', 'd.stream_id')->where('s.project_id', $this->project)
+                    ->orderByDesc('d.id')->limit(30)->get(['d.*', 's.name as stream']),
+            ],
+            'volume' => $this->volume(),
+            default => abort(404),
+        };
+
+        return view('livewire.workspace', compact('application') + $extra);
+    }
+}

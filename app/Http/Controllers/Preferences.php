@@ -25,7 +25,7 @@ class Preferences
     public function notifications()
     {
         $projects = Alerts::projects(auth()->user())->get()->keyBy('id');
-        $subscriptions = $this->own()->whereIn('project_id', $projects->keys())->get(['id', 'project_id', 'channel', 'critical', 'result', 'sent_at']);
+        $subscriptions = $this->own()->whereIn('project_id', $projects->keys())->get(['id', 'project_id', 'channel', 'critical', 'monitor_alerts', 'result', 'sent_at']);
 
         return view('account.notifications', compact('projects', 'subscriptions'));
     }
@@ -39,7 +39,16 @@ class Preferences
             'telegram' => $request->validate(['password' => ['required', 'regex:/^\d+:[a-zA-Z0-9_-]{20,100}$/D'], 'chat' => ['required', 'regex:/^-?\d{1,20}$/D']]),
             'ntfy' => $request->validate(['password' => ['required', 'regex:/^[a-zA-Z0-9_-]{8,200}$/D'], 'topic' => ['required', 'regex:/^[a-zA-Z0-9_-]{1,64}$/D']]),
         };
-        DB::table('subscriptions')->updateOrInsert(['user_id' => auth()->id(), 'project_id' => $request->project_id, 'channel' => $request->channel], ['critical' => $request->boolean('critical'), 'settings' => encrypt($settings), 'sent_at' => null, 'result' => null]);
+        DB::table('subscriptions')->updateOrInsert(['user_id' => auth()->id(), 'project_id' => $request->project_id, 'channel' => $request->channel], ['monitor_alerts' => $request->boolean('monitor_alerts'), 'critical' => $request->boolean('critical'), 'settings' => encrypt($settings), 'sent_at' => null, 'result' => null]);
+
+        return back()->with('saved', true);
+    }
+
+    public function monitors(Request $request, int $id)
+    {
+        $subscription = $this->own()->find($id) ?? abort(404);
+        abort_unless(Alerts::projects($request->user())->find($subscription->project_id), 403);
+        $this->own()->where('id', $id)->update(['monitor_alerts' => $request->boolean('monitor_alerts')]);
 
         return back()->with('saved', true);
     }

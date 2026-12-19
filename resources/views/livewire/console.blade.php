@@ -5,6 +5,7 @@
 <h1>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
 @if($current)
 <div class="flex flex-wrap gap-2">
+<x-link class="btn" :href="'/'.$current->id.'/ops/tail'">Live Tail · {{ __('Operations') }}</x-link>
 <x-link class="btn" :href="'/'.$current->id.'/pipeline'"><flux:icon.server-stack class="size-4"/>{{ __('Parsing & storage') }}</x-link>
 <x-link class="btn" :href="'/'.$current->id.($showSettings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $showSettings?__('Back to events'):__('Streams and settings') }}</x-link></div>
 @endif

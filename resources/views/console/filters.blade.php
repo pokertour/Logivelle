@@ -1,4 +1,4 @@
-<input class="ctrl grow" placeholder="{{ __('Search messages…') }}" aria-label="Message" wire:model.live.debounce.400ms="search">
+<input class="ctrl grow" placeholder="{{ __('Search messages…') }}" title="level:error env:production status:500" aria-label="Message" maxlength="500" wire:model.live.debounce.400ms="search">
 <input class="ctrl w-36" placeholder="{{ __('Environment') }}" aria-label="{{ __('Environment') }}" wire:model.live.debounce.400ms="env">
 <select class="ctrl" aria-label="{{ __('Period') }}" wire:model.live="since"><option value="">{{ __('All time') }}</option><option value="1">1 h</option><option value="24">24 h</option><option value="168">{{ __('7 days') }}</option></select>
 <select class="ctrl" aria-label="{{ __('Stream') }}"  wire:model.live="source"><option value="">{{ __('All streams') }}</option>@foreach($streams as $s)<option value="{{ $s->id }}">{{ $current?"":$projects->firstWhere("id",$s->project_id)->name." / " }}{{ $s->name }}</option>@endforeach</select>

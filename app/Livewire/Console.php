@@ -236,7 +236,7 @@ class Console extends Component
                 $selected->payload = json_encode(['error' => __('Archived details unavailable.')]);
             }
         }
-        $query = (clone $base)->when($this->search !== '', fn ($q) => $q->where(DB::raw('coalesce(i.summary,e.message)'), 'like', '%'.$this->search.'%'));
+        $query = \App\Operations::search(clone $base, $this->search);
         foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
             if ($v !== '') {
                 $query->where($k, $v);

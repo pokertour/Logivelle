@@ -34,14 +34,14 @@ class Alerts
         }
     }
 
-    public static function send($sub, bool $test = false): bool
+    public static function send($sub, bool $test = false, string $label = 'New error', ?string $monitor = null): bool
     {
         $user = User::find($sub->user_id);
         if (! $user || ! ($project = self::projects($user)->find($sub->project_id))) {
             return false;
         }
         $locale = $user->locale ?? 'fr';
-        $text = ($test ? 'Logivelle · Test' : __('New error', [], $locale)).' · '.$project->name.' · '.rtrim(config('app.url'), '/').'/'.$project->id;
+        $text = ($test ? 'Logivelle · Test' : __($label, [], $locale).($monitor !== null ? ' · '.$monitor : '')).' · '.$project->name.' · '.rtrim(config('app.url'), '/').'/'.$project->id.($monitor !== null ? '/ops/monitors' : '');
         try {
             $config = decrypt($sub->settings);
             $http = Http::withoutRedirecting()->connectTimeout(2)->timeout(5);
@@ -53,7 +53,7 @@ class Alerts
         } catch (\Throwable) {
             $success = false;
         }
-        DB::table('subscriptions')->where('id', $sub->id)->update(['result' => $success ? 'Sent' : 'Failed', 'sent_at' => $test ? $sub->sent_at : now()]);
+        DB::table('subscriptions')->where('id', $sub->id)->update(['result' => $success ? 'Sent' : 'Failed', 'sent_at' => ($test || $monitor !== null) ? $sub->sent_at : now()]);
 
         return $success;
     }

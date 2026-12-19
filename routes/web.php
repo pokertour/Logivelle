@@ -28,6 +28,7 @@ Route::get('/sso/{driver}/callback', [SignIn::class, 'callback'])->middleware('t
 Route::middleware('auth')->group(function () {
     Route::get('/notifications', [Preferences::class, 'notifications']);
     Route::post('/notifications', [Preferences::class, 'subscribe'])->middleware('throttle:15,1');
+    Route::post('/notifications/{id}/monitors', [Preferences::class, 'monitors']);
     Route::delete('/notifications/{id}', [Preferences::class, 'remove']);
     Route::post('/notifications/{id}/test', [Preferences::class, 'test'])->middleware('throttle:5,1');
 });
@@ -64,3 +65,6 @@ Route::middleware(['auth', 'password.confirm'])->prefix('admin/security')->contr
     Route::post('/', 'save');
     Route::delete('/sessions/{reference}', 'revoke')->middleware('throttle:30,1');
 });
+
+Route::view('/{project}/ops/{tab}', 'operations')->whereNumber('project')
+    ->whereIn('tab', ['tail','monitors','releases','volume'])->middleware('auth');

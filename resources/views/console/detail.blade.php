@@ -3,6 +3,7 @@
 <div class="line"><button class="btn" wire:click="$set('detail',null)"><flux:icon.arrow-left class="size-4"/> {{ __('Back to results') }}</button>
 <span class="muted">{{ __('Event') }} #{{ $selected->id }} · {{ $selected->received }} UTC</span></div>
 <div class="flex items-center flex-wrap gap-3"><span class="badge {{ $selected->level }}">{{ $selected->level }}</span><h2>{{ $selected->message }}</h2></div>
+@if($selected->request_id)<x-link class="btn w-fit" :href="'/'.$selected->project_id.'/ops/tail?q='.rawurlencode('request_id:'.$selected->request_id)">{{ __('Related events') }} · {{ $selected->request_id }} →</x-link>@endif
 <p class="muted">{{ $selected->project }} / {{ $selected->stream }} · {{ $selected->environment }} · {{ $states[$selected->status] }}</p>
 @if($access!=='reader')
 <div class="flex flex-wrap gap-2">

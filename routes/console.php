@@ -32,3 +32,7 @@ Schedule::call(fn () => Alerts::flush())->name('personal-alerts')->everyMinute()
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('security_events')
     ->where('created_at', '<', now()->subDays(90))->delete())
     ->name('security-history')->daily();
+
+Schedule::call(fn () => \App\Operations::check())->name('monitor-checks')->everyMinute()->withoutOverlapping(10);
+Schedule::call(fn () => \App\Operations::deliver())->name('monitor-delivery')->everyMinute()->withoutOverlapping(10);
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('deployments')->where('created_at','<',now()->subDays(90))->delete())->name('deployment-history')->daily();

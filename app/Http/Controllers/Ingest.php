@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Alerts;
 use App\LogParser;
+use App\Operations;
+use App\Security;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -22,6 +24,28 @@ class Ingest
 
             return response()->noContent();
         }
+        if ($request->is('*/checkins', '*/deployments')) {
+            abort_unless($request->isJson(), 415);
+            if ($request->is('*/checkins')) {
+                $ping = Validator::make($request->json()->all(), [
+                    'name' => 'required|string|max:60',
+                    'result' => 'required|in:ok,failed',
+                ])->validate();
+                $monitor = DB::table('monitors')->where(['stream_id' => $stream->id, 'kind' => 'cron', 'name' => $ping['name']])->first() ?? abort(404);
+                DB::table('monitors')->where('id', $monitor->id)->update(['last_ping' => now(), 'failed' => $ping['result'] === 'failed']);
+
+                return response()->noContent();
+            }
+            $data = Validator::make($request->json()->all(), [
+                'release' => 'required|string|max:150',
+                'environment' => 'required|string|max:80',
+            ])->validate();
+            abort_if(RateLimiter::increment('deploy:'.$stream->id, 60) > 10, 429);
+            $data = LogParser::clean($data);
+            DB::table('deployments')->insert(['stream_id' => $stream->id, 'release_name' => $data['release'], 'environment' => $data['environment'], 'created_at' => now()]);
+
+            return response()->json(['accepted' => 1], 201);
+        }
         $logs = $request->is('api/v1/logs*');
         $excluded = 0;
         if ($logs) {
@@ -37,7 +61,7 @@ class Ingest
         }
         $events = Validator::make($data, [
             'events' => 'required|array|list|min:1|max:50',
-            'events.*' => 'array:message,level,environment,release,context,tags,exception',
+            'events.*' => 'array:message,level,environment,release,request_id,http_status,context,tags,exception',
             'events.*.message' => 'required|string|max:4000',
             'events.*.level' => 'required|in:debug,info,notice,warning,error,critical,alert,emergency',
             'events.*.environment' => 'sometimes|required|string|max:80',
@@ -47,6 +71,8 @@ class Ingest
             'events.*.exception.line' => 'sometimes|integer',
             'events.*.context' => 'sometimes|array',
             'events.*.tags' => 'sometimes|array',
+            'events.*.request_id' => ['sometimes', 'string', 'regex:/^[a-zA-Z0-9._:-]{1,128}$/D'],
+            'events.*.http_status' => 'sometimes|integer|between:100,599',
             'events.*.release' => 'sometimes|string|max:150',
         ])->validate()['events'];
         $project = DB::table('projects')->find($stream->project_id);
@@ -55,7 +81,7 @@ class Ingest
             return response()->json(['message' => 'Quota atteint'], 429, ['Retry-After' => RateLimiter::availableIn($bucket)]);
         }
         $bytes = strlen($request->getContent());
-        $fields = array_filter(array_map('trim', explode(',', \App\Security::policy()->mask_fields)));
+        $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
         $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields) {
             $alerts = 0;
             foreach ($events as $position => $raw) {
@@ -73,7 +99,7 @@ class Ingest
                     $alerts = max($alerts, $e['level'] === 'error' ? 1 : 2);
                 }
                 $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                DB::table('events')->insert(['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
+                DB::table('events')->insert(Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
             }
 
             return $alerts;
