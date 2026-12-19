@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Alerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -56,13 +57,16 @@ class Ingest
                     DB::table('issues')->where('id', $issue->id)->update(['status' => 'open']);
                 }
                 if (($created || $issue->status === 'resolved') && in_array($e['level'], ['error', 'critical', 'alert', 'emergency'])) {
-                    $alerts++;
+                    $alerts = max($alerts, $e['level'] === 'error' ? 1 : 2);
                 }
                 DB::table('events')->insert(['issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
             }
 
             return $alerts;
         }, 3);
+        if ($count) {
+            Alerts::queue($project->id, $count === 2);
+        }
         if ($count && $project->alert) {
             try {
                 RateLimiter::attempt('alert:'.$project->id, 1, fn () => Mail::raw("Nouvelle erreur sur {$project->name} / {$stream->name}. ".url('/'), fn ($m) => $m->to($project->alert)->subject('Logivelle · Nouvelle erreur')), 300);
@@ -84,7 +88,7 @@ class Ingest
                 $value[$key] = preg_match('/password|passwd|secret|authorization|cookie|token|api[-_]?key|credential/i', $key) ? '[masqué]' : $this->clean($v, $depth + 1);
             }
         } elseif (is_string($value)) {
-            $value = preg_replace('/(Bearer\s+|(?:password|token|secret|api_key)=)[^\s&]+/i','$1[masqué]',$value);
+            $value = preg_replace('/(Bearer\s+|(?:password|token|secret|api_key)=)[^\s&]+/i', '$1[masqué]', $value);
         }
 
         return $value;

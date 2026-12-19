@@ -1,5 +1,7 @@
 <?php
 
+use Laravel\Fortify\Features;
+
 return [
     'guard' => 'web',
     'middleware' => ['web'],
@@ -13,6 +15,7 @@ return [
     'domain' => null,
     'lowercase_usernames' => false,
     'limiters' => [
+        'two-factor' => 'two-factor',
         'login' => null,
         'passkeys' => null,
     ],
@@ -72,4 +75,4 @@ return [
         'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET', config('app.key')),
         'timeout' => 60000,
     ],
-    'features' => [], ];
+    'features' => [Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true])], ];

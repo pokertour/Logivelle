@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -15,8 +16,6 @@ class Console extends Component
 
     #[Locked]
     public ?int $project = null;
-
-    public string $name = '';
 
     public string $stream = '';
 
@@ -42,28 +41,7 @@ class Console extends Component
 
     public int $quota = 1000;
 
-    public string $account = '';
-
     public string $since = '';
-
-    public function registerAccount(string $password)
-    {
-        abort_unless(auth()->user()->admin, 403);
-        $this->account = strtolower(trim($this->account));
-        $this->validate(['account' => 'required|email|max:254|unique:users,email']);
-        validator(compact('password'), ['password' => 'required|string|min:12|max:72'])->validate();
-        User::create(['name' => $this->account, 'email' => $this->account, 'password' => $password]);
-        $this->reset('account');
-        session()->flash('created', true);
-    }
-
-    public function password(string $current, string $password)
-    {
-        validator(compact('current', 'password'), ['current' => 'required|current_password', 'password' => 'required|string|min:12|max:72'])->validate();
-        auth()->user()->update(['password' => $password]);
-        session()->regenerate();
-        session()->flash('changed', true);
-    }
 
     public function purge()
     {
@@ -72,11 +50,16 @@ class Console extends Component
         session()->flash('purged', true);
     }
 
+    #[Locked]
+    public bool $settings = false;
+
+    #[Url(history: true)]
     public ?int $detail = null;
 
     public function mount(?int $project = null)
     {
         $this->project = $project;
+        $this->settings = request()->routeIs('project.settings');
         if ($project) {
             $p = $this->projects()->find($project);
             abort_unless($p, 403);
@@ -125,15 +108,6 @@ class Console extends Component
         return DB::table('streams')->where('project_id', $this->project);
     }
 
-    public function create()
-    {
-        abort_unless(auth()->user()->admin, 403);
-        $this->validate(['name' => 'required|string|max:80|unique:projects']);
-        $id = DB::table('projects')->insertGetId(['name' => $this->name]);
-
-        return redirect('/'.$id);
-    }
-
     public function member()
     {
         $this->manage();
@@ -148,6 +122,7 @@ class Console extends Component
     {
         $this->manage();
         $this->members()->where('user_id', $id)->delete();
+        DB::table('subscriptions')->where('user_id', $id)->where('project_id', $this->project)->delete();
     }
 
     public function settings()

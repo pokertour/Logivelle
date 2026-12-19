@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Account;
 use App\Livewire\Console;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +17,7 @@ class MonitorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        app()->setLocale('fr');
         $this->withoutVite();
         foreach ([1, 2] as $i) {
             DB::table('projects')->insert(['id' => $i, 'name' => 'Project'.$i]);
@@ -35,7 +37,7 @@ class MonitorTest extends TestCase
         $admin = User::factory()->create(['admin' => true]);
         $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertRedirect('/');
         $this->get('/')->assertOk()->assertSee('Project2');
-        $this->get('/1')->assertOk()->assertSee('Révoquer');
+        $this->get('/1/settings')->assertOk()->assertSee('Révoquer');
         Livewire::test(Console::class, ['project' => 1])->set('stream', 'worker')->call('addStream')->assertSee('worker')->call('rotate', 1)->assertDispatched('key-created');
         $this->sendEvent(1)->assertUnauthorized();
     }
@@ -96,7 +98,8 @@ class MonitorTest extends TestCase
     public function test_members(): void
     {
         $this->actingAs(User::factory()->create(['admin' => true]));
-        $panel = Livewire::test(Console::class, ['project' => 1])->set('account', 'reader@example.org')->call('registerAccount', 'long-random-example')->assertHasNoErrors()->set('email', 'reader@example.org')->call('member')->assertHasNoErrors();
+        Livewire::test(Account::class)->set('account', 'reader@example.org')->call('registerAccount', 'long-random-example')->assertHasNoErrors();
+        $panel = Livewire::test(Console::class, ['project' => 1])->set('email', 'reader@example.org')->call('member')->assertHasNoErrors();
         $member = User::whereEmail('reader@example.org')->firstOrFail();
         $this->assertDatabaseHas('members', ['user_id' => $member->id, 'role' => 'reader']);
         $panel->call('remove', $member->id);

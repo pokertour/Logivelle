@@ -1,5 +1,6 @@
 <?php
 
+use App\Alerts;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -30,3 +31,4 @@ Artisan::command('logivelle:prune', function () {
     }
 });
 Schedule::command('logivelle:prune')->daily()->withoutOverlapping();
+Schedule::call(fn () => Alerts::flush())->name('personal-alerts')->everyMinute()->withoutOverlapping(10);

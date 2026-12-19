@@ -5,11 +5,11 @@
 
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
-![Global dashboard showing hourly event volume, severity and grouped errors](docs/images/dashboard.png)
+![Global dashboard showing hourly event volume, severity and grouped errors](docs/images/english.png)
 
 ## Screenshots
 
-These screenshots use fictional data. The interface is currently in French. French control names below match the application.
+These screenshots use fictional data. Switch between English and French from the sidebar. [French dashboard](docs/images/dashboard.png)
 
 | Investigate an exception | Manage streams, members and retention |
 | --- | --- |
@@ -39,9 +39,9 @@ The container runs migrations on startup. Once [the health endpoint](http://loca
 docker exec -it -u www-data logivelle php artisan logivelle:user --admin
 ```
 
-Open [localhost:8080](http://localhost:8080). Sign in, choose **Nouvelle application**, then open **Flux et réglages**. Add a stream with **Ajouter un flux** and select **Créer une clé**. Save the key immediately. Logivelle stores only a digest.
+Open [localhost:8080](http://localhost:8080). Sign in, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
-Add this entry to the host crontab to enable the daily retention job.
+Add this entry to the host crontab to enable personal alerts and the daily retention job.
 
 ```cron
 * * * * * docker exec -u www-data logivelle php artisan schedule:run
@@ -73,7 +73,7 @@ curl -i http://localhost:8080/api/v1/events \
 unset LOGIVELLE_KEY
 ```
 
-Expect HTTP 201 and `{"accepted":1}`. Open **Journal** to see individual events or **Groupes** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to inspect the trace and expand **Données JSON** for the payload.
+Expect HTTP 201 and `{"accepted":1}`. Open **Event log** to see individual events or **Groups** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to inspect the trace and expand **JSON payload** for the payload.
 
 ### API reference
 
@@ -90,15 +90,15 @@ Requests are limited to 512 KiB and 300 writes per IP per minute. Each applicati
 
 ## Understanding the dashboard
 
-- **Vue globale** includes all applications you can access. Select an application to manage its groups and streams.
+- **Overview** includes all applications you can access. Select an application to manage its groups and streams.
 - The summary and chart cover the current UTC hour and the previous 23 hourly buckets. Hover or focus a bar for counts. Information includes debug, info and notice. Errors include error and higher severities.
-- Filters apply to the list and its occurrence counts. The summary remains independent. **Réinitialiser les filtres** restores the full list.
+- Filters apply to the list and its occurrence counts. The summary remains independent. **Reset filters** restores the full list.
 - Groups match the stream, environment, severity, exact message, exception class, file and line. Put changing IDs in context to keep groups stable.
-- **Résoudre** marks a group resolved. A recurrence reopens it. **Ignorer** keeps it muted until **Rouvrir** is selected.
+- **Resolve** marks a group resolved. A recurrence reopens it. **Ignore** keeps it muted until **Reopen** is selected.
 
 ### Access control
 
-An instance administrator creates accounts under **Créer un compte**. New users start without application access. Assign an existing email under **Membres** in the application settings. Submit the same email again to change a role.
+An instance administrator creates accounts under **Create account**. New users start without application access. Assign an existing email under **Members** in the application settings. Submit the same email again to change a role.
 
 | Role | Scope |
 | --- | --- |
@@ -106,6 +106,45 @@ An instance administrator creates accounts under **Créer un compte**. New users
 | Developer · Développeur | Reader access plus stream creation and issue management |
 | Application administrator · Administrateur | Developer access plus members, keys, alerts, quotas and deletion |
 | Instance administrator | All applications, account creation and application creation |
+
+## Language and navigation
+
+[Watch the sidebar and page transitions](docs/images/navigation.gif)
+
+Choose **English** or **Français** at sign-in or in the sidebar. A change made while signed in is saved on the account. The charcoal theme is the default. The sun and moon controls switch themes. Internal page links use Livewire Navigate. The active sidebar route has a leading rail and a striped marker, and transitions follow the operating system’s reduced motion preference.
+
+## Security and SSO
+
+Open **Security · SSO** and confirm your local password. Keep a working local administrator account and back up APP_KEY. Provider secrets, TOTP secrets, recovery codes and personal channel settings are encrypted with that key.
+
+**Two-factor authentication.** Select **Set up 2FA**, scan the QR code with a TOTP app and enter the six-digit code. Save the recovery codes offline. Each works once. Regenerating replaces the entire set. Once confirmed, a second factor is required for password and SSO sign-ins.
+
+**Instance administration.** Set APP_URL to the exact public HTTPS origin before registering a provider. The security page shows the exact callback to register. Enter the client ID and secret in the admin section and select **Save and enable**.
+
+| Provider | Callback path | Requirements |
+| --- | --- | --- |
+| GitHub OAuth App | `/sso/github/callback` | Authorization code, read:user scope |
+| OpenID Connect | `/sso/oidc/callback` | HTTPS issuer URL, discovery, authorization code with S256 PKCE, RS256 ID tokens and JWKS |
+
+This version supports one GitHub application and one OIDC issuer. The issuer must resolve to a public IPv4 address on port 443. Its discovery document must list authorization, token and JWKS endpoints on that same origin. PHP cURL is required. Private network issuers and split-domain discovery are unsupported.
+
+**Linking.** Each member signs in locally and selects **Link account** in Security. Complete the provider flow, then use the provider button on the sign-in page. Logivelle matches the linked provider subject. It never grants access by matching email or creates accounts on first sign-in. Disabling a provider preserves links. Changing the issuer or client ID removes links and requires members to link again. Local passwords are still needed to manage security.
+
+[Security and provider settings](docs/images/security.png)
+
+## Personal notifications
+
+Select **Notifications** in the sidebar. Choose an application, a minimum severity and a channel. Save it, then use **Send test**. Saving the same application and channel again replaces its configuration.
+
+| Channel | Setup |
+| --- | --- |
+| Email | Configure SMTP on the instance. Mail goes to the account address. The log-only mailer cannot deliver personal email. |
+| Telegram | Start the bot in the target chat. Enter its bot token and numeric chat ID. |
+| ntfy.sh | Use a restricted topic, grant the token publish access and subscribe in your ntfy client. A token alone does not make a publicly readable topic private. |
+
+The scheduler checks pending alerts every minute, processing up to 50 at a time. Each new or reopened group at or above the selected level can trigger an alert. Pending alerts are combined per subscription and delivery attempts are limited to one every five minutes. Failed attempts are visible in the panel and have no automatic retry. Membership is checked again before sending. External channels receive the application name and link only. Do not send sensitive project names to untrusted services.
+
+[Personal notification settings](docs/images/notifications.png)
 
 ## Install from source
 
@@ -134,10 +173,10 @@ The installer migrates the database and prompts for the first administrator. Ope
 
 **Retention.** The default is 30 days, adjustable per application from 1 to 3,650 days. At midnight UTC the scheduler deletes expired records in batches of 500 and removes empty groups. Run `php artisan logivelle:prune` to apply the policy immediately. Shortening retention can permanently delete history at the next run. The manual purge clears the entire selected application history immediately.
 
-**Email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened groups of severity error or higher trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
+**Application-wide email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened groups of severity error or higher trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
 
 **Updates.** Back up first. Recreate the Docker container using the same volume and environment file. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
 
 **Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds and checks the login and health endpoints. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. Docker-compatible Git tags starting with v also publish their version tag. The workflow uses GITHUB_TOKEN with package write permission.
 
-**Current scope.** SQLite is the tested database. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting, SSO and Sentry protocol compatibility are future work. [Edition planning notes in French](docs/licences.md) describe tentative options. No license activation is required.
+**Current scope.** SQLite is the tested database. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting and Sentry protocol compatibility are future work. [Edition planning notes in French](docs/licences.md) describe tentative options. No license activation is required.
