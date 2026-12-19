@@ -139,7 +139,7 @@ Open **Administration → Security** and confirm your local password to manage t
 
 **Upgrade notes.** Back up APP_KEY, SQLite and archives. Session encryption now defaults to enabled. Remove any explicit SESSION_ENCRYPT=false override to enable it. Users may need to sign in again. For legacy plain FTP destinations, read the [storage migration notes](docs/pipeline.md#register-a-destination) before deploying.
 
-**Deployment controls.** Use HTTPS and set APP_URL correctly. Laravel sends anti-framing, MIME, referrer and no-store headers and a CSP restricting frames, base URLs and objects. This is a partial CSP compatible with Livewire. Configure static asset headers and TLS at the proxy. The Docker workflow audits locked dependencies and scans the runtime image with Trivy before publication. Fixed critical findings block image publication. Review high and unfixed findings in the workflow logs.
+**Deployment controls.** Use HTTPS and set APP_URL correctly. Laravel sends anti-framing, MIME, referrer and no-store headers and a CSP restricting frames, base URLs and objects. This is a partial CSP compatible with Livewire. Configure static asset headers and TLS at the proxy. The Docker workflow audits locked dependencies and scans the runtime image with Trivy before publication. High and critical findings with available fixes block publication. Review unfixed findings in the workflow logs.
 
 Open **My profile → Security** and confirm your local password. Keep a working local administrator account and back up APP_KEY. Provider secrets, TOTP secrets, recovery codes and personal channel settings are encrypted with that key.
 
