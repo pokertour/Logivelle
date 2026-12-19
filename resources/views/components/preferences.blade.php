@@ -11,6 +11,7 @@
 <x-link href="/admin/storage">{{ __('Archive storage') }}</x-link>
 <x-link href="/admin/sso">SSO</x-link>
 <x-link href="/admin/security">{{ __('Security') }}</x-link>
+<x-link href="/admin/tickets">Tickets</x-link>
 </nav>
 @elseif(request()->is('profile','security','notifications'))
 <h1>{{ __('My profile') }}</h1>

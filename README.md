@@ -69,7 +69,7 @@ curl -i http://localhost:8080/api/v1/events \
 unset LOGIVELLE_KEY
 ```
 
-Expect HTTP 201 and `{"accepted":1}`. Open **Event log** to see individual events or **Groups** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to inspect the trace and expand **JSON payload** for the payload.
+Expect HTTP 201 and `{"accepted":1}`. Open **Logs** to see individual events or **Incidents** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to inspect the trace and expand **JSON payload** for the payload.
 
 ### API reference
 
@@ -102,13 +102,17 @@ Open **Parsing & storage** in an application to test and reuse parsers, set per-
 
 Open **Live Tail · Operations** in an application for saved searches, request correlation, heartbeat and cron rules, release tracking and storage projections. [Setup and API examples](docs/operations.md) · [Live Tail preview](docs/images/live-tail.png)
 
+## Incidents and external tickets
+
+Use **Logs** for all events and **Incidents** for grouped problems at or above the configured severity. Assign owners, comment, mute, resolve on deployment or open a GitHub issue, GitLab issue, GLPI ticket, iTop incident or webhook request. [Configuration and screenshots](docs/incidents.md)
+
 ## Understanding the dashboard
 
 - **Overview** includes all applications you can access. Select an application to manage its groups and streams.
 - The summary and chart cover the current UTC hour and the previous 23 hourly buckets. Hover or focus a bar for counts. Information includes debug, info and notice. Errors include error and higher severities.
 - Filters apply to the list and its occurrence counts. The summary remains independent. **Reset filters** restores the full list.
 - Groups match the stream, environment, severity, exact message, exception class, file and line. Put changing IDs in context to keep groups stable.
-- **Resolve** marks a group resolved. A recurrence reopens it. **Ignore** keeps it muted until **Reopen** is selected.
+- **Resolve** marks a group resolved. A recurrence reopens it. **Ignore** mutes it temporarily or indefinitely.
 
 ### Access control
 
@@ -205,7 +209,7 @@ The installer migrates the database and prompts for the first administrator. Ope
 
 **Retention.** The default is 30 days, adjustable per application from 1 to 3,650 days. Every five minutes the scheduler deletes expired records in batches of 500 and removes empty groups. Run `php artisan logivelle:prune` to apply the policy immediately. Shortening retention can permanently delete history at the next run. The manual purge clears the entire selected application history immediately.
 
-**Application-wide email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened groups of severity error or higher trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
+**Application-wide email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened incidents at the configured threshold trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
 
 **Updates.** Back up first. Run `docker compose pull && docker compose up -d --wait` using the same volume and environment file. Avoid `docker compose down -v`, which deletes the data volume. Inspect both services with `docker compose logs --tail=100`. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
 

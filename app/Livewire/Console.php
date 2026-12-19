@@ -3,7 +3,12 @@
 namespace App\Livewire;
 
 use App\Archive;
+use App\Incidents;
+use App\LogParser;
 use App\Models\User;
+use App\Operations;
+use App\Security;
+use App\Tickets;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -36,7 +41,13 @@ class Console extends Component
 
     public string $status = '';
 
-    public string $mode = 'issues';
+    public string $mode = 'events';
+
+    public int $incidentRank = 4;
+
+    public int $resolveDays = 0;
+
+    public string $note = '';
 
     public int $days = 30;
 
@@ -48,7 +59,7 @@ class Console extends Component
     {
         $this->manage();
         DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->delete();
-        \App\Security::record('events.purged', 'project:'.$this->project);
+        Security::record('events.purged', 'project:'.$this->project);
         if (Archive::collect($this->project)) {
             $this->addError('archive', __('External deletion pending.'));
         } else {
@@ -70,6 +81,12 @@ class Console extends Component
             $p = $this->projects()->find($project);
             abort_unless($p, 403);
             $this->days = $p->days;
+            $this->incidentRank = $p->incident_rank;
+            $this->resolveDays = $p->resolve_days;
+            if (request()->filled('incident')) {
+                $this->detail = DB::table('events')->where('issue_id', request()->integer('incident'))
+                    ->whereIn('issue_id', DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->select('id'))->max('id') ?? abort(404);
+            }
             $this->quota = $p->quota;
             if ($this->access() === 'admin') {
                 $this->alert = $p->alert ?? '';
@@ -121,7 +138,7 @@ class Console extends Component
         $this->validate(['email' => 'required|email|exists:users', 'role' => 'in:reader,developer,admin']);
         $id = User::whereEmail($this->email)->firstOrFail()->id;
         DB::table('members')->updateOrInsert(['project_id' => $this->project, 'user_id' => $id], ['role' => $this->role]);
-        \App\Security::record('member.'.$this->role, 'project:'.$this->project.'/user:'.$id);
+        Security::record('member.'.$this->role, 'project:'.$this->project.'/user:'.$id);
         $this->reset('email', 'role');
         $this->dispatch('toast', message: __('Saved'));
     }
@@ -130,7 +147,8 @@ class Console extends Component
     {
         $this->manage();
         $this->members()->where('user_id', $id)->delete();
-        \App\Security::record('member.removed', 'project:'.$this->project.'/user:'.$id);
+        DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->where('assignee', $id)->update(['assignee' => null]);
+        Security::record('member.removed', 'project:'.$this->project.'/user:'.$id);
         DB::table('subscriptions')->where('user_id', $id)->where('project_id', $this->project)->delete();
         $this->dispatch('toast', message: __('Saved'));
     }
@@ -138,9 +156,9 @@ class Console extends Component
     public function settings()
     {
         $this->manage();
-        $this->validate(['quota' => 'required|integer|min:1|max:1000000', 'days' => 'required|integer|min:1|max:3650', 'alert' => 'nullable|email|max:254']);
-        DB::table('projects')->where('id', $this->project)->update(['quota' => $this->quota, 'days' => $this->days, 'alert' => $this->alert ?: null]);
-        \App\Security::record('settings.updated', 'project:'.$this->project);
+        $this->validate(['incidentRank' => 'required|integer|between:0,7', 'resolveDays' => 'required|integer|between:0,3650', 'quota' => 'required|integer|min:1|max:1000000', 'days' => 'required|integer|min:1|max:3650', 'alert' => 'nullable|email|max:254']);
+        DB::table('projects')->where('id', $this->project)->update(['incident_rank' => $this->incidentRank, 'resolve_days' => $this->resolveDays, 'quota' => $this->quota, 'days' => $this->days, 'alert' => $this->alert ?: null]);
+        Security::record('settings.updated', 'project:'.$this->project);
         $this->dispatch('toast', message: __('Saved'));
     }
 
@@ -149,7 +167,7 @@ class Console extends Component
         $this->edit();
         $this->validate(['stream' => ['required', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)]]);
         DB::table('streams')->insert(['name' => $this->stream, 'project_id' => $this->project]);
-        \App\Security::record('stream.created', 'project:'.$this->project);
+        Security::record('stream.created', 'project:'.$this->project);
         $this->reset('stream');
         $this->dispatch('toast', message: __('Saved'));
     }
@@ -158,13 +176,13 @@ class Console extends Component
     {
         $this->manage();
         $token = 'lv_'.bin2hex(random_bytes(32));
-        $days = \App\Security::policy()->key_days;
+        $days = Security::policy()->key_days;
         $changed = $this->streams()->where('id', $id)->update([
             'digest' => $revoke ? null : hash('sha256', $token),
             'key_expires_at' => $days && ! $revoke ? now()->addDays($days) : null,
         ]);
         if ($changed) {
-            \App\Security::record($revoke ? 'key.revoked' : 'key.rotated', 'stream:'.$id);
+            Security::record($revoke ? 'key.revoked' : 'key.rotated', 'stream:'.$id);
             $this->dispatch('toast', message: __('Saved'));
         }
         if ($changed && ! $revoke) {
@@ -172,16 +190,80 @@ class Console extends Component
         }
     }
 
-    public function change(int $id, string $status)
+    private function incident(int $id)
     {
         $this->edit();
-        abort_unless(in_array($status, ['open', 'resolved', 'ignored']), 422);
-        DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->where('id', $id)->update(compact('status'));
+        $issue = DB::table('issues as i')->join('streams as s', 's.id', '=', 'i.stream_id')
+            ->join('projects as p', 'p.id', '=', 's.project_id')->where('s.project_id', $this->project)
+            ->whereColumn('i.severity', '>=', 'p.incident_rank')->where('i.id', $id)
+            ->first(['i.*', 's.project_id']) ?? abort(404);
+        $issue->level = Operations::LEVELS[$issue->severity];
+
+        return $issue;
+    }
+
+    public function change(int $id, string $status, ?int $hours = null)
+    {
+        $issue = $this->incident($id);
+        abort_unless(in_array($status, ['open', 'working', 'waiting', 'resolved', 'ignored'], true), 422);
+        abort_if($hours !== null && ($status !== 'ignored' || ! in_array($hours, [1, 24, 168], true)), 422);
+        DB::transaction(fn () => Incidents::transition($issue, $status, auth()->id(), $hours));
         $this->dispatch('toast', message: __('Saved'));
+    }
+
+    private function candidates()
+    {
+        return User::where(fn ($query) => $query->where('admin', true)->orWhereIn('id', $this->members()->select('user_id')));
+    }
+
+    public function assign(int $id, ?int $user)
+    {
+        $this->incident($id);
+        $name = $user === null ? null : ($this->candidates()->find($user) ?? abort(403))->name;
+        DB::table('issues')->where('id', $id)->update(['assignee' => $user]);
+        Incidents::history($id, 'assigned', $name ?? '—', auth()->id());
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function comment(int $id)
+    {
+        $this->incident($id);
+        $this->validate(['note' => 'required|string|max:2000']);
+        Incidents::history($id, 'comment', LogParser::clean($this->note), auth()->id());
+        $this->reset('note');
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function ticket(int $id, string $driver, string $revision)
+    {
+        $issue = $this->incident($id);
+        abort_unless(isset(Tickets::DRIVERS[$driver]), 422);
+        if (Tickets::open($issue, $driver, $revision)) {
+            $this->dispatch('toast', message: __('Ticket created'));
+        } else {
+            $this->addError('ticket', __('Check the remote tool before trying again.'));
+        }
+    }
+
+    public function resetTicket(int $id, string $driver)
+    {
+        $this->manage();
+        $this->incident($id);
+        $removed = DB::table('incident_tickets')->where(['issue_id' => $id, 'driver' => $driver])
+            ->where(fn ($q) => $q->where('state', 'uncertain')->orWhere(fn ($q) => $q->where('state', 'pending')->where('created_at', '<', now()->subMinutes(5))))->delete();
+        if ($removed) {
+            Incidents::history($id, 'reset', $driver, auth()->id());
+        }
     }
 
     public function updated($key)
     {
+        if ($key === 'detail') {
+            $this->reset('note');
+        }
+        if ($key === 'mode') {
+            $this->reset('status');
+        }
         if (in_array($key, ['since', 'search', 'env', 'level', 'status', 'source', 'mode'])) {
             $this->resetPage();
             $this->detail = null;
@@ -226,8 +308,8 @@ class Console extends Component
             };
             $series[(int) $row->bucket][$index] += $row->amount;
         }
-        $stats = (clone $recent)->selectRaw("count(*) total, count(distinct e.issue_id) groups_count, count(distinct case when i.status='open' then i.id end) pending")->first();
-        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.summary', 'i.stream_id', 'i.status', 'p.name as project', 'p.id as project_id', 's.name as stream']) : null;
+        $stats = (clone $recent)->selectRaw("count(*) total, count(distinct case when i.severity>=p.incident_rank then i.id end) groups_count, count(distinct case when i.severity>=p.incident_rank and i.status in ('open','working','waiting') then i.id end) pending")->first();
+        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.severity', 'p.incident_rank', 'i.assignee', 'i.regression', 'i.muted_until', 'i.summary', 'i.stream_id', 'i.status', 'p.name as project', 'p.id as project_id', 's.name as stream']) : null;
         if ($selected && $selected->block_id) {
             $selected->message = $selected->summary ?? $selected->message;
             try {
@@ -236,7 +318,17 @@ class Console extends Component
                 $selected->payload = json_encode(['error' => __('Archived details unavailable.')]);
             }
         }
-        $query = \App\Operations::search(clone $base, $this->search);
+        $history = $tickets = $drivers = $people = [];
+        if ($selected && $selected->severity >= $selected->incident_rank && $current) {
+            $history = DB::table('incident_history as h')->leftJoin('users as u', 'u.id', '=', 'h.user_id')->where('issue_id', $selected->issue_id)->orderByDesc('h.id')->limit(100)->get(['h.*', 'u.name']);
+            $tickets = DB::table('incident_tickets')->where('issue_id', $selected->issue_id)->get()->keyBy('driver');
+            $drivers = $access === 'reader' ? [] : Tickets::destinations($this->project);
+            $people = $access === 'reader' ? [] : $this->candidates()->pluck('name', 'id');
+        }
+        $query = Operations::search(clone $base, $this->search);
+        if ($this->mode === 'issues' || $this->status !== '') {
+            $query->whereColumn('i.severity', '>=', 'p.incident_rank');
+        }
         foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
             if ($v !== '') {
                 $query->where($k, $v);
@@ -246,8 +338,8 @@ class Console extends Component
             $query->where('e.received', '>=', now()->subHours((int) $this->since));
         }
         $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy($this->mode === 'issues' ? 'e.issue_id' : 'e.id');
-        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
+        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'i.regression', 'i.severity', 'p.incident_rank', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
 
-        return view('livewire.console', compact('series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected'));
+        return view('livewire.console', compact('series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

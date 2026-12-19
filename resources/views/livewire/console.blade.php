@@ -1,5 +1,5 @@
 <div class="content space-y-5" x-data="{key:''}" x-on:key-created="key=$event.detail.token">
-@php($states=['open'=>__('Open'),'resolved'=>__('Resolved'),'ignored'=>__('Ignored')])
+@php($states=['working'=>__('In progress'),'waiting'=>__('Next release'),'open'=>__('Open'),'resolved'=>__('Resolved'),'ignored'=>__('Ignored')])
 @if($errors->any())<p role="alert" class="text-red-500">{{ $errors->first() }}</p>@endif
 <div class="line">
 <h1>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
@@ -24,7 +24,7 @@
 <section class="panel journal">
 <div class="line toolbar">
 <div class="tabs">
-@foreach(['issues'=>__('Groups'),'events'=>__('Event log')] as $k=>$label)
+@foreach(['events'=>__('Logs'),'issues'=>__('Incidents')] as $k=>$label)
 <button class="{{ $mode===$k?'active':'' }}" wire:click="$set('mode','{{ $k }}')">{{ $label }}</button>
 @endforeach
 </div>
@@ -36,7 +36,7 @@
 <button class="event" wire:key="event-{{ $r->id }}" wire:click="$set('detail',{{ $r->id }})" @click="window.scrollTo(0,0)">
 <span class="badge {{ $r->level }}">{{ $r->level }}</span>
 <span class="min-w-0 message"><b class="truncate block">{{ $r->message }}</b><small class="muted">{{ $r->project }} / {{ $r->stream }} · {{ $r->environment }}</small></span>
-<span class="state {{ $r->status }}">{{ $states[$r->status] }}</span>
+@if($r->severity >= $r->incident_rank)<span class="state {{ $r->status }}">{{ $r->regression?__('Regression'):$states[$r->status] }}</span>@else<span class="muted">—</span>@endif
 <b>{{ $mode==='issues'?$r->occurrences:'#'.$r->id }}</b>
 <time class="muted">{{ $r->received }}</time>
 <flux:icon.chevron-right class="size-4 muted"/>

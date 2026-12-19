@@ -4,14 +4,9 @@
 <span class="muted">{{ __('Event') }} #{{ $selected->id }} · {{ $selected->received }} UTC</span></div>
 <div class="flex items-center flex-wrap gap-3"><span class="badge {{ $selected->level }}">{{ $selected->level }}</span><h2>{{ $selected->message }}</h2></div>
 @if($selected->request_id)<x-link class="btn w-fit" :href="'/'.$selected->project_id.'/ops/tail?q='.rawurlencode('request_id:'.$selected->request_id)">{{ __('Related events') }} · {{ $selected->request_id }} →</x-link>@endif
-<p class="muted">{{ $selected->project }} / {{ $selected->stream }} · {{ $selected->environment }} · {{ $states[$selected->status] }}</p>
-@if($access!=='reader')
-<div class="flex flex-wrap gap-2">
-@foreach(['resolved'=>__('Resolve'),'ignored'=>__('Ignore'),'open'=>__('Reopen')] as $state=>$action)
-@if($selected->status!==$state)<button class="btn {{ $state==='resolved'?'primary':'' }}" wire:click="change({{ $selected->issue_id }},'{{ $state }}')">{{ $action }}</button>@endif
-@endforeach</div>
-@elseif(!$current)
-<x-link class="btn" href="/{{ $selected->project_id }}">{{ __('Open the application to manage this group') }} →</x-link>
+<p class="muted">{{ $selected->project }} / {{ $selected->stream }} · {{ $selected->environment }}</p>
+@if($selected->severity >= $selected->incident_rank)
+@include('console.incident')
 @endif
 @if(!empty($data['exception']))
 <h2>{{ __('Exception trace') }}</h2>

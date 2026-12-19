@@ -66,7 +66,8 @@ class MonitorTest extends TestCase
         Livewire::test(Console::class, ['project' => 1])->set('detail', 2)->assertDontSee('Crash2')->call('rotate', 1)->assertForbidden();
         Livewire::test(Console::class, ['project' => 1])->call('change', 1, 'ignored')->assertForbidden();
         DB::table('members')->update(['role' => 'admin']);
-        $screen = Livewire::test(Console::class, ['project' => 1])->call('rotate', 2, true)->call('change', 2, 'resolved');
+        $screen = Livewire::test(Console::class, ['project' => 1])->call('rotate', 2, true);
+        Livewire::test(Console::class, ['project' => 1])->call('change', 2, 'resolved')->assertNotFound();
         $this->sendEvent(2)->assertCreated();
         $this->assertDatabaseHas('issues', ['id' => 2, 'status' => 'open']);
         DB::table('members')->delete();

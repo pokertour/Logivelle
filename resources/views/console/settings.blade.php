@@ -20,6 +20,9 @@
 <form class="card space-y-4" wire:submit="settings"><h2>{{ __('Retention and alerts') }}</h2>
 <flux:input type="number" min="1" max="1000000" label="{{ __('Events per minute') }}" wire:model="quota"/>
 <flux:input type="number" min="1" max="3650"  label="{{ __('Days before automatic deletion') }}" wire:model="days"/>
+<label class="block">{{ __('Minimum incident level') }}
+<select class="ctrl" wire:model="incidentRank">@foreach(\App\Operations::LEVELS as $rank=>$level)<option value="{{ $rank }}">{{ $level }}</option>@endforeach</select></label>
+<flux:input type="number" min="0" max="3650" label="{{ __('Auto-resolve after inactive days (0 disables)') }}" wire:model="resolveDays"/>
 <flux:input type="email" label="{{ __('Alert recipient (optional)') }}" wire:model="alert"/>
 <button class="btn primary">{{ __('Save') }}</button> </form>
 <x-confirm :message="__('Delete all events for this application? Type PURGE')" action="$wire.purge()" :phrase="app()->isLocale('fr')?'PURGER':'PURGE'">{{ __('Purge events') }}</x-confirm>

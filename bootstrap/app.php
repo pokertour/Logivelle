@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Middleware\Locale;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SessionPolicy;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,10 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
-        $middleware->web(append: [Locale::class, \Illuminate\Session\Middleware\AuthenticateSession::class, \App\Http\Middleware\SessionPolicy::class]);
+        $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [Locale::class, AuthenticateSession::class, SessionPolicy::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['token', 'app_token']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

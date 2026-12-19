@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Alerts;
+use App\Incidents;
 use App\LogParser;
 use App\Operations;
 use App\Security;
@@ -42,7 +43,7 @@ class Ingest
             ])->validate();
             abort_if(RateLimiter::increment('deploy:'.$stream->id, 60) > 10, 429);
             $data = LogParser::clean($data);
-            DB::table('deployments')->insert(['stream_id' => $stream->id, 'release_name' => $data['release'], 'environment' => $data['environment'], 'created_at' => now()]);
+            Incidents::deployed($stream->id, $data);
 
             return response()->json(['accepted' => 1], 201);
         }
@@ -82,7 +83,7 @@ class Ingest
         }
         $bytes = strlen($request->getContent());
         $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
-        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields) {
+        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project) {
             $alerts = 0;
             foreach ($events as $position => $raw) {
                 $e = LogParser::clean($raw, 0, $fields);
@@ -92,11 +93,8 @@ class Ingest
                 $key = ['stream_id' => $stream->id, 'fingerprint' => $hash];
                 $created = DB::table('issues')->insertOrIgnore($key);
                 $issue = DB::table('issues')->where($key)->lockForUpdate()->first();
-                if ($issue->status === 'resolved') {
-                    DB::table('issues')->where('id', $issue->id)->update(['status' => 'open']);
-                }
-                if (($created || $issue->status === 'resolved') && in_array($e['level'], ['error', 'critical', 'alert', 'emergency'])) {
-                    $alerts = max($alerts, $e['level'] === 'error' ? 1 : 2);
+                if (Incidents::receive($issue, $project, $e, (bool) $created)) {
+                    $alerts = max($alerts, in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
                 }
                 $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 DB::table('events')->insert(Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);

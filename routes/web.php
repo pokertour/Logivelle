@@ -68,3 +68,9 @@ Route::middleware(['auth', 'password.confirm'])->prefix('admin/security')->contr
 
 Route::view('/{project}/ops/{tab}', 'operations')->whereNumber('project')
     ->whereIn('tab', ['tail','monitors','releases','volume'])->middleware('auth');
+
+Route::middleware(['auth', 'password.confirm'])->prefix('admin/tickets')->controller(\App\Http\Controllers\Connectors::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'save')->middleware('throttle:10,1');
+    Route::delete('/{id}', 'remove');
+});

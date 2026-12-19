@@ -304,3 +304,10 @@ aside .nav.active .locator{
 .tail-line time,.ops summary,.ops a.person:hover{color:var(--accent)}
 .tail-line small{font-size:11px}
 @media(max-width:850px){.tail-line{grid-template-columns:1fr auto;gap:6px}.tail-line>span:nth-child(3),.tail-line code{grid-column:1/-1}}
+
+.incident{border-block:1px solid var(--line);padding-block:18px}
+.incident-history{max-height:250px;overflow:auto}
+.incident-history .person{font-size:13px;margin:6px 0;padding:8px 0}
+.state.waiting:before{background:#a78bfa}
+.state.working:before{background:#60a5fa}
+.incident .state,.incident-history time{font:12px var(--mono)}
