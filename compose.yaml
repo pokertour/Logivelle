@@ -15,7 +15,7 @@ services:
     <<: *logivelle
     command: ["php", "artisan", "schedule:work"]
     healthcheck:
-      test: ["CMD", "grep", "-q", "schedule:work", "/proc/1/cmdline"]
+      test: ["CMD-SHELL", "tr '\\000' ' ' < /proc/1/cmdline | grep -q schedule:work"]
       interval: 10s
       timeout: 5s
     depends_on:
