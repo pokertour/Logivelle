@@ -1,4 +1,5 @@
 <x-frame>
+<x-signal-field/>
 <main class="access">
 <x-brand/>
 <div class="panel card space-y-5">

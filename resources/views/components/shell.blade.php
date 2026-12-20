@@ -29,6 +29,7 @@
 </nav></section>
 @endif
 <div class="grow"></div>
+<a class="build-info" href="https://github.com/pokertour/Logivelle/releases/tag/v{{ config('app.version') }}" target="_blank" rel="noopener noreferrer" title="{{ __('Release notes') }}"><span>Logivelle v{{ config('app.version') }}</span><span>{{ config('app.revision') }} ↗</span></a>
 <div class="identity">
 <x-link href="/profile" class="nav min-w-0">
 <span class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</span>

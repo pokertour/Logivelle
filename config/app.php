@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'version' => trim(file_get_contents(base_path('VERSION'))),
+    'revision' => substr((string) env('LOGIVELLE_REVISION'), 0, 7),
+
 
     /*
     |--------------------------------------------------------------------------

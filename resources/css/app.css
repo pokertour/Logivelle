@@ -329,3 +329,17 @@ aside .branch .nav{font-size:12px;padding:7px 10px;min-height:32px;height:auto}
 .vitals strong{display:block;font:600 19px var(--mono);margin-top:9px}
 .vitals small{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.branch{transition:none!important}}
+
+.build-info{display:flex;align-items:center;justify-content:space-between;margin:20px 6px 0;color:var(--muted);font:11px var(--mono)}
+.build-info:hover,.build-info:focus-visible{color:var(--accent)}
+.build-info+.identity{margin-top:10px}
+body:has(.signal-field){isolation:isolate}
+.signal-field{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;color:var(--accent);background:radial-gradient(ellipse at 20% 47%,#10b99118,transparent 48%),radial-gradient(ellipse at 90% 62%,#7360ff1c,transparent 47%),radial-gradient(circle,color-mix(in srgb,var(--muted) 17%,transparent) .8px,transparent 1px) center/24px 24px}
+.signal-field svg{width:100%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 29%,transparent 46%,transparent 54%,#000 71%,#000 88%,transparent)}
+.signal-field g+g{color:#8976fa}
+.packet{stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-dasharray:2 6 36 1156;filter:drop-shadow(0 0 5px currentColor);animation:transmit linear infinite}
+@keyframes transmit{from{stroke-dashoffset:50}to{stroke-dashoffset:-1150}}
+.access{margin:0 auto;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
+.access .panel{box-shadow:0 24px 80px #02061720,0 0 40px #18dbad08}
+@media(max-width:700px){.signal-field svg{width:100svh;height:100vw;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){.packet{animation:none;display:none}}

@@ -21,6 +21,10 @@ These screenshots use fictional data. Switch between English and French in the h
 | --- | --- | --- |
 | [![Inbox](docs/images/inbox.png)](docs/images/inbox.png) | [![Diagnostics](docs/images/diagnostics.png)](docs/images/diagnostics.png) | [![Health](docs/images/health.png)](docs/images/health.png) |
 
+## Releases
+
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to the first release, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.1.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+
 ## Quick start with Docker
 
 The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Octane. Install Docker with Compose v2 and OpenSSL. For a private package, sign in with `docker login ghcr.io` using a token with `read:packages`.
@@ -245,6 +249,6 @@ The check refuses redirects and requires HTTPS except on loopback. A login page 
 
 **Updates.** Back up first. Run `docker compose pull && docker compose up -d --wait` using the same volume and environment file. Avoid `docker compose down -v`, which deletes the data volume. Inspect both services with `docker compose logs --tail=100`. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
 
-**Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds the image and checks Compose startup, the scheduled compactor, health and language isolation between sessions. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. Docker-compatible Git tags starting with v also publish their version tag. The workflow uses GITHUB_TOKEN with package write permission.
+**Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds the image and checks Compose startup, the scheduled compactor, health and language isolation between sessions. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. For a release, update `VERSION` to X.Y.Z, add English highlights in `docs/releases/vX.Y.Z.md` and push the matching `vX.Y.Z` tag. After publishing the versioned image, a separate job creates the GitHub release with linked commits since the previous tag, the GHCR package and the exact pull command.
 
 **Current scope.** SQLite is the tested database. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting and Sentry protocol compatibility are future work. [Edition planning notes in French](docs/licences.md) describe tentative options. No license activation is required.

@@ -11,6 +11,13 @@ class NavigationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_sidebar_links_to_the_installed_version(): void
+    {
+        $tag = 'v'.trim(file_get_contents(base_path('VERSION')));
+        $this->withoutVite()->actingAs(User::factory()->create())->get('/profile')
+            ->assertOk()->assertSee('Logivelle '.$tag)->assertSee('https://github.com/pokertour/Logivelle/releases/tag/'.$tag);
+    }
+
     public function test_internal_links_use_the_navigation_component()
     {
         foreach (File::allFiles(resource_path('views')) as $view) {

@@ -30,6 +30,8 @@ COPY --from=assets /app/public/build ./public/build
 ENV OCTANE_SERVER=frankenphp LOGIVELLE_ARCHIVE_ROOT=/data/archives XDG_CONFIG_HOME=/tmp/config XDG_DATA_HOME=/tmp/data
 RUN cp vendor/laravel/octane/src/Commands/stubs/frankenphp-worker.php public/ \
     && mkdir -p /data && chmod -R a+rX . && chown -R www-data:www-data storage bootstrap/cache /data
+ARG REVISION
+ENV LOGIVELLE_REVISION=$REVISION
 VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 CMD curl -fsS http://127.0.0.1:8000/api/v1/health || exit 1

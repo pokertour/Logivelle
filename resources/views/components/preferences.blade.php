@@ -27,6 +27,7 @@
 {{ $slot }}
 </div></x-shell>
 @else
+<x-signal-field/>
 <header class="line"><x-brand/><x-language/></header>
 <main class="preferences">
 @include('account.messages')
