@@ -9,6 +9,7 @@
 @if(session('agent_key'))<x-snippet :label="__('Copy this key now. It will not be shown again.')" :code="decrypt(session('agent_key'))"/>@endif
 </section>
 <div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><x-link class="btn" href="/admin/agents">{{ __('Refresh') }}</x-link></div>
+@include('account.fleet')
 @foreach($agents as $agent)
 @php
 $inventory=json_decode($agent->inventory??'[]',true);
@@ -24,6 +25,7 @@ $rules=$routes->get($agent->id,collect());
 <div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>
 @endforeach
 </div>
+@include('account.agent-policy')
 @foreach($rules as $rule)
 @php($destination=$streams->get($rule->stream_id))
 <div class="person line flex-wrap gap-2">

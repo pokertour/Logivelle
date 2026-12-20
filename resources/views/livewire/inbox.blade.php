@@ -5,6 +5,9 @@
 <button class="btn" wire:click="read">{{ __('Mark all as read') }}</button>
 </div>
 <div class="card">
+@foreach($jobs as $job)
+<x-link class="notice-row" href="/admin/agents"><i class="fresh"></i><b>{{ $job->name }} · {{ __($job->kind) }} · {{ __($job->state) }}</b> {{ $job->updated_at }} UTC</x-link>
+@endforeach
 @forelse($items as $item)
 <div class="notice-row" wire:key="notice-{{ $item->id }}">
 <i class="{{ $item->read_at?'':'fresh' }}"></i>
@@ -15,7 +18,7 @@
 @if(!$item->read_at)<button class="btn" wire:click="read({{ $item->id }})" title="{{ __('Mark as read') }}" aria-label="{{ __('Mark as read') }}"><flux:icon.check class="size-4"/></button>@endif
 </div>
 @empty
-<p class="p-6 muted">{{ __('No notifications') }}</p>
+@if(!count($jobs))<p class="p-6 muted">{{ __('No notifications') }}</p>@endif
 @endforelse
 </div>
 {{ $items->links() }}

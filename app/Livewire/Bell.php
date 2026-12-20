@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Notices;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -13,6 +14,6 @@ class Bell extends Component
 
     public function render()
     {
-        return view('livewire.bell', ['count' => Notices::mine()->whereNull('read_at')->count()]);
+        return view('livewire.bell', ['count' => Notices::mine()->whereNull('read_at')->count() + (auth()->user()->admin ? DB::table('agent_alerts')->where('user_id', auth()->id())->count() : 0)]);
     }
 }

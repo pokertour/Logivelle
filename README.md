@@ -31,6 +31,31 @@ Refresh the page after the first heartbeat. Map a detected alias such as Infrast
 
 Source selection stays local. The server controls routing and pause state. Pausing holds queued logs and stops collection. Removing a route discards its pending logs when the agent syncs. Rotate a key by replacing the local secret and restarting the service. Agent keys authorize only their own routes and are independent of stream keys. Revoke the agent or remove the route to stop that access. Application ingestion pauses apply to both. Existing single-stream clients remain supported.
 
+### Application-level agent controls
+
+![Scoped application agents](docs/images/project-agents.png)
+
+Open **Application → Agents** to see only associated collectors. A shared host does not expose inventory or queue counts for other applications. Data is sampled at sync time, so refresh after a heartbeat. The diagnostic request triggers a local permission and reader check. The next sync reports its result, queue size and last acknowledged delivery. The status of an offline agent is historical.
+
+| Role | Additional controls |
+| --- | --- |
+| Reader | See assigned agents, connectivity, source names and versions |
+| Developer | Inspect route health, request diagnostics and restart individual collectors |
+| Application administrator | Pause and resume, change the destination within the same application, restart a dedicated worker |
+| Instance administrator | Register and revoke agents, grant new sources, explicitly dedicate hosts and manage deployments |
+
+Shared is the default even when only one application uses an agent. To permit a worker restart, select **Dedicated to** in Administration → Agents. All routes must belong to that application. Changing the destination moves queued and future events. An individual restart does not restart readers for other routes.
+
+### Agent deployment policies
+
+Upgrade each host once to [Agent 0.3.0](https://github.com/pokertour/Logivelle-Agent#signed-collector-updates). Configure the trusted release public key on the host. For a private repository grant LOGIVELLE_GITHUB_TOKEN read-only Contents access to both repositories. The scheduler checks GitHub hourly. Use **Check now** to refresh immediately. Only signed collector bundles can be installed remotely.
+
+- Manual is the default. Select one or more eligible agents and confirm the batch. Offline agents pick up pending manual jobs at the next sync.
+- Automatic offers a newer stable collector on the next sync after discovery.
+- Scheduled offers it during the chosen weekday and UTC hour only. An offline host waits until the next window.
+
+Confirm results in deployment history and the instance administrator inbox. A trial requires two successful control syncs within 90 seconds. Otherwise the previous collector is restored. The server marks an unacknowledged job timed out after ten minutes. Retry failed versions manually. This updates the Python worker only. Update the supervisor, operating system and container image separately.
+
 ## Operations and data access
 
 [Logivelle Agent](https://github.com/pokertour/Logivelle-Agent) forwards new lines from files, systemd units, Docker containers, stdin and UDP syslog. Use a dedicated agent key for managed mode or a stream key for legacy clients.
@@ -43,7 +68,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.3.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.3.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.4.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.4.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 

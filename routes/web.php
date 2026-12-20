@@ -111,3 +111,9 @@ Route::middleware(['auth', 'password.confirm'])->group(function () {
     Route::get('/admin/agents', [App\Http\Controllers\Agents::class, 'index']);
     Route::post('/admin/agents', [App\Http\Controllers\Agents::class, 'save'])->middleware('throttle:60,1,agents');
 });
+
+Route::middleware(['auth', 'password.confirm'])->group(function () {
+    Route::post('/admin/agents/deploy', [App\Http\Controllers\AgentControl::class,'deploy'])->middleware('throttle:30,1,deploy');
+    Route::post('/{project}/agents', [App\Http\Controllers\AgentControl::class,'control'])->whereNumber('project')->middleware('throttle:60,1,collectors');
+});
+Route::get('/{project}/agents', [App\Http\Controllers\AgentControl::class,'index'])->whereNumber('project')->middleware('auth');

@@ -55,3 +55,10 @@ Artisan::command('logivelle:restore {backup} {destination}',function(){
     \App\Snapshot::create($this->argument('destination'),$this->argument('backup'));
     $this->info('Verified restored database ready. Switch files only with both services stopped.');
 });
+
+Schedule::call(fn () => \App\Fleet::check())->name('agent-release-check')->hourly()->withoutOverlapping(10);
+Schedule::call(function () {
+    foreach (\Illuminate\Support\Facades\DB::table('agent_jobs')->where('state','running')->where('updated_at','<',now()->subMinutes(10))->get() as $job) {
+        \App\Fleet::finish($job,'timeout');
+    }
+})->name('agent-job-timeouts')->everyMinute()->withoutOverlapping(5);

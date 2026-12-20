@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Fleet;
+use App\Instance;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class FleetTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite()->actingAs(User::factory()->create(['admin' => true]))->withSession(['auth.password_confirmed_at' => time()]);
+        foreach ([1, 2] as $i) {
+            DB::table('projects')->insert(['id' => $i, 'name' => 'Project'.$i]);
+            DB::table('streams')->insert(['id' => $i, 'project_id' => $i, 'name' => 'Stream'.$i]);
+            DB::table('agents')->insert(['id' => $i, 'name' => 'Agent'.$i, 'digest' => hash('sha256', 'key'.$i), 'version' => '0.3.0', 'updater' => true]);
+            DB::table('agent_routes')->insert(['id' => $i, 'agent_id' => 1, 'source' => 'source'.$i, 'stream_id' => $i]);
+        }
+    }
+
+    private function sync($extra = [])
+    {
+        return $this->withToken('key1')->postJson('/api/v1/agents/sync', $extra + ['version' => '0.3.0', 'updater' => true, 'sources' => ['source1'], 'queued' => 0, 'dropped' => 0]);
+    }
+
+    public function test_scoped_actions_and_isolation()
+    {
+        $member = User::factory()->create();
+        DB::table('members')->insert(['project_id' => 1, 'user_id' => $member->id, 'role' => 'reader']);
+        $this->actingAs($member)->get('/1/agents')->assertOk()->assertSee('source1')->assertDontSee('source2')->assertDontSee('Agent2')->assertDontSee('name="route"', false);
+        $this->get('/2/agents')->assertForbidden();
+        $post = fn ($action, $route = 1) => $this->post('/1/agents', ['agent' => 1, 'route' => $route, 'action' => $action, 'stream' => 2]);
+        $post('reload')->assertForbidden();
+        DB::table('members')->update(['role' => 'developer']);
+        $post('diagnose')->assertRedirect();
+        $post('reload')->assertRedirect();
+        $post('pause')->assertForbidden();
+        $this->assertDatabaseHas('agent_routes', ['id' => 1, 'probe' => 1, 'generation' => 1]);
+        DB::table('members')->update(['role' => 'admin']);
+        $post('pause', 2)->assertForbidden();
+        $post('move')->assertForbidden();
+        $post('pause')->assertRedirect();
+        $post('restart')->assertForbidden();
+        $this->post('/admin/agents/deploy', ['action' => 'deploy', 'ids' => [1]])->assertForbidden();
+        DB::table('agent_routes')->where('id', 2)->delete();
+        $post('restart')->assertForbidden();
+        DB::table('agents')->where('id', 1)->update(['dedicated_to' => 1]);
+        $post('restart')->assertRedirect();
+        $this->sync()->assertJsonPath('job.kind', 'restart');
+    }
+
+    public function test_signed_batch_completion_and_alert()
+    {
+        Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v0.4.0', 'body' => '<!-- logivelle-bundle:ZGF0YQ==.c2ln -->'])]);
+        $this->assertTrue(Fleet::check());
+        $this->sync()->assertJsonPath('job', null);
+        $this->post('/admin/agents/deploy', ['action' => 'deploy', 'ids' => [1, 2]])->assertRedirect();
+        $this->assertDatabaseCount('agent_jobs', 2);
+        $this->sync()->assertJsonPath('job.target', '0.4.0')->assertJsonPath('job.signature', 'c2ln');
+        $this->sync(['result' => ['id' => 1, 'state' => 'success'], 'version' => '0.4.0'])->assertOk();
+        $this->assertDatabaseHas('agent_jobs', ['id' => 1, 'state' => 'success']);
+        $this->get('/inbox')->assertOk()->assertSee('Agent1');
+    }
+
+    public function test_policy_and_utc_window()
+    {
+        Instance::put('agent_release', ['version' => '0.4.0', 'bundle' => 'a', 'signature' => 'b']);
+        $url = '/admin/agents/deploy';
+        $config = ['action' => 'configure', 'ids' => [1], 'policy' => 'scheduled', 'weekday' => now()->isoWeekday(), 'hour' => now()->hour];
+        $this->post($url, $config + ['dedicated_to' => 1])->assertSessionHasErrors('dedicated_to');
+        $this->post($url, ['hour' => (now()->hour + 1) % 24] + $config)->assertRedirect();
+        $this->sync()->assertJsonPath('job', null);
+        $this->post($url, $config)->assertRedirect();
+        $this->sync()->assertJsonPath('job.target', '0.4.0');
+        $this->sync(['result' => ['id' => 1, 'state' => 'rollback']])->assertOk();
+        $this->post($url, ['policy' => 'automatic'] + $config)->assertRedirect();
+        $this->sync()->assertJsonPath('job', null);
+        Instance::put('agent_release', ['version' => '0.4.1', 'bundle' => 'a', 'signature' => 'b']);
+        $this->sync()->assertJsonPath('job.target','0.4.1');
+    }
+}
