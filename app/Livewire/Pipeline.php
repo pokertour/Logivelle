@@ -49,7 +49,7 @@ class Pipeline extends Component
 
     public ?int $target = null;
 
-    public array $definition = ['kind' => 'laravel', 'pattern' => '', 'level' => 'info', 'failure' => 'reject', 'raw' => false, 'multiline' => false, 'timezone' => 'UTC', 'date_format' => 'Y-m-d H:i:s', 'exclude' => '', 'mask' => '', 'message_path' => '', 'level_path' => ''];
+    public array $definition = ['kind' => 'laravel', 'pattern' => '', 'level' => 'info', 'failure' => 'reject', 'raw' => true, 'multiline' => false, 'timezone' => 'UTC', 'date_format' => 'Y-m-d H:i:s', 'exclude' => '', 'mask' => '', 'message_path' => '', 'level_path' => ''];
 
     #[Locked]
     public bool $storage = false;

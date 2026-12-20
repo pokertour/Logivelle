@@ -16,14 +16,41 @@ unset LOGIVELLE_KEY
 
 Look for HTTP 201 and accepted=1. The visible receipt panel checks every five seconds until a new test arrives. Use **View log** to inspect it or **Check again** to verify the latest UTC receipt of “Logivelle connection test” in that stream. The timestamp can include a previous test. The test is a real info event subject to retention and quota.
 
+## Route to several streams
+
+Open **Integrations** from the default stream, then check additional streams in the same application. Copy the generated configuration, helper and tests for your language. Logivelle generates aliases from stream names. Keep aliases stable in your application, even if a stream is renamed. Authorization depends only on the key. Each test has its own receipt. A copyable prompt for your AI coding agent includes the aliases and variable names without secret values.
+
+For example, use the following server secrets for streams named app and security. These names are examples. Keep secrets out of source control and prompts. Only use aliases selected by trusted server code. Do not accept a stream name from a request.
+
+~~~dotenv
+LOGIVELLE_URL=https://logs.example.org
+LOGIVELLE_KEY_APP=REPLACE_ME
+LOGIVELLE_KEY_SECURITY=REPLACE_ME
+~~~
+
+| Client | Route an event to security |
+| --- | --- |
+| Bash + cURL | Save [route.sh](route.sh) and run **bash route.sh security** for a test |
+| PHP | App\Support\Logivelle::route('security', 'Access denied', 'warning') |
+| Node.js | await send('Access denied', 'warning', 'security') |
+| Python | send('Access denied', 'warning', stream='security') |
+
+An explicit destination without a key fails locally. No other stream receives the message. Single-stream clients can still use LOGIVELLE_KEY. For Laravel, replace the previous listener and config together to avoid duplicate sends. Laravel's config maps arbitrary environment variable names to aliases.
+
 ## Laravel
 
 1. Copy [Logivelle.php](Logivelle.php) to app/Support/Logivelle.php. Enable PHP cURL.
-2. Set the two variables in the sender's .env. Paste [laravel.config](laravel.config) inside the array returned by config/services.php.
+2. Set the URL and stream keys in the sender's .env. Paste [laravel.config](laravel.config) inside the array returned by config/services.php.
 3. Paste [laravel.boot](laravel.boot) inside AppServiceProvider::boot(). Refresh cached configuration and restart long-lived workers.
 4. In Artisan Tinker, run `Log::info('Logivelle connection test');`. Without Tinker, run the same call from application code.
 
-The listener forwards Laravel log events at warning level or above, plus the test message. Keep the existing local logger enabled. No request headers, context arrays or stack traces are automatically included.
+~~~php
+Log::warning('Job failed'); // default stream
+Log::info('Login successful', ['logivelle_stream' => 'security']);
+Log::warning('Login refused', ['logivelle_stream' => 'security']);
+~~~
+
+Explicitly routed events are forwarded at any level. Untagged events use the default stream for warning and higher, plus the test message. The listener does not infer a security event from its text. For existing applications, mark authentication and permission events at their logging sites. Local logging stays enabled. No request headers, context arrays or stack traces are automatically included.
 
 ## Other servers
 

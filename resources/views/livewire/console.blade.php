@@ -13,10 +13,7 @@
 @include('console.settings')
 </div>
 @else
-<div class="space-y-5" wire:poll.visible.30s>
-@if($selected)
-@include('console.detail')
-@else
+<div class="space-y-5" @if(!$selected) wire:poll.visible.30s @endif>
 @include('console.period')
 @if($current && $setup && $access==='admin' && $agentLinked && !$received)
 <div class="line card" wire:poll.visible.10s><span>{{ __('Agent linked. Waiting for the first log.') }}</span><x-link class="btn" :href="'/'.$project.'/agents'">{{ __('Check sources') }}</x-link></div>
@@ -38,7 +35,7 @@
 <div class="filters">@include('console.filters')</div>
 <div class="event columns"><span>{{ __('Level') }}</span><span>Message</span><span>{{ __('Status') }}</span><span>{{ $mode==='issues'?'Occurrences':'ID' }}</span><span>{{ __('Last received · UTC') }}</span><span></span></div>
 @forelse($rows as $r)
-<button class="event" wire:key="event-{{ $r->id }}" wire:click="$set('detail',{{ $r->id }})" @click="window.scrollTo(0,0)">
+<button class="event" wire:key="event-{{ $r->id }}" wire:click="$set('detail',{{ $r->id }})" :aria-expanded="$wire.detail === {{ $r->id }}">
 <span class="badge {{ $r->level }}">{{ $r->level }}</span>
 <span class="min-w-0 message"><b class="truncate block">{{ $r->message }}</b><small class="muted">{{ $r->project }} / {{ $r->stream }} · {{ $r->environment }}</small></span>
 @if($r->severity >= $r->incident_rank)<span class="state {{ $r->status }}">{{ $r->regression?__('Regression'):$states[$r->status] }}</span>@else<span class="muted">—</span>@endif
@@ -52,6 +49,8 @@
 @endforelse
 </section>
 {{ $rows->links() }}
+@if($selected)
+@include('console.detail',['visibleIds'=>$rows->pluck('id')->all()])
 @endif
 </div>
 @endif

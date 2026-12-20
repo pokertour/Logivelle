@@ -72,6 +72,45 @@ class PipelineTest extends TestCase
         $ui->call('clearFilters')->assertViewHas('stats',fn($s)=>$s->total===2);
     }
 
+    public function test_raw_source_is_masked_and_survives_archiving(): void
+    {
+        Livewire::test(Pipeline::class, ['project'=>1])->set('parser','laravel')->call('assign');
+        $line = '[2026-03-15 14:32:18] production.ERROR: Failed token=never-show';
+        $this->logs(implode("\n", array_fill(0, 50, $line)))->assertCreated();
+        $check = fn () => Livewire::test(Console::class, ['project'=>1])->set('detail',1)
+            ->assertSee('log-drawer')->assertSee('production.ERROR: Failed')->assertDontSee('never-show');
+        $check();
+        Archive::compact();
+        $this->assertNotNull(DB::table('events')->where('id',1)->value('block_id'));
+        $check();
+        $result = LogParser::parse('user|do-not-leak|failure', ['kind'=>'regex','pattern'=>'^user\|(?<password>[^|]+)\|(?<message>.+)$','raw'=>true]);
+        $this->assertStringNotContainsString('do-not-leak',json_encode($result));
+        $result = LogParser::parse('{"message":"ok","secret":"do-not-leak"}', ['kind'=>'json','raw'=>true]);
+        $this->assertStringNotContainsString('do-not-leak',json_encode($result));
+    }
+
+    public function test_drawer_keeps_pagination_and_cannot_read_other_projects(): void
+    {
+        $this->logs(implode("\n",array_fill(0,25,'sample')))->assertCreated();
+        $this->withToken('key2')->postJson('/api/v1/events', ['level'=>'info','message'=>'other project log'])->assertCreated();
+        Livewire::test(Console::class,['project'=>1])->set('search','sample')->call('gotoPage',2)
+            ->set('detail',1)->assertSee('log-drawer')->set('detail',null)
+            ->assertSet('paginators.page',2)->assertSet('search','sample')
+            ->set('detail',26)->assertDontSee('other project log');
+        Livewire::test(\App\Livewire\Workspace::class,['project'=>1,'tab'=>'tail'])
+            ->set('detail',26)->assertDontSee('other project log')->set('detail',1)->assertSee('log-drawer');
+    }
+
+    public function test_scoped_multi_stream_integration(): void
+    {
+        DB::table('streams')->insert(['id'=>3,'project_id'=>1,'name'=>'security','digest'=>hash('sha256','extra')]);
+        $ui = Livewire::test(\App\Livewire\Integration::class,['project'=>1,'stream'=>1])
+            ->set('additional',['2','3'])->assertSee('LOGIVELLE_KEY_BACKEND')->assertSee('LOGIVELLE_KEY_SECURITY')
+            ->assertDontSee('LOGIVELLE_KEY_BACKEND_2')->assertSee('logivelle_stream');
+        $this->withToken('extra')->postJson('/api/v1/events',['level'=>'info','message'=>'Logivelle connection test'])->assertCreated();
+        $ui->call('$refresh')->assertViewHas('receipts',fn($items)=>$items->keys()->all()===[3]);
+    }
+
     public function test_parser_and_storage()
     {
         $this->get('/1/pipeline')->assertOk()->assertSee('gzip');

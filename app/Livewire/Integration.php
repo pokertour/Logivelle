@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Alerts;
+use App\SenderExamples;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -16,20 +17,30 @@ class Integration extends Component
     public int $stream;
 
     #[Locked]
-    public ?int $baseline = null;
+    public array $baseline = [];
+
+    public array $additional = [];
 
     public function render()
     {
         $application = Alerts::projects(auth()->user())->find($this->project) ?? abort(403);
-        $source = DB::table('streams')->where('project_id', $this->project)
-            ->find($this->stream, ['name', 'key_expires_at', DB::raw('digest is not null as active')]) ?? abort(404);
-        $source->active = $source->active && (! $source->key_expires_at || $source->key_expires_at > now()->toDateTimeString());
-        $received = DB::table('events')->join('issues', 'events.issue_id', '=', 'issues.id')
-            ->where('issues.stream_id', $this->stream)
-            ->where('events.message', 'Logivelle connection test')->orderByDesc('events.id')
-            ->first(['events.id', 'events.received']);
-        $this->baseline ??= $received->id ?? 0;
+        $streams = DB::table('streams')->where('project_id', $this->project)->where('deleting', false)
+            ->orderBy('id')->get(['id', 'name', 'key_expires_at', DB::raw('digest is not null as active')])->keyBy('id');
+        $source = $streams->get($this->stream) ?? abort(404);
+        $selected = $streams->only([$this->stream, ...array_filter($this->additional, 'is_numeric')]);
+        $latest = DB::table('events')->join('issues', 'events.issue_id', '=', 'issues.id')
+            ->whereIn('issues.stream_id', $selected->keys())->where('events.message', 'Logivelle connection test')
+            ->groupBy('issues.stream_id')->selectRaw('issues.stream_id, max(events.id) as last_id');
+        $receipts = DB::table('events')->joinSub($latest, 'last', 'events.id', '=', 'last.last_id')
+            ->get(['events.id', 'events.received', 'last.stream_id'])->keyBy('stream_id');
+        $waiting = false;
+        foreach ($selected as $id => $item) {
+            $item->active = $item->active && (! $item->key_expires_at || $item->key_expires_at > now()->toDateTimeString());
+            $last = $receipts->get($id)?->id ?? 0;
+            $this->baseline[$id] ??= $last;
+            $waiting = $waiting || ($item->active && $last <= $this->baseline[$id]);
+        }
 
-        return view('livewire.integration', compact('application', 'source', 'received'));
+        return view('livewire.integration', compact('application', 'source', 'streams', 'selected', 'receipts', 'waiting') + SenderExamples::build($selected,$this->stream));
     }
 }

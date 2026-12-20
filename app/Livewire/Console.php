@@ -77,7 +77,7 @@ class Console extends Component
     #[Locked]
     public bool $showSettings = false;
 
-    #[Url(history: true)]
+    #[Url]
     public ?int $detail = null;
 
     public function mount(?int $project = null)
@@ -371,15 +371,7 @@ class Console extends Component
             $series[(int) $row->bucket][$index] += $row->amount;
         }
         $stats = (clone $recent)->selectRaw("count(*) total, count(distinct case when i.severity>=p.incident_rank then i.id end) groups_count, count(distinct case when i.severity>=p.incident_rank and i.status in ('open','working','waiting') then i.id end) pending")->first();
-        $selected = $this->detail ? (clone $base)->where('e.id', $this->detail)->first(['e.*', 'i.severity', 'p.incident_rank', 'i.assignee', 'i.regression', 'i.muted_until', 'i.summary', 'i.stream_id', 'i.status', 'p.name as project', 'p.id as project_id', 's.name as stream']) : null;
-        if ($selected && $selected->block_id) {
-            $selected->message = $selected->summary ?? $selected->message;
-            try {
-                $selected->payload = Archive::payload($selected);
-            } catch (\Throwable) {
-                $selected->payload = json_encode(['error' => __('Archived details unavailable.')]);
-            }
-        }
+        $selected = \App\EventDetails::load($base, $this->detail);
         $history = $tickets = $drivers = $people = [];
         if ($selected && $selected->severity >= $selected->incident_rank && $current) {
             $history = DB::table('incident_history as h')->leftJoin('users as u', 'u.id', '=', 'h.user_id')->where('issue_id', $selected->issue_id)->orderByDesc('h.id')->limit(100)->get(['h.*', 'u.name']);

@@ -19,9 +19,10 @@ class Agents
 
         $release = Instance::get('agent_release');
         $projects = DB::table('projects')->pluck('name', 'id');
+        $busy = DB::table('agent_jobs')->whereIn('state', ['queued','running'])->pluck('agent_id');
         $history = DB::table('agent_jobs as j')->join('agents as a', 'a.id', 'j.agent_id')->latest('j.id')->limit(30)->get(['a.name', 'j.*']);
 
-        return view('account.agents', compact('agents', 'routes', 'streams', 'projects', 'release', 'history'));
+        return view('account.agents', compact('busy', 'agents', 'routes', 'streams', 'projects', 'release', 'history'));
     }
 
     public function save(Request $request)

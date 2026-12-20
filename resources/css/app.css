@@ -386,3 +386,15 @@ body:has(.signal-field){isolation:isolate}
 #studio>summary{cursor:pointer;font-weight:600}
 @media(max-width:780px){.bar:nth-child(8n+6) small{display:none}.chart .bar small{font-size:9px}}
 .advanced-filters[open]{flex-basis:100%}.advanced-filters summary{cursor:pointer;width:fit-content}.bar small{white-space:nowrap}.agent-row>summary{list-style:none}
+
+body:has(.log-drawer[open]){overflow:hidden}
+dialog.log-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,100vw);height:100dvh;max-height:none;max-width:none;padding:0;border:0;border-left:1px solid var(--line);background:var(--paper);color:var(--ink);box-shadow:-12px 0 50px #0003;overscroll-behavior:contain}
+.log-drawer::backdrop{background:#02061755}
+.log-drawer-inner{min-height:100%;overflow-wrap:anywhere}
+.log-drawer-inner>header{position:sticky;top:0;padding:14px 20px;z-index:3;background:var(--paper);border-bottom:1px solid var(--line)}
+.log-drawer-inner>section{padding:20px}
+.log-drawer pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.event[aria-expanded=true],.tail-line[aria-expanded=true]{box-shadow:inset 3px 0 var(--accent);background:var(--soft)}
+@media(prefers-reduced-motion:no-preference){.log-drawer[open]{animation:inspect-log .18s ease-out}}
+@keyframes inspect-log{from{transform:translateX(32px);opacity:.5}}
+.prompt-card pre{white-space:pre-wrap;overflow-wrap:anywhere}.preferences label.btn:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:8px;cursor:pointer}

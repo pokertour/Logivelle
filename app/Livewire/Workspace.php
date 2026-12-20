@@ -20,6 +20,8 @@ class Workspace extends Component
     #[Locked]
     public int $project;
 
+    public ?int $detail = null;
+
     #[Locked]
     public string $tab;
 
@@ -145,6 +147,7 @@ class Workspace extends Component
         $application = $this->application();
         $extra = match ($this->tab) {
             'tail' => [
+                'selected' => \App\EventDetails::load(Operations::events($this->project)->join('projects as p', 'p.id', '=', 's.project_id'), $this->detail),
                 'searches' => $this->searches()->orderBy('name')->get(),
                 'events' => $this->filterWindow(Operations::search(Operations::events($this->project), $this->expression))
                     ->when($this->ceiling !== null, fn ($q) => $q->where('e.id', '<=', $this->ceiling))

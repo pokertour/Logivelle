@@ -118,6 +118,7 @@ class LogParser
                 self::invalid('Invalid or oversized log.');
             }
         }
+        $original = $line;
         $kind = $config['kind'];
         if ($kind === 'auto') {
             [$kind, $score, $alternative] = self::detect($line);
@@ -172,6 +173,7 @@ class LogParser
                 $fields['source_time'] = $stamp->format(DATE_ATOM);
             }
         }
+        unset($fields['_raw']);
         unset($fields['message'],$fields['level'],$fields['environment']);
         if ($kind === 'docker') {
             unset($fields['log']);
@@ -190,10 +192,30 @@ class LogParser
             }
         }
         if (($config['raw'] ?? false) || $failed || mb_strlen($message) > 4000) {
-            $event['context']['_raw'] = isset($decoded) && is_array($decoded) ? json_encode(self::clean($decoded), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : $line;
+            $event['context']['_raw'] = self::maskedSource($original, $fields);
         }
 
         return self::clean($event);
+    }
+
+    private static function maskedSource(string $source, array $fields): string
+    {
+        $json = json_decode($source, true, 32);
+        if (is_array($json)) {
+            $safe = self::clean($json);
+            if ($safe !== $json) {
+                return json_encode($safe, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            }
+        }
+        // A named capture may be sensitive even without a key=value prefix.
+        $safe = self::clean($fields, 1);
+        foreach ($fields as $key => $value) {
+            if (is_string($value) && $value !== '' && $safe[$key] !== $value) {
+                $source = str_replace($value, '[redacted]', $source);
+            }
+        }
+
+        return self::clean($source);
     }
 
     public static function receive($request, $stream): array
@@ -201,7 +223,7 @@ class LogParser
         $definition = ! $stream->parser_id ? null : DB::table('parsers')->where('project_id', $stream->project_id)->where('id', $stream->parser_id)->value('definition');
         $preset = $stream->preset ?? null;
         $config = $definition ? json_decode($definition, true) : [
-            'kind' => $preset ?: 'text', 'failure' => 'keep', 'date_format' => 'Y-m-d H:i:s',
+            'kind' => $preset ?: 'text', 'raw' => true, 'failure' => 'keep', 'date_format' => 'Y-m-d H:i:s',
         ];
         $body = $request->getContent();
         $type = strtolower(trim(explode(';', $request->header('Content-Type', ''))[0]));

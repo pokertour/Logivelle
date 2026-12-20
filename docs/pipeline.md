@@ -35,7 +35,7 @@ Example expression and input
 
 Level aliases such as WARN and FATAL are normalized. Missing levels use the configured default. Additional captures are stored under context. JSON paths use dotted keys such as data.message. A valid timestamp is displayed as source_time in context when it matches the configured PHP date format and time zone. Laravel defaults to Y-m-d H:i:s. For common access logs use d/M/Y:H:i:s O. Receipt time in UTC drives retention and dashboard calculations.
 
-Exclusions run before custom masking and extraction. A nonmatching line either rejects the whole batch or is retained with a fallback message and raw text. Invalid expressions and execution-limit errors reject the request. Patterns are capped at 1,024 bytes with PCRE match and depth limits. Raw retention is off by default for matching events. Text exceeding 4,000 message characters is preserved in context with a truncated searchable message. Built-in redaction is best effort. Remove credentials before shipping logs.
+Exclusions run before custom masking and extraction. A nonmatching line either rejects the whole batch or is retained with a fallback message and raw text. Invalid expressions and execution-limit errors reject the request. Patterns are capped at 1,024 bytes with PCRE match and depth limits. Built-ins and new custom definitions retain masked source text by default. Existing custom definitions keep their saved setting. Text exceeding 4,000 message characters is preserved in context with a truncated searchable message. Built-in redaction is best effort. Remove credentials before shipping logs.
 
 ## Send logs
 
@@ -98,3 +98,9 @@ For a pre-mounted writable share at /mnt/team-a, create the marker on the share 
 ```
 
 The scheduler and web process must see the same path and credentials. Use durable volumes, dedicated private buckets and minimal read/write/delete permissions under logivelle/. Raw FTP exposes both credentials and logs. Prefer private storage or HTTPS S3. Gzip is compression, not encryption. Configure encryption at rest on the target. An unavailable target prevents archived detail access but leaves search and summaries available. External deletion failures are tracked and retried. Configure object version expiration separately for versioned buckets.
+
+## Raw inspection
+
+The inspector opens over Overview, application logs, incidents and Live Tail. **Parsed** shows the normalized event. **Raw** shows the input record after masking and before field extraction. A record means one line or one multiline item, not the whole HTTP request. JSON may be reserialized for redaction. /events bypasses parsing, so only the stored JSON is available there. Excluded events are never stored.
+
+The retained source is part of the payload and follows its compression, archive and expiry policy. It increases storage and may contain private information. Remove secrets at the sender. Custom parser authors can disable raw retention for ordinary matches. Older events without saved source cannot be reconstructed.

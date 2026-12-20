@@ -35,14 +35,17 @@
 </div>
 @endif
 </section>
-<section class="panel" wire:key="{{ $ceiling===null?'running':'paused' }}" @if($ceiling===null) wire:poll.visible.3s @endif>
+<section class="panel" wire:key="{{ $ceiling===null?'running':'paused' }}" @if($ceiling===null && !$selected) wire:poll.visible.3s @endif>
 @forelse($events as $row)
-<x-link class="tail-line" wire:key="line-{{ $row->id }}" :href="'/'.$project.'?detail='.$row->id">
+<button type="button" class="tail-line w-full text-left" wire:key="line-{{ $row->id }}" wire:click="$set('detail',{{ $row->id }})" :aria-expanded="$wire.detail === {{ $row->id }}">
 <time>{{ $row->received }}</time>
 <span class="badge {{ $row->level }}">{{ $row->level }}</span>
 <span class="min-w-0"><span class="block truncate">{{ $row->message }}</span>
 <small class="muted">{{ $row->stream }} · {{ $row->environment }} @if($row->release_name) · {{ $row->release_name }} @endif @if($row->http_status) · HTTP {{ $row->http_status }} @endif</small></span>
 <code class="truncate muted">{{ $row->request_id ?: '#'.$row->id }}</code>
-</x-link>
+</button>
 @empty <p class="muted text-center py-12">{{ __('No events') }}</p>@endforelse
 </section>
+@if($selected)
+@include('console.detail',['visibleIds'=>$events->pluck('id')->all(),'current'=>null,'access'=>'reader','states'=>['working'=>__('In progress'),'waiting'=>__('Next release'),'open'=>__('Open'),'resolved'=>__('Resolved'),'ignored'=>__('Ignored')]])
+@endif

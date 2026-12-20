@@ -1,5 +1,7 @@
-export async function send(message, level = 'info') {
-  const { LOGIVELLE_URL, LOGIVELLE_KEY, NODE_ENV = 'production' } = process.env
+export async function send(message, level = 'info', stream) {
+  if (stream !== undefined && (typeof stream !== 'string' || !/^[a-z][a-z0-9_]*$/.test(stream))) return false
+  const LOGIVELLE_KEY = process.env[stream === undefined ? 'LOGIVELLE_KEY' : 'LOGIVELLE_KEY_' + stream.toUpperCase()]
+  const { LOGIVELLE_URL, NODE_ENV = 'production' } = process.env
   if (!LOGIVELLE_URL || !LOGIVELLE_KEY) return false
   try {
     const response = await fetch(LOGIVELLE_URL.replace(/\/+$/, '') + '/api/v1/events', {

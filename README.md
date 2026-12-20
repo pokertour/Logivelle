@@ -70,7 +70,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.5.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.5.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.5.1, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.5.1` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -104,7 +104,7 @@ From the empty overview, name your application. In **Your first log**, create a 
 
 ## Send your first event
 
-Open **Streams and settings → Integrations** beside the target stream. Choose [Laravel, PHP, Node.js, Python or cURL](integrations/README.md) to copy the setup and verify delivery. [Preview the integration screen](docs/images/integrations.png).
+Open **Streams and settings → Integrations** beside the default stream. Select additional destinations to generate a [multi-stream configuration](integrations/README.md#route-to-several-streams), a secret-free coding prompt and per-stream tests. Choose [Laravel, PHP, Node.js, Python or cURL](integrations/README.md) to copy the setup and verify delivery. [Preview the integration screen](docs/images/integrations.png).
 
 Run the following from the Docker host. Keep ingestion keys on trusted servers. Each key selects one stream and its parent application. Rotating or revoking a key immediately invalidates the old value.
 
@@ -130,7 +130,9 @@ curl -i http://localhost:8080/api/v1/events \
 unset LOGIVELLE_KEY
 ```
 
-Expect HTTP 201 and `{"accepted":1}`. Open **Logs** to see individual events or **Incidents** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to inspect the trace and expand **JSON payload** for the payload.
+Expect HTTP 201 and `{"accepted":1}`. Open **Logs** to see individual events or **Incidents** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to open the inspector without leaving the results. Use the up and down buttons to move through visible logs and Escape to close. **Raw** shows the retained, masked source or the stored native JSON when no parser ran. See [retention details](docs/pipeline.md#raw-inspection).
+
+![Log inspector and masked source](docs/images/inspector.png)
 
 ### API reference
 

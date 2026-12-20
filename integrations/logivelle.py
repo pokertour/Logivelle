@@ -1,11 +1,14 @@
 import http.client
 import json
 import os
+import re
 from urllib.parse import urlsplit
 
 
-def send(message, level="info"):
-    key = os.getenv("LOGIVELLE_KEY")
+def send(message, level="info", stream=None):
+    if stream is not None and (not isinstance(stream, str) or not re.fullmatch("[a-z][a-z0-9_]*", stream)):
+        return False
+    key = os.getenv("LOGIVELLE_KEY" if stream is None else "LOGIVELLE_KEY_" + stream.upper())
     if not key:
         return False
     connection = None

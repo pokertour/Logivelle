@@ -31,6 +31,17 @@ class FleetTest extends TestCase
         return $this->withToken('key1')->postJson('/api/v1/agents/sync', $extra + ['version' => '0.3.0', 'updater' => true, 'sources' => ['source1'], 'queued' => 0, 'dropped' => 0]);
     }
 
+    public function test_update_selector_requires_signed_bundle_and_ready_updater(): void
+    {
+        DB::table('agents')->where('id', 1)->update(['updater' => false]);
+        Instance::put('agent_release', ['version' => '0.3.1']);
+        $html = $this->get('/admin/agents')->assertOk()->assertSee('release.pub')->getContent();
+        $this->assertSame(2, preg_match_all('/<input type="checkbox" name="ids\[\]"[^>]*disabled/', $html));
+        Instance::put('agent_release', ['version' => '0.3.1', 'bundle' => 'a', 'signature' => 'b']);
+        $html = $this->get('/admin/agents')->assertOk()->getContent();
+        $this->assertSame(1, preg_match_all('/<input type="checkbox" name="ids\[\]"[^>]*disabled/', $html));
+    }
+
     public function test_scoped_actions_and_isolation()
     {
         $member = User::factory()->create();
