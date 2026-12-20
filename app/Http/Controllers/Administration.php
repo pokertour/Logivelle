@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Security;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -14,8 +15,9 @@ class Administration
         abort_unless(auth()->user()->admin, 403);
 
         return response()->view('account.admin', [
-            'users' => User::orderBy('email')->get(['name', 'email', 'admin']),
-            'pending' => DB::table('invitations')->orderByDesc('id')->get(['id', 'email', 'expires_at']),
+            'users' => DB::table('users')->orderBy('email')->select(['id', 'name', 'email', 'admin', 'suspended', 'two_factor_confirmed_at'])->get(),
+            'projects' => DB::table('projects')->orderBy('name')->pluck('name', 'id'),
+            'pending' => DB::table('invitations')->orderByDesc('id')->get(['id', 'email', 'expires_at', 'project_id', 'role']),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -24,13 +26,14 @@ class Administration
         abort_unless($request->user()->admin, 403);
         $request->merge(['email' => strtolower(trim($request->string('email')))]);
         $email = $request->validate(['email' => 'required|email|max:254|unique:users,email'])['email'];
+        $request->validate(['project_id' => 'nullable|integer|exists:projects,id', 'role' => 'nullable|in:reader,developer,admin']);
         $token = bin2hex(random_bytes(32));
         $digest = hash('sha256', $token);
         DB::table('invitations')->upsert([
-            'email' => $email, 'digest' => $digest, 'expires_at' => now()->addHours(48),
+            'project_id' => $request->input('project_id'), 'role' => $request->input('role') ?: 'reader', 'email' => $email, 'digest' => $digest, 'expires_at' => now()->addHours(48),
         ], ['email']);
 
-        \App\Security::record('invitation.created');
+        Security::record('invitation.created');
         $link = rtrim(config('app.url'), '/').'/invite/'.$token;
         if (in_array(config('mail.default'), ['log', 'array'])) {
             return back()->with('invitation', encrypt($link))->with('toast', __('Invitation created'));
@@ -52,7 +55,7 @@ class Administration
     {
         abort_unless(auth()->user()->admin, 403);
         DB::table('invitations')->where('id', $id)->delete();
-        \App\Security::record('invitation.revoked', 'invite:'.$id);
+        Security::record('invitation.revoked', 'invite:'.$id);
 
         return back()->with('toast', __('Invitation revoked'));
     }
@@ -72,13 +75,16 @@ class Administration
 
     public function accept(Request $request, string $token)
     {
-        $data = $request->validate(['name' => 'required|string|max:80', 'password' => \App\Security::passwordRules().'|confirmed']);
+        $data = $request->validate(['name' => 'required|string|max:80', 'password' => Security::passwordRules().'|confirmed']);
         DB::transaction(function () use ($token, $data) {
             $invitation = $this->pending($token)->lockForUpdate()->first() ?? abort(410);
             abort_unless($this->pending($token)->delete() === 1, 410);
-            abort_if(User::whereEmail($invitation->email)->exists(), 410);
+            abort_if(User::withoutGlobalScope('active')->whereEmail($invitation->email)->exists(), 410);
             $user = User::create($data + ['email' => $invitation->email]);
-            \App\Security::record('invitation.accepted', null, $user->id);
+            if ($invitation->project_id) {
+                DB::table('members')->insert(['project_id' => $invitation->project_id, 'role' => $invitation->role, 'user_id' => $user->id]);
+            }
+            Security::record('invitation.accepted', null, $user->id);
         });
 
         return redirect('/login')->with('toast', __('Account created'));

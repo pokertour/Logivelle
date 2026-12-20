@@ -81,3 +81,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/{project}/diagnostics', [App\Http\Controllers\Observability::class, 'diagnostics'])->whereNumber('project');
     Route::view('/{project}/incidents', 'home')->whereNumber('project')->name('project.incidents');
 });
+
+Route::middleware(['auth', 'password.confirm'])->prefix('admin')->controller(App\Http\Controllers\Directory::class)->group(function () {
+    Route::get('/users/{id}', 'users')->whereNumber('id');
+    Route::post('/users/{id}', 'change')->whereNumber('id');
+    Route::get('/applications', 'applications');
+    Route::post('/applications/{id}', 'update')->whereNumber('id');
+});

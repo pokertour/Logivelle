@@ -124,9 +124,13 @@ Open **Administration → Users** as an instance administrator. Invite a user by
 
 Set APP_URL to the public origin before inviting anyone. Configure SMTP for delivery. With the default log mailer, the private link appears once in the admin panel for secure manual delivery. Avoid logging invitation URLs at the proxy.
 
-[User directory](docs/images/admin.png) · [Storage administration](docs/images/storage.png) · [My profile](docs/images/profile.png)
+[User directory](docs/images/users.png) · [Account access](docs/images/access.png) · [Applications](docs/images/applications.png) · [Storage administration](docs/images/storage.png) · [My profile](docs/images/profile.png)
 
-New users start without application access. Assign an existing email under **Members** in the application settings. Submit the same email again to change a role.
+An invitation can grant one application role on acceptance. Leave the application blank to start without access. Use **Users → Manage** to rename an account, inspect its last recorded login and 2FA status, change roles, end sessions or suspend access. Removing application membership also clears that application's subscriptions and incident assignments.
+
+Instance administrators have access to all applications. Demoting one restores the scope of their explicit memberships. Administrators cannot suspend or demote themselves. Suspension blocks local and SSO login and personal alert delivery. Reactivation preserves memberships and requires a fresh login.
+
+**Administration → Applications** lists stream counts, explicit members, retention and quotas. You can rename an application or pause all ingestion endpoints for its keys (HTTP 403). Existing logs remain available. Retention and monitors keep running, so missed heartbeats can still trigger alerts. Resume to accept data with the same valid keys.
 
 | Role | Scope |
 | --- | --- |

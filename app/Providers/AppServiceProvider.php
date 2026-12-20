@@ -24,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
+            session()->put('session_version', (int) $event->user->session_version);
             session()->put('last_seen', now()->timestamp);
             \App\Security::record('login.success', null, $event->user->id);
         });

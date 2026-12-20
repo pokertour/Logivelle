@@ -1,6 +1,7 @@
 <x-frame><x-shell>
 <x-slot:title>{{ $app->name }}</x-slot:title>
 <div class="content space-y-5">
+@if($app->paused)<p class="card p-4">{{ __('Ingestion paused') }}</p>@endif
 <div class="line flex-wrap gap-3"><h1>{{ __('Ingestion diagnostics') }}</h1><x-link href="/{{ $app->id }}/diagnostics" class="btn">{{ __('Refresh') }} · {{ now()->format('H:i:s') }} UTC</x-link></div>
 <p>{{ __('Quota usage per minute') }} · <b>{{ $used }} / {{ $app->quota }}</b></p>
 @if($app->archive_failure)<p>{{ __('Archive failed. Local payloads retained.') }} · {{ $app->archive_failure }}</p>@endif

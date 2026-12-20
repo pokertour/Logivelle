@@ -17,7 +17,8 @@ class SessionPolicy
 
         $policy = Security::policy();
         $session = $request->session();
-        if ($session->get('last_seen', now()->timestamp) + $policy->idle_minutes * 60 <= now()->timestamp) {
+        if ($session->get('session_version', 0) !== (int) $user->session_version
+            || $session->get('last_seen', now()->timestamp) + $policy->idle_minutes * 60 <= now()->timestamp) {
             auth()->logout();
             $session->invalidate();
             $session->regenerateToken();

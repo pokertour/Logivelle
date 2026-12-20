@@ -21,6 +21,8 @@ class Ingest
         $stream = DB::table('streams')->where('digest', hash('sha256', (string) $request->bearerToken()))->first();
         $request->attributes->set('ingest_stream', $stream?->id);
         abort_unless($stream && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString()), 401);
+        $project = DB::table('projects')->find($stream->project_id);
+        abort_if(! $project || $project->paused, 403, 'Ingestion paused');
         if ($request->is('*/heartbeat')) {
             DB::table('streams')->where('id', $stream->id)->update(['heartbeat' => now()]);
 
@@ -77,7 +79,6 @@ class Ingest
             'events.*.http_status' => 'sometimes|integer|between:100,599',
             'events.*.release' => 'sometimes|string|max:150',
         ])->validate()['events'];
-        $project = DB::table('projects')->find($stream->project_id);
         $bucket = 'ingest:'.$project->id;
         if (RateLimiter::increment($bucket, 60, count($events)) > $project->quota) {
             return response()->json(['message' => 'Quota atteint'], 429, ['Retry-After' => RateLimiter::availableIn($bucket)]);

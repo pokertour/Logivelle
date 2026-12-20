@@ -14,6 +14,12 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
+    protected static function booted(): void
+    {
+        // Apply to password, remembered sessions, SSO, two-factor challenges and alert recipients.
+        static::addGlobalScope('active', fn ($query) => $query->where('users.suspended', false));
+    }
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, \Laravel\Fortify\TwoFactorAuthenticatable, Notifiable;
 
