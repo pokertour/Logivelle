@@ -26,6 +26,8 @@
                 <input class="ctrl" wire:model="stream" required maxlength="80" aria-label="{{ __('Stream name') }}" placeholder="api-production">
                 <button class="btn primary">{{ __('Add stream') }}</button>
             </form>
+        @elseif($target->agents_only)
+            <x-link class="btn primary" :href="'/'.$project.'/agents'">{{ __('Managed agents only') }} →</x-link>
         @elseif(!$target->active)
             @if(auth()->user()->admin)
             <x-link class="btn" href="/admin/agents">{{ __('Connect an agent without a stream key') }}</x-link>
@@ -46,12 +48,16 @@
                 <button class="btn" @click="navigator.clipboard?.writeText(key).then(() => $dispatch('toast',{message:@js(__('Copied'))})).catch(() => $dispatch('toast',{type:'error',message:@js(__('Select and copy the code manually.'))}))" x-show="!!navigator.clipboard">{{ __('Copy') }}</button>
                 <button class="btn" @click="key=''">{{ __('Hide') }}</button>
             </div>
+            @if($target->ingest_mode==='standard')
             <p>{{ __('Run this in Bash on your server and paste the key when prompted. Input stays hidden.') }}</p>
             @php
                 $command = '(' . PHP_EOL . 'export LOGIVELLE_URL='.escapeshellarg(rtrim(config('app.url'),'/')).PHP_EOL
                     .'read -rsp "Stream key: " LOGIVELLE_KEY; echo'.PHP_EOL.trim(file_get_contents(base_path('integrations/curl.sh'))).PHP_EOL.')';
             @endphp
             <x-snippet :label="$target->name.' · cURL'" :code="$command"/>
+            @else
+            <p>{{ __('Open Integrations to send a signed test.') }}</p>
+            @endif
             <div class="line flex-wrap gap-2">
                 <span class="muted" wire:poll.visible.5s>{{ __('Waiting for the first log…') }}</span>
                 <x-link class="btn" :href="'/'.$project.'/integrations/'.$target->id">{{ __('Integrations') }}</x-link>

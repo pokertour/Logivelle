@@ -320,7 +320,7 @@ class Console extends Component
         $projects = $this->projects()->orderBy('name')->get(['id', 'name']);
         $current = $projects->firstWhere('id', $this->project);
         abort_if($this->project !== null && ! $current, 403);
-        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'deleting', 'key_expires_at', DB::raw('digest is not null as active')]);
+        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'deleting', 'ingest_mode', 'agents_only', 'key_expires_at', DB::raw('digest is not null as active')]);
         $members = $access === 'admin' ? $this->members()->join('users', 'users.id', '=', 'members.user_id')->get(['user_id', 'email', 'role']) : [];
         foreach ($streams as $stream) {
             $stream->active = $stream->active && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString());

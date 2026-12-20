@@ -25,7 +25,7 @@ class Integration extends Component
     {
         $application = Alerts::projects(auth()->user())->find($this->project) ?? abort(403);
         $streams = DB::table('streams')->where('project_id', $this->project)->where('deleting', false)
-            ->orderBy('id')->get(['id', 'name', 'key_expires_at', DB::raw('digest is not null as active')])->keyBy('id');
+            ->orderBy('id')->get(['id', 'name', 'ingest_mode', 'agents_only', 'key_expires_at', DB::raw('digest is not null as active')])->keyBy('id');
         $source = $streams->get($this->stream) ?? abort(404);
         $selected = $streams->only([$this->stream, ...array_filter($this->additional, 'is_numeric')]);
         $latest = DB::table('events')->join('issues', 'events.issue_id', '=', 'issues.id')
@@ -38,7 +38,7 @@ class Integration extends Component
             $item->active = $item->active && (! $item->key_expires_at || $item->key_expires_at > now()->toDateTimeString());
             $last = $receipts->get($id)?->id ?? 0;
             $this->baseline[$id] ??= $last;
-            $waiting = $waiting || ($item->active && $last <= $this->baseline[$id]);
+            $waiting = $waiting || (!$item->agents_only && $item->active && $last <= $this->baseline[$id]);
         }
 
         return view('livewire.integration', compact('application', 'source', 'streams', 'selected', 'receipts', 'waiting') + SenderExamples::build($selected,$this->stream));

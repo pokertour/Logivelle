@@ -1,6 +1,7 @@
 <section class="card space-y-4">
 <h2>{{ __('Deployments') }} · UTC</h2>
 <details><summary>{{ __('Record a deployment') }}</summary>
+<p class="muted">{{ __('Bearer example for standard direct streams. For signed deployments use the deployment path and exact body when signing.') }}</p>
 <pre>POST /api/v1/deployments
 Authorization: Bearer $LOGIVELLE_KEY
 Content-Type: application/json

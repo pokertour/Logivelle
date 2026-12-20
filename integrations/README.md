@@ -18,7 +18,7 @@ Look for HTTP 201 and accepted=1. The visible receipt panel checks every five se
 
 ## Route to several streams
 
-Open **Integrations** from the default stream, then check additional streams in the same application. Copy the generated configuration, helper and tests for your language. Logivelle generates aliases from stream names. Keep aliases stable in your application, even if a stream is renamed. Authorization depends only on the key. Each test has its own receipt. A copyable prompt for your AI coding agent includes the aliases and variable names without secret values.
+Open **Integrations** from the default stream, then check additional streams in the same application. Copy the generated configuration, helper and tests for your language. Logivelle generates aliases from stream names. Keep aliases stable in your application, even if a stream is renamed. Each stream enforces its own authentication policy. Each test has its own receipt. A copyable prompt for your AI coding agent includes the aliases and variable names without secret values.
 
 For example, use the following server secrets for streams named app and security. These names are examples. Keep secrets out of source control and prompts. Only use aliases selected by trusted server code. Do not accept a stream name from a request.
 
@@ -78,3 +78,11 @@ sent = send("Payment declined", "warning")
 ```
 
 These helpers return a boolean and use short network timeouts. They do not queue or retry events. PHP and Python read APP_ENV, Node reads NODE_ENV, with production as the default. Keep messages at or below 4,000 characters and remove sensitive values before sending. For high volume use the [batch API](../README.md#api-reference). For existing raw log files see [parsing and storage](../docs/pipeline.md).
+
+## Signed, hybrid and strict streams
+
+The standalone examples above target standard direct streams. For any signed destination, open **Integrations** and select all destinations together. Copy the generated configuration, send.sh and the selected server adapter. The files under signed/ are templates. Logivelle fills in the allowed aliases, signing directories and exact mode of each stream. Regenerate after policy or selection changes. Managed-only destinations require [Logivelle Agent](https://github.com/pokertour/Logivelle-Agent#hybrid-enrollment) and are excluded from direct examples.
+
+Use a Linux sender with Bash, cURL and OpenSSL 3.5+. Save send.sh beside the adapter (app/Support in Laravel). Enable proc_open for PHP. The adapter sends the token, HTTPS origin and serialized JSON over stdin. The script runs synchronously, creates private temporary files, signs the exact body, refuses redirects and checks HTTP 201. For high-volume or latency-sensitive workloads use a queue or managed agent.
+
+Under /etc/logivelle/senders/<stream-id>/ protect private files with mode 0600. Reuse existing keys or use the UI generation step and register only the public keys in Parsing & storage. Signed and strict use ed.pem. Hybrid modes use both ed.pem and ml.pem. Strict modes additionally need client.crt and client.key. See [ingestion security](../docs/ingestion-security.md) for certificate pins and proxy limits. Verify each test in the event drawer. Never post credentials or private keys in an AI prompt.

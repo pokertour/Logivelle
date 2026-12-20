@@ -293,4 +293,19 @@ class PipelineTest extends TestCase
         Livewire::test(Console::class,['project' => 1])->set('search','example')->assertSee('[redacted] example')->set('detail',1)->assertSee('[redacted] example');
         $ui->call('edit',1,1)->assertSet('definition.mask','');
     }
+
+    public function test_integration_adapts_to_hybrid_and_agent_only_streams(): void
+    {
+        DB::table('streams')->where('id', 1)->update(['ingest_mode'=>'hybrid_strict']);
+        DB::table('streams')->insert(['id'=>3,'project_id'=>1,'name'=>'security','digest'=>hash('sha256','extra')]);
+        $ui = Livewire::test(\App\Livewire\Integration::class,['project'=>1,'stream'=>1])
+            ->assertSee('ML-DSA-65')->assertSee('send.sh')->assertSee('client.crt')
+            ->assertViewHas('tests', fn($tests)=>str_contains($tests['curl'],'$LOGIVELLE_KEY'))
+            ->set('additional',['2','3'])->assertSee('LOGIVELLE_KEY_SECURITY')
+            ->assertViewHas('script',fn($s)=>str_contains($s,'backend) mode=hybrid_strict') && str_contains($s,'security) mode=standard'))
+            ->assertViewHas('prompts',fn($prompts)=>count($prompts)===5 && collect($prompts)->every(fn($p)=>str_contains($p,'ML-DSA-65') && str_contains($p,'LOGIVELLE_KEY_BACKEND') && str_contains($p,'LOGIVELLE_KEY_SECURITY')));
+        DB::table('streams')->where('id',1)->update(['agents_only'=>true]);
+        $ui->call('$refresh')->assertDontSee('LOGIVELLE_KEY_BACKEND')->assertSee('LOGIVELLE_KEY_SECURITY')->assertDontSee('send.sh')->assertSee('logivelle_stream')
+            ->set('additional',[])->assertDontSee('LOGIVELLE_KEY')->assertDontSee('logivelle.mjs')->assertSee('Logivelle Agent');
+    }
 }

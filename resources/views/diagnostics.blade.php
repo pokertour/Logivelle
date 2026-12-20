@@ -19,7 +19,7 @@
 </section>
 @empty<x-link class="btn" href="/{{ $app->id }}/settings">{{ __('Settings') }}</x-link>@endforelse
 <details wire:ignore.self class="card p-5"><summary class="cursor-pointer">{{ __('Run a sender check') }}</summary>
-<p class="my-4">{{ __('Save as diagnose.py and run python3 diagnose.py with LOGIVELLE_URL set. Add --send to submit a test event.') }}</p>
+<p class="my-4">{{ __('Run python3 diagnose.py with LOGIVELLE_URL set. Use --send only for standard direct streams. For signed tests open Integrations.') }}</p>
 <x-snippet label="diagnose.py" :code="file_get_contents(base_path('integrations/diagnose.py'))"/>
 </details>
 </div>
