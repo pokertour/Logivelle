@@ -88,10 +88,21 @@ class Archive
         return json_decode($json, true, 512, JSON_THROW_ON_ERROR)[$event->id] ?? throw new RuntimeException;
     }
 
-    public static function collect(?int $project = null): int
+    // Called inside the deletion transaction, before removing any remote files.
+    public static function retireStreams(int $project, ?int $stream = null): void
+    {
+        $targets = DB::table('streams')->where('project_id', $project)
+            ->when($stream, fn ($q) => $q->where('id', $stream));
+        $targets->update(['deleting' => true, 'digest' => null, 'key_expires_at' => null]);
+        foreach (['issues', 'monitors', 'deployments', 'ingest_counts'] as $table) {
+            DB::table($table)->whereIn('stream_id', (clone $targets)->select('id'))->delete();
+        }
+    }
+
+    public static function collect(?int $project = null, ?int $stream = null): int
     {
         $failures = 0;
-        $orphans = DB::table('log_blocks')->whereNotExists(fn ($q) => $q->from('events')->whereColumn('events.block_id', 'log_blocks.id'))
+        $orphans = DB::table('log_blocks')->when($stream, fn ($q) => $q->where('stream_id', $stream))->whereNotExists(fn ($q) => $q->from('events')->whereColumn('events.block_id', 'log_blocks.id'))
             ->where(fn ($q) => $q->where('ready', true)->orWhere('created_at', '<', now()->subHour()))
             ->when($project, fn ($q) => $q->whereIn('stream_id', DB::table('streams')->where('project_id', $project)->select('id')));
         foreach ($orphans->select(['id', 'path', 'destination_id', 'stream_id'])->lazyById(100) as $block) {
@@ -107,6 +118,20 @@ class Archive
                 $failures++;
                 Log::warning('Archive deletion pending', ['block' => $block->id]);
             }
+        }
+
+        // The stream identifies the owner of remote blocks until cleanup succeeds.
+        DB::table('streams')->where('deleting', true)
+            ->when($project, fn ($q) => $q->where('project_id', $project))
+            ->when($stream, fn ($q) => $q->where('id', $stream))
+            ->whereNotExists(fn ($q) => $q->from('log_blocks')->whereColumn('log_blocks.stream_id', 'streams.id'))
+            ->delete();
+
+        if ($stream === null) {
+            DB::table('projects')->where('deleting', true)
+                ->when($project, fn ($q) => $q->where('id', $project))
+                ->whereNotExists(fn ($q) => $q->from('streams')->whereColumn('streams.project_id', 'projects.id'))
+                ->delete();
         }
 
         return $failures;

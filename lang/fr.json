@@ -437,5 +437,12 @@
   "Resume ingestion?": "Reprendre l’ingestion ?",
   "Stop all incoming data? Retention and monitors stay active.": "Arrêter la réception des données ? La rétention et les sondes restent actives.",
   "Resume ingestion": "Reprendre l’ingestion",
-  "Pause ingestion": "Suspendre l’ingestion"
+  "Pause ingestion": "Suspendre l’ingestion",
+  "Delete stream": "Supprimer le flux",
+  "Archive cleanup pending": "Suppression des archives en attente",
+  "Stream deleted": "Flux supprimé",
+  "Permanently delete this stream, its key, logs, archives, incidents, monitors and deployments? Type :name to confirm.": "Supprimer définitivement ce flux, sa clé, ses logs, ses archives, ses incidents, ses sondes et ses déploiements ? Saisissez :name pour confirmer.",
+  "Application deleted": "Application supprimée",
+  "Delete application": "Supprimer l’application",
+  "Permanently delete this application, all streams, logs, archives and settings? Type :name to confirm.": "Supprimer définitivement cette application, tous ses flux, logs, archives et réglages ? Saisissez :name pour confirmer."
 }

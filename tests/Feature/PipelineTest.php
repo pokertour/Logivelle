@@ -101,6 +101,60 @@ class PipelineTest extends TestCase
         Livewire::test(Pipeline::class, ['project' => 1])->set('name', 'bad')->set('definition.kind', 'regex')->set('definition.pattern', '(?<message>[')->call('saveParser')->assertHasErrors('parser');
     }
 
+    public function test_deletion_is_scoped_and_admin_only()
+    {
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        $this->logs('archived')->assertCreated();
+        Archive::compact();
+        DB::table('streams')->insert(['id' => 3, 'project_id' => 1, 'name' => 'Keep']);
+        $admin = auth()->user();
+        $user = User::factory()->create();
+        DB::table('members')->insert(['project_id' => 1, 'user_id' => $user->id, 'role' => 'developer']);
+        $this->actingAs($user);
+        $console = fn () => Livewire::test(Console::class, ['project' => 1]);
+        $console()->call('deleteStream', 1, 'Backend')->assertForbidden();
+        DB::table('members')->update(['role' => 'admin']);
+        $this->delete('/admin/applications/1', ['confirmation' => 'Project1'])->assertForbidden();
+        $console()->call('deleteStream', 2, 'Backend')->assertNotFound();
+        $console()->call('deleteStream', 1, 'Wrong')->assertStatus(422);
+        $this->assertDatabaseCount('events', 1);
+        $console()->call('deleteStream', 1, 'Backend')->assertOk();
+        $this->assertDatabaseMissing('streams', ['id' => 1]);
+        $this->assertDatabaseHas('streams', ['id' => 3]);
+        $this->assertDatabaseCount('log_blocks', 0);
+        $this->logs('again')->assertUnauthorized();
+        $this->actingAs($admin)->delete('/admin/applications/1', ['confirmation' => 'Wrong'])->assertUnprocessable();
+        $this->delete('/admin/applications/1', ['confirmation' => 'Project1'])->assertRedirect('/admin/applications');
+        $this->assertDatabaseMissing('projects', ['id' => 1]);
+        $this->assertDatabaseMissing('streams', ['id' => 3]);
+        $this->assertDatabaseHas('streams', ['id' => 2]);
+        $this->assertDatabaseHas('security_events', ['action' => 'application.deletion_requested']);
+    }
+
+    public function test_application_deletion_retries_remote_cleanup()
+    {
+        $dir = sys_get_temp_dir().'/lv-'.bin2hex(random_bytes(6));
+        mkdir($dir.'/mount', 0700, true);
+        touch($dir.'/mount/.logivelle-volume');
+        config(['archives.root' => $dir]);
+        Livewire::test(Pipeline::class, ['project' => 1])->set('hours', 1)->call('assign')->set('driver', 'nfs')->set('folder', 'mount')->set('destinationName', 'NFS')->call('destination', '')->assertHasNoErrors();
+        $this->logs('archived')->assertCreated();
+        $this->assertSame(0, Archive::compact());
+        $path = $dir.'/mount/'.DB::table('log_blocks')->value('path');
+        $this->assertFileExists($path);
+        rename($dir.'/mount/.logivelle-volume', $dir.'/mount/away');
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->delete('/admin/applications/1', ['confirmation' => 'Project1'])->assertRedirect();
+        $this->assertDatabaseHas('projects', ['id' => 1, 'deleting' => true]);
+        $this->assertDatabaseHas('streams', ['id' => 1, 'digest' => null]);
+        $this->assertDatabaseCount('events', 0);
+        $this->assertSame(1, Archive::stats(1)->orphaned);
+        rename($dir.'/mount/away', $dir.'/mount/.logivelle-volume');
+        $this->assertSame(0, Archive::prune());
+        $this->assertDatabaseMissing('projects', ['id' => 1]);
+        $this->assertFileDoesNotExist($path);
+    }
+
     public function test_mount_loss_during_expiry_preserves_cleanup_record()
     {
         $dir = sys_get_temp_dir().'/lv-'.bin2hex(random_bytes(6));

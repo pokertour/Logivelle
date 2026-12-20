@@ -139,6 +139,13 @@ Instance administrators have access to all applications. Demoting one restores t
 | Application administrator · Administrateur | Developer access plus members, keys, alerts, quotas and deletion |
 | Instance administrator | All applications, invitations, application creation, SSO and archive destinations |
 
+### Permanent deletion
+
+- In [Streams and settings](docs/images/stream-settings.png), application and instance administrators can choose **Delete stream** and [type its exact name](docs/images/delete-stream.png). This revokes the key and removes the stream’s events, archives, incidents, monitors and deployments. Other streams remain intact.
+- In [Administration → Applications](docs/images/applications.png), only instance administrators can choose **Delete application** and type the application name. This removes every stream, application setting and membership. User accounts and tickets already created in external tools remain intact.
+
+Both operations are irreversible and recorded in the security log. If archive storage is unreachable, the entry remains marked **Archive cleanup pending** with ingestion disabled. Restore the original storage connection and keep the scheduler running. The five-minute pruning job retries cleanup. To stop incoming data without deleting history, revoke a key or pause ingestion instead.
+
 ## Language and navigation
 
 [Watch the sidebar and page transitions](docs/images/navigation.gif)

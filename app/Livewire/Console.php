@@ -169,10 +169,28 @@ class Console extends Component
     {
         $this->edit();
         $this->validate(['stream' => ['required', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)]]);
-        DB::table('streams')->insert(['name' => $this->stream, 'project_id' => $this->project]);
+        DB::transaction(function () {
+            abort_unless(DB::table('projects')->where('deleting', false)->lockForUpdate()->find($this->project), 409);
+            DB::table('streams')->insert(['name' => $this->stream, 'project_id' => $this->project]);
+        });
         Security::record('stream.created', 'project:'.$this->project);
         $this->reset('stream');
         $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function deleteStream(int $id, string $confirmation)
+    {
+        $this->manage();
+        DB::transaction(function () use ($id, $confirmation) {
+            $stream = $this->streams()->where('deleting', false)->lockForUpdate()->find($id) ?? abort(404);
+            abort_unless($confirmation === $stream->name, 422);
+            Archive::retireStreams($this->project, $id);
+            Security::record('stream.deletion_requested', 'project:'.$this->project.'/stream:'.$id);
+        });
+
+        Archive::collect($this->project, $id);
+        $pending = $this->streams()->where('id', $id)->exists();
+        $this->dispatch('toast', message: $pending ? __('Archive cleanup pending') : __('Stream deleted'));
     }
 
     public function rotate(int $id, bool $revoke = false)
@@ -180,7 +198,7 @@ class Console extends Component
         $this->manage();
         $token = 'lv_'.bin2hex(random_bytes(32));
         $days = Security::policy()->key_days;
-        $changed = $this->streams()->where('id', $id)->update([
+        $changed = $this->streams()->where('deleting', false)->where('id', $id)->update([
             'digest' => $revoke ? null : hash('sha256', $token),
             'key_expires_at' => $days && ! $revoke ? now()->addDays($days) : null,
         ]);
@@ -288,7 +306,7 @@ class Console extends Component
         $projects = $this->projects()->orderBy('name')->get(['id', 'name']);
         $current = $projects->firstWhere('id', $this->project);
         abort_if($this->project !== null && ! $current, 403);
-        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'key_expires_at', DB::raw('digest is not null as active')]);
+        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'deleting', 'key_expires_at', DB::raw('digest is not null as active')]);
         $members = $access === 'admin' ? $this->members()->join('users', 'users.id', '=', 'members.user_id')->get(['user_id', 'email', 'role']) : [];
         foreach ($streams as $stream) {
             $stream->active = $stream->active && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString());

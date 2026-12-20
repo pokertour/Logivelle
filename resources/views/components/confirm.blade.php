@@ -4,8 +4,8 @@
 <dialog class="confirm-box" x-ref="modal" aria-label="{{ $message }}" @click.self="$el.close()">
 <div class="space-y-5 p-6">
 <strong class="block text-base">{{ $message }}</strong>
-@if($phrase)
-<input class="ctrl w-full" x-model="typed" aria-label="{{ $phrase }}" placeholder="{{ $phrase }}" autofocus @keydown.enter.prevent>
+@if($phrase !== '')
+<input class="ctrl w-full" name="confirmation" x-model="typed" aria-label="{{ $phrase }}" placeholder="{{ $phrase }}" autofocus @keydown.enter.prevent>
 @endif
 <span class="flex justify-end gap-2">
 <button type="button" class="btn" @click="$refs.modal.close()">{{ __('Cancel') }}</button>

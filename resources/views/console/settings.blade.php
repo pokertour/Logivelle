@@ -1,9 +1,16 @@
 <section class="card space-y-4"><h2>{{ __('Data streams') }}</h2><p class="muted">{{ __('Each stream has a dedicated key. Rotating it immediately revokes the previous key.') }}</p>
 @foreach($streams as $s)
-<div class="line flex-wrap"><div class="flex items-center flex-wrap gap-3"><x-link class="btn" :href="'/'.$project.'/integrations/'.$s->id">{{ __('Integrations') }}</x-link><div><b>{{ $s->name }}</b><p class="muted">{{ $s->active?__('Active key'):($s->key_expires_at?__('Expired'):__('No key')) }} @if($s->key_expires_at) · {{ $s->key_expires_at }} UTC @endif · {{ __('Last heartbeat') }} {{ $s->heartbeat??'—' }}</p></div></div>
+<div class="line flex-wrap gap-2" wire:key="settings-stream-{{ $s->id }}">
+@if($s->deleting)
+<b>{{ $s->name }}</b><span class="muted">{{ __('Archive cleanup pending') }}</span>
+@else
+<div class="flex items-center flex-wrap gap-3"><x-link class="btn" :href="'/'.$project.'/integrations/'.$s->id">{{ __('Integrations') }}</x-link><div><b>{{ $s->name }}</b><p class="muted">{{ $s->active?__('Active key'):($s->key_expires_at?__('Expired'):__('No key')) }} @if($s->key_expires_at) · {{ $s->key_expires_at }} UTC @endif · {{ __('Last heartbeat') }} {{ $s->heartbeat??'—' }}</p></div></div>
 @if($access==='admin')
-<div class="flex gap-2"><x-confirm :message="__('Create a key and revoke the previous one?')" action="$wire.rotate({{ $s->id }})">{{ $s->active?__('Rotate'):__('Create key') }}</x-confirm>
-@if($s->active)<x-confirm :message="__('Revoke key?')" action="key=''; $wire.rotate({{ $s->id }},true)">{{ __('Revoke') }}</x-confirm>@endif</div>
+<div class="flex flex-wrap gap-2"><x-confirm :message="__('Create a key and revoke the previous one?')" action="$wire.rotate({{ $s->id }})">{{ $s->active?__('Rotate'):__('Create key') }}</x-confirm>
+@if($s->active)<x-confirm :message="__('Revoke key?')" action="key=''; $wire.rotate({{ $s->id }},true)">{{ __('Revoke') }}</x-confirm>@endif
+<x-confirm :phrase="$s->name" :message="__('Permanently delete this stream, its key, logs, archives, incidents, monitors and deployments? Type :name to confirm.', ['name'=>$s->name])" action="key=''; $wire.deleteStream({{ $s->id }}, typed)"><span class="text-red-500">{{ __('Delete stream') }}</span></x-confirm>
+</div>
+@endif
 @endif</div>
 @endforeach
 <div x-show="key" class="space-y-2">{{ __('Copy this key now. It will not be shown again.') }}<pre x-text="key"></pre><button class="btn" x-on:click="key=''">{{ __('Hide') }}</button></div>

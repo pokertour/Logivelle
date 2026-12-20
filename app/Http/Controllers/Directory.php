@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Archive;
 use App\Security;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,11 +65,28 @@ class Directory
     public function applications()
     {
         abort_unless(auth()->user()->admin, 403);
-        $apps = DB::table('projects')->orderBy('name')->select(['id', 'name', 'paused', 'days', 'quota'])
+        $apps = DB::table('projects')->orderBy('name')->select(['id', 'name', 'paused', 'deleting', 'days', 'quota'])
             ->selectSub(DB::table('streams')->whereColumn('project_id', 'projects.id')->selectRaw('count(*)'), 'streams')
             ->selectSub(DB::table('members')->whereColumn('project_id', 'projects.id')->selectRaw('count(*)'), 'members')->get();
 
         return view('account.applications', compact('apps'));
+    }
+
+    public function destroy(Request $request, int $id)
+    {
+        abort_unless(auth()->user()->admin, 403);
+        DB::transaction(function () use ($id, $request) {
+            $project = DB::table('projects')->where('deleting', false)->lockForUpdate()->find($id) ?? abort(404);
+            abort_unless($request->input('confirmation') === $project->name, 422);
+            DB::table('projects')->where('id', $id)->update(['paused' => true, 'deleting' => true]);
+            Archive::retireStreams($id);
+            Security::record('application.deletion_requested', 'project:'.$id);
+        });
+
+        Archive::collect($id);
+        $pending = DB::table('projects')->where('id', $id)->exists();
+
+        return redirect('/admin/applications')->with('toast', $pending ? __('Archive cleanup pending') : __('Application deleted'));
     }
 
     public function update(Request $request, int $id)
@@ -77,7 +95,7 @@ class Directory
         abort_unless(DB::table('projects')->where('id', $id)->exists(), 404);
         $action = $request->validate(['action' => 'required|in:pause,resume,rename'])['action'];
         $changes = $action === 'rename' ? $request->validate(['name' => ['required', 'string', 'max:80', Rule::unique('projects')->ignore($id)]]) : ['paused' => $action === 'pause'];
-        DB::table('projects')->where('id', $id)->update($changes);
+        DB::table('projects')->where('id', $id)->where('deleting', false)->update($changes);
         Security::record('application.'.$action,'project:'.$id);
 
         return back()->with('toast',__('Saved'));

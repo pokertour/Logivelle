@@ -87,4 +87,5 @@ Route::middleware(['auth', 'password.confirm'])->prefix('admin')->controller(App
     Route::post('/users/{id}', 'change')->whereNumber('id');
     Route::get('/applications', 'applications');
     Route::post('/applications/{id}', 'update')->whereNumber('id');
+    Route::delete('/applications/{id}', 'destroy')->whereNumber('id');
 });
