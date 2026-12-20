@@ -33,7 +33,7 @@
             @endif
             <article wire:key="mail-{{ $item->source }}-{{ $item->id }}" class="mail-entry {{ $item->read_at?'':'is-new' }}">
                 <x-link :href="$url" class="mail-open">
-                    <span class="mail-icon {{ $done?'ok':($agent?'host':($item->issue_id?'incident':'probe')) }}">
+                    <span class="mail-icon {{ $done?'ok':($agent?'host':($item->issue_id?'mail-icon-incident':'probe')) }}">
                         @if($done)<flux:icon.check-circle class="size-5"/>
                         @elseif($agent)<flux:icon.server class="size-5"/>
                         @elseif($item->issue_id)<flux:icon.exclamation-triangle class="size-5"/>

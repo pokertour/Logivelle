@@ -427,7 +427,7 @@ dialog.log-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,100vw
 .is-new .mail-open::before{background:var(--accent);box-shadow:0 0 0 4px var(--wash)}
 .mail-entry:hover,.mail-entry:focus-within{background:var(--soft)}
 .mail-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:9px;color:var(--accent);background:color-mix(in srgb,currentColor 10%,transparent)}
-.mail-icon.incident{color:light-dark(#bf3048,#ff8592)}
+.mail-icon-incident{color:light-dark(#bf3048,#ff8592)}
 .mail-icon.probe{color:light-dark(#a35600,#f9bc62)}
 .mail-icon.host{color:light-dark(#315bc8,#8daaff)}
 .mail-copy{min-width:0;flex:1}
