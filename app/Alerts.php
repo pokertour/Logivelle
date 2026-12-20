@@ -45,7 +45,9 @@ class Alerts
         try {
             $config = decrypt($sub->settings);
             $http = Http::withoutRedirecting()->connectTimeout(2)->timeout(5);
-            $success = match ($sub->channel) {
+            $channel = str_starts_with($sub->channel, 'push:') ? 'push' : $sub->channel;
+            $success = match ($channel) {
+                'push' => app(BrowserPush::class)->deliver($sub, $config, $test ? __('Test notification', [], $locale) : __($label, [], $locale), $monitor !== null),
                 'email' => (config('mail.default') === 'array' || Instance::mailEnabled()) && \App\Instance::raw($text, fn ($m) => $m->to($user->email)->subject('Logivelle')) !== null,
                 'telegram' => $http->post('https://api.telegram.org/bot'.$config['password'].'/sendMessage', ['chat_id' => $config['chat'], 'text' => $text, 'disable_web_page_preview' => true])->json('ok') === true,
                 'ntfy' => $http->withToken($config['password'])->withBody($text, 'text/plain')->post('https://ntfy.sh/'.$config['topic'])->successful(),

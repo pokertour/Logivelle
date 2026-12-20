@@ -26,6 +26,7 @@ Route::post('/sso/{driver}', [SignIn::class, 'start'])->middleware(['guest', 'th
 Route::get('/sso/{driver}/callback', [SignIn::class, 'callback'])->middleware('throttle:20,1');
 Route::middleware('auth')->group(function () {
     Route::get('/notifications', [Preferences::class, 'notifications']);
+    Route::post('/notifications/push', [\App\BrowserPush::class, 'register'])->middleware('throttle:10,1');
     Route::post('/notifications', [Preferences::class, 'subscribe'])->middleware('throttle:15,1');
     Route::post('/notifications/{id}/monitors', [Preferences::class, 'monitors']);
     Route::delete('/notifications/{id}', [Preferences::class, 'remove']);

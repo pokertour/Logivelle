@@ -1,6 +1,7 @@
 <x-preferences>
 <h2>{{ __('Notifications') }}</h2>
 <p>{{ __('Error alerts are grouped for five minutes. Monitor alerts are sent when a rule changes state.') }}</p>
+@include('account.push')
 <section class="card space-y-4">
 <h2>{{ __('My channels') }}</h2>
 @forelse($subscriptions as $s)

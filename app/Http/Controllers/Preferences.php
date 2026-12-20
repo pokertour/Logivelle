@@ -25,7 +25,13 @@ class Preferences
     public function notifications()
     {
         $projects = Alerts::projects(auth()->user())->get()->keyBy('id');
-        $subscriptions = $this->own()->whereIn('project_id', $projects->keys())->get(['id', 'project_id', 'channel', 'critical', 'monitor_alerts', 'result', 'sent_at']);
+        $subscriptions = $this->own()->whereIn('project_id', $projects->keys())->get(['id', 'project_id', 'channel', 'critical', 'monitor_alerts', 'result', 'sent_at', 'settings']);
+        foreach ($subscriptions as $subscription) {
+            if (str_starts_with($subscription->channel, 'push:')) {
+                $subscription->channel = 'Push · '.decrypt($subscription->settings)['device'];
+            }
+            unset($subscription->settings);
+        }
 
         return view('account.notifications', compact('projects', 'subscriptions'));
     }

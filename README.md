@@ -72,7 +72,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.6.1, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.6.1` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.7.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.7.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -245,6 +245,18 @@ This version supports one GitHub application and one OIDC issuer. The issuer mus
 **Linking.** Each member signs in locally and selects **Link account** in Security. Complete the provider flow, then use the provider button on the sign-in page. Logivelle matches the linked provider subject. It never grants access by matching email or creates accounts on first sign-in. Disabling a provider preserves links. Changing the issuer or client ID removes links and requires members to link again. Local passwords are still needed to manage security.
 
 [Personal security settings](docs/images/security.png)
+
+## Installable app and Web Push
+
+Serve the instance over HTTPS, set APP_URL to its public HTTPS origin and keep the scheduler running. The service worker needs /sw.js at the site root. Allow the manifest, icons and worker through your reverse proxy without a login redirect. The offline screen has a retry link. Private pages, API responses and logs are never stored by the worker.
+
+1. Open **My profile → Notifications**. Install from the browser menu or the **Install Logivelle** button when available. On iOS/iPadOS 16.4+ use **Share → Add to Home Screen** and open the installed app first.
+2. Select an application, name the device, choose the severity and optionally include monitor transitions. Press **Enable or update push** and grant permission. Repeat for other applications or devices.
+3. Under **My channels**, use **Send test**. Acceptance by a push service does not guarantee OS delivery. Check notification permissions and Focus settings. Use **Remove** to stop delivery for an application and device before sharing it. Signing out leaves alerts active.
+
+The instance creates VAPID keys automatically. Preserve the database and APP_KEY across upgrades. The server needs outbound HTTPS to the browser provider (FCM, Mozilla, Apple or Windows). Up to ten devices can subscribe per user and application. The encrypted notification contains the alert type and routing information. It excludes application names, monitor names and logs. A tap opens the application or its monitors after normal authentication. Expired endpoints are removed on HTTP 404 or 410.
+
+![Web Push preferences](docs/images/web-push.png)
 
 ## Personal notifications
 

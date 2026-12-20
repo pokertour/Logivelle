@@ -1,3 +1,4 @@
+import './push';
 // Livewire swaps the body. Keep one set of listeners across visits.
 const activeLink = () => document.querySelector('aside a.nav[aria-current="page"]');
 let previousY;
