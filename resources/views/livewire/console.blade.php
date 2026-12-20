@@ -1,6 +1,5 @@
 <div class="content space-y-5" x-data="{key:''}" x-on:key-created="key=$event.detail.token">
 @php($states=['working'=>__('In progress'),'waiting'=>__('Next release'),'open'=>__('Open'),'resolved'=>__('Resolved'),'ignored'=>__('Ignored')])
-@if($errors->any())<p role="alert" class="text-red-500">{{ $errors->first() }}</p>@endif
 <div class="line">
 <h1>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
 @if($current)

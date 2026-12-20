@@ -13,6 +13,8 @@ use Livewire\Component;
 
 class Pipeline extends Component
 {
+    use ToastErrors;
+
     #[Locked]
     public int $project;
 
@@ -175,7 +177,7 @@ class Pipeline extends Component
         $this->validate(['transfer' => 'required|json|max:8192']);
         $data = json_decode($this->transfer, true);
         if (! is_array($data)) {
-            $this->addError('transfer', __('Invalid definition.'));
+            $this->reportError('transfer', __('Invalid definition.'));
 
             return;
         }
@@ -216,7 +218,7 @@ class Pipeline extends Component
         try {
             Archive::probe($this->driver, $options);
         } catch (\Throwable) {
-            $this->addError('driver', __('Storage test failed. Check access, path and server configuration.'));
+            $this->reportError('driver', __('Storage test failed. Check access, path and server configuration.'));
 
             return;
         }

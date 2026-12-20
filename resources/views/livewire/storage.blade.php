@@ -1,5 +1,4 @@
 <section class="card space-y-4">
-@if($errors->any())<p role="alert" class="text-rose-500">{{ $errors->first() }}</p>@endif
 <h2>{{ __('Archive storage') }} · {{ $app->name }}</h2>
 <p>{{ __('New blocks use the selected destination. Keep previous destinations accessible until their blocks expire.') }}</p>
 <form wire:submit="activate" class="line">

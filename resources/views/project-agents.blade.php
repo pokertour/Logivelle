@@ -1,7 +1,6 @@
 <x-frame><x-shell>
 <x-slot:title>Agents</x-slot:title>
 <div class="content space-y-4">
-@include('account.messages')
 <div class="line flex-wrap"><h1>Agents · {{ $agents->count() }}</h1><x-link href="/{{ $project }}/agents" class="btn">{{ __('Refresh') }}</x-link></div>
 <p class="muted">{{ __('Latest version') }} · {{ $latest??'—' }} · {{ __('Actions run on the next sync.') }}</p>
 @forelse($agents as $agent)

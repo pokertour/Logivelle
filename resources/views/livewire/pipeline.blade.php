@@ -20,9 +20,6 @@ $size = function($n) {
 <button class="btn" wire:click="$refresh">{{ __('Refresh') }}</button></div>
 @if($stats->orphaned)<p role="alert" class="text-rose-500">{{ __('External deletion pending.') }} {{ $stats->orphaned }}</p>@endif
 @if($app->archive_failure)<p role="alert" class="text-rose-500">{{ __('Archive failed. Local payloads retained.') }} {{ $app->archive_failure }} UTC</p>@endif
-<div class="feedback" aria-live="polite">
-@if($errors->any())<p role="alert" class="text-rose-500">{{ $errors->first() }}</p>@endif
-</div>
 <section class="card space-y-4">
 <h2>{{ __('Stream policies') }}</h2>
 @forelse($streams as $s)

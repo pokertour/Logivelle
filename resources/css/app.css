@@ -258,7 +258,6 @@ aside .nav.active .locator{
 .pipeline .ctrl{color:var(--ink);background:var(--bg)}
 .pipeline summary{color:var(--accent);padding-left:0}
 .pipeline .policy{display:grid;grid-template-columns:2fr 2fr 1fr;gap:10px;padding-block:9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.pipeline .feedback:not(:empty){position:sticky;top:8px;z-index:3;background:var(--paper);padding:8px}
 .pipeline .metric strong{font-size:18px}
 .pipeline .line label{flex:1 1 165px}
 @media(max-width:740px){.pipeline .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pipeline .metric strong{font-size:15px}.pipeline .card{min-width:0}}
@@ -284,7 +283,9 @@ aside .nav.active .locator{
 .confirm-box button:disabled{opacity:.45;cursor:not-allowed}
 .feedback{position:fixed;right:18px;bottom:18px;max-width:90vw;z-index:90}
 .feedback button{gap:12px;padding:14px 18px;border:1px solid var(--accent);background:var(--paper);box-shadow:0 12px 40px #0003;border-radius:8px}
-.feedback svg:first-child{color:var(--accent)}
+.feedback button.failed{--accent:#f87171}
+.feedback button span svg{color:var(--accent)}
+.feedback button{max-width:min(90vw,30rem);text-align:start;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){.confirm-box[open]{animation:reveal .16s ease-out}}
 @media(max-width:640px){
  header.line>div{gap:6px;min-width:0}

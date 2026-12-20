@@ -14,6 +14,8 @@ use Livewire\Component;
 
 class Workspace extends Component
 {
+    use ToastErrors;
+
     #[Locked]
     public int $project;
 

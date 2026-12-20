@@ -8,6 +8,8 @@ use Livewire\Component;
 
 class Account extends Component
 {
+    use ToastErrors;
+
     #[Locked]
     public bool $profile = false;
 

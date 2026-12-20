@@ -4,7 +4,6 @@
 <x-brand/>
 <div class="panel card space-y-5">
 <div class="line"><h1>{{ __('Sign in') }}</h1><x-language/></div>
-@if($errors->has('sso'))<p class="text-red-500">{{ $errors->first('sso') }}</p>@endif
 <form action="/login" method="post" class="space-y-5">
 @csrf
 <flux:input name="email" type="email" :label="__('Email address')" autocomplete="username" required autofocus/>

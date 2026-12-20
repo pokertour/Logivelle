@@ -18,6 +18,8 @@ use Livewire\WithPagination;
 
 class Console extends Component
 {
+    use ToastErrors;
+
     use WithPagination;
 
     #[Locked]
@@ -61,7 +63,7 @@ class Console extends Component
         DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->delete();
         Security::record('events.purged', 'project:'.$this->project);
         if (Archive::collect($this->project)) {
-            $this->addError('archive', __('External deletion pending.'));
+            $this->reportError('archive', __('External deletion pending.'));
         } else {
             $this->dispatch('toast', message: __('Purge complete'));
         }
@@ -266,7 +268,7 @@ class Console extends Component
         if (Tickets::open($issue, $driver, $revision)) {
             $this->dispatch('toast', message: __('Ticket created'));
         } else {
-            $this->addError('ticket', __('Check the remote tool before trying again.'));
+            $this->reportError('ticket', __('Check the remote tool before trying again.'));
         }
     }
 

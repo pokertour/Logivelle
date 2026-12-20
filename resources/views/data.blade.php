@@ -1,7 +1,6 @@
 <x-frame><x-shell>
 <x-slot:title>{{ $app->name }}</x-slot:title>
 <div class="preferences space-y-5">
-@include('account.messages')
 <h1>{{ __('Exports and API') }}</h1>
 <section class="card space-y-4">
 <h2>{{ __('Export logs') }}</h2>

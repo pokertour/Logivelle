@@ -6,6 +6,5 @@
 <x-link :href="'/'.$project.'/ops/'.$key">{{ $label }}</x-link>
 @endforeach
 </nav>
-@if($errors->any())<p class="text-rose-500" role="alert">{{ $errors->first() }}</p>@endif
 @include('ops.'.$tab)
 </div>

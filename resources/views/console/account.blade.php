@@ -1,5 +1,4 @@
 <div>
-@if($errors->any())<p role="alert" class="text-red-500">{{ $errors->first() }}</p>@endif
 @if($profile)
 <section class="card space-y-4"><h2>{{ __('Password') }}</h2>
 <form class="space-y-2" x-data="{old:'',pw:''}" x-on:submit.prevent="$wire.password(old,pw);old='';pw=''">

@@ -24,6 +24,31 @@ class ToolsTest extends TestCase
         }
     }
 
+    public function test_failed_check_flashes_an_update_error(): void
+    {
+        Http::fake(['*' => Http::response([], 403)]);
+        $this->from('/admin/tools')->post('/admin/tools', ['action' => 'check'])->assertSessionHasErrors('updates');
+    }
+
+    public function test_update_error_is_only_rendered_in_the_toast(): void
+    {
+        $message = 'Check failed. Verify GitHub access.';
+        $errors = (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['updates' => [$message]]));
+        session()->put('errors', $errors);
+        view()->share('errors', $errors);
+        $html = app(\App\Http\Controllers\Tools::class)->index()->render();
+        $this->assertSame(1, substr_count($html, $message));
+        $this->assertStringContainsString($message, \Illuminate\Support\Str::after($html, 'class="feedback"'));
+    }
+
+    public function test_duplicate_application_emits_an_error_toast(): void
+    {
+        \Livewire\Livewire::test(\App\Livewire\Account::class)
+            ->set('name', 'Project1')->call('create')
+            ->assertHasErrors(['name' => 'unique'])
+            ->assertDispatched('toast', type: 'error');
+    }
+
     public function test_read_permissions_archive_and_exports()
     {
         foreach ([1, 2] as $id) {
