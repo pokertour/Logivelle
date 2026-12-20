@@ -1,6 +1,6 @@
-<x-preferences>
+<div class="space-y-4" data-panel>
 <div class="space-y-5">
-<div class="line flex-wrap"><h2>{{ __('Instance health') }}</h2><x-link href="/admin/health" class="btn">{{ __('Refresh') }} · {{ now()->format('H:i:s') }} UTC</x-link></div>
+<div class="line flex-wrap"><h2>{{ __('Instance health') }}</h2><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }} · {{ now()->format('H:i:s') }} UTC</button></div>
 @if(!$last || $last < now()->subMinutes(3)->timestamp)
 <p class="panel p-4">{{ __('No recent scheduler heartbeat. Check the scheduler and shared cache.') }}</p>
 @endif
@@ -13,4 +13,4 @@
 <x-http-counts :counts="$counts"/>
 <p class="muted">{{ __('Requests blocked before Laravel are invisible here. Check your reverse proxy.') }}</p>
 </div>
-</x-preferences>
+</div>

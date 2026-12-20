@@ -399,7 +399,53 @@ dialog.log-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,100vw
 @keyframes inspect-log{from{transform:translateX(32px);opacity:.5}}
 .prompt-card pre{white-space:pre-wrap;overflow-wrap:anywhere}.preferences label.btn:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 
-.event-fields { display:grid; grid-template-columns:minmax(0, 35%) minmax(0, 1fr); align-items:center; font: 13px/1.6 monospace; overflow-wrap:anywhere }
-.event-fields > * { padding:.55rem .4rem; border-bottom:1px solid #8794ab26; }
-.event-fields dt { opacity:.76 }
-.event-fields .btn { white-space:normal; text-align:left; max-width:100%; color:#58d4b8 }
+.event-fields { display:grid; grid-template-columns:minmax(0, 35%) minmax(0, 1fr); align-items:stretch; font: 13px/1.6 monospace; overflow-wrap:anywhere }
+.event-fields > * { display:flex; align-items:center; min-width:0; padding:.55rem .4rem; border-bottom:1px solid #8794ab26; }
+.event-fields dt { color:var(--muted) }
+.event-fields .btn { white-space:normal; text-align:left; max-width:100%; color:var(--accent); overflow-wrap:anywhere }
+
+[data-panel][aria-busy=true] form[data-panel-form] button{pointer-events:none;opacity:.65}
+[data-saving] button:not(dialog button){cursor:progress;color:var(--accent)}
+[data-saving] button:not(dialog button)::after{content:'';display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:panel-busy .7s linear infinite}
+@keyframes panel-busy{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-saving] button:not(dialog button)::after{animation:none}}
+
+.mailbox{max-width:1180px;padding-top:clamp(20px,4vh,42px)}
+.mail-list{overflow:hidden;margin:22px 0 16px;border-radius:10px}
+.mail-toolbar,.mail-clear,.mail-entry,.mail-open,.mail-title,.mail-toggle,.mail-day{display:flex;align-items:center}
+.mail-toolbar{padding:0 20px;gap:20px;flex-wrap:wrap}
+.mail-toolbar .tabs{margin-right:auto;gap:24px}
+.mail-toolbar .tabs button{padding:17px 0}
+.mail-toolbar select{max-width:min(36vw,245px)}
+.mail-count{font:12px 'IBM Plex Mono',monospace;padding:2px 6px;border-radius:5px;color:var(--accent);background:var(--wash);margin-left:5px}
+.mail-clear{gap:7px;font-size:13px;font-weight:550}
+.mail-clear:disabled{opacity:.5;cursor:default}
+.mail-day{justify-content:space-between;font:11px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:1px;color:var(--muted);background:var(--soft);border-top:1px solid var(--line);padding:8px 20px}
+.mail-entry{gap:14px;border-top:1px solid var(--line);padding-right:14px}
+.mail-open{gap:14px;min-width:0;flex:1;padding:15px 0 15px 14px}
+.mail-open::before{content:'';flex:none;width:6px;height:6px;border-radius:50%}
+.is-new .mail-open::before{background:var(--accent);box-shadow:0 0 0 4px var(--wash)}
+.mail-entry:hover,.mail-entry:focus-within{background:var(--soft)}
+.mail-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:9px;color:var(--accent);background:color-mix(in srgb,currentColor 10%,transparent)}
+.mail-icon.incident{color:light-dark(#bf3048,#ff8592)}
+.mail-icon.probe{color:light-dark(#a35600,#f9bc62)}
+.mail-icon.host{color:light-dark(#315bc8,#8daaff)}
+.mail-copy{min-width:0;flex:1}
+.mail-title{gap:10px;color:var(--muted)}
+.mail-title strong{font-weight:500}
+.is-new .mail-title strong{color:var(--ink);font-weight:650}
+.mail-title code,.mail-open time{color:var(--muted);font:12px 'IBM Plex Mono',monospace}
+.mail-context{display:block;color:var(--muted);margin-top:3px;font-size:13px}
+.mail-context,.mail-title strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-context b{font-weight:500}
+.mail-toggle{color:var(--muted);padding:9px;border-radius:6px}
+.mail-toggle:hover,.mail-clear:not(:disabled):hover,.mail-open:hover .mail-title strong{color:var(--accent)}
+.mail-toggle:hover{background:var(--wash)}
+.mail-empty{display:grid;justify-items:center;gap:10px;padding:52px 20px;text-align:center;border-top:1px solid var(--line);color:var(--muted)}
+.mail-empty strong{color:var(--ink);font-size:16px}
+@media(max-width:760px){
+.mail-toolbar{gap:10px;padding:0 12px 12px}.mail-toolbar .tabs{width:100%}.mail-toolbar .tabs button{padding:12px 0}
+.mail-toolbar select{flex:1;min-width:110px;max-width:100%}.mail-clear{font-size:12px}
+.mail-open{padding-left:9px;gap:9px}.mail-entry{padding-right:3px;gap:3px}.mail-icon{display:none}
+.mail-open time,.mail-title code{font-size:11px}.mail-context{font-size:12px}.mail-day{padding:8px 12px}
+}

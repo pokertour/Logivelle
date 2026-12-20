@@ -50,18 +50,35 @@ class Preferences
         return back()->with('saved', true);
     }
 
+    public function widgets($widgets): void
+    {
+        validator(['widgets' => $widgets], ['widgets' => 'required|array|min:1|max:5', 'widgets.*' => 'in:events,incidents,active,errors,chart'])->validate();
+        DB::table('users')->where('id', auth()->id())->update(['dashboard' => json_encode(array_values(array_unique($widgets)))]);
+        auth()->user()->refresh();
+    }
+
     public function monitors(Request $request, int $id)
     {
-        $subscription = $this->own()->find($id) ?? abort(404);
-        abort_unless(Alerts::projects($request->user())->find($subscription->project_id), 403);
-        $this->own()->where('id', $id)->update(['monitor_alerts' => $request->boolean('monitor_alerts')]);
+        $this->setMonitors($id, $request->boolean('monitor_alerts'));
 
         return back()->with('saved', true);
     }
 
-    public function remove(int $id)
+    public function setMonitors(int $id, bool $enabled): void
+    {
+        $subscription = $this->own()->find($id) ?? abort(404);
+        abort_unless(Alerts::projects(auth()->user())->find($subscription->project_id), 403);
+        $this->own()->where('id', $id)->update(['monitor_alerts' => $enabled]);
+    }
+
+    public function deleteSubscription(int $id): void
     {
         $this->own()->where('id', $id)->delete();
+    }
+
+    public function remove(int $id)
+    {
+        $this->deleteSubscription($id);
 
         return back()->with('saved', true);
     }

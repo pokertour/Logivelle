@@ -14,11 +14,11 @@ class Administration
     {
         abort_unless(auth()->user()->admin, 403);
 
-        return response()->view('account.admin', [
+        return view('account.admin', [
             'users' => DB::table('users')->orderBy('email')->select(['id', 'name', 'email', 'admin', 'suspended', 'two_factor_confirmed_at'])->get(),
             'projects' => DB::table('projects')->orderBy('name')->pluck('name', 'id'),
             'pending' => DB::table('invitations')->orderByDesc('id')->get(['id', 'email', 'expires_at', 'project_id', 'role']),
-        ])->header('Cache-Control', 'private, no-store');
+        ]);
     }
 
     public function invite(Request $request)

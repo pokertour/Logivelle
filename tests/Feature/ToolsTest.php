@@ -36,7 +36,7 @@ class ToolsTest extends TestCase
         $errors = (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['updates' => [$message]]));
         session()->put('errors', $errors);
         view()->share('errors', $errors);
-        $html = app(\App\Http\Controllers\Tools::class)->index()->render();
+        $html = view('panel', ['screen'=>'tools'])->render();
         $this->assertSame(1, substr_count($html, $message));
         $this->assertStringContainsString($message, \Illuminate\Support\Str::after($html, 'class="feedback"'));
     }

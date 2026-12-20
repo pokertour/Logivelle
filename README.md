@@ -72,7 +72,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.7.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.7.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.8.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.8.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -293,9 +293,13 @@ The installer migrates the database and prompts for the first administrator. Ope
 
 ## Operations
 
+### Working without page reloads
+
+Administration, application agents, API keys and personal preferences refresh in place. Livewire updates the active panel after protected writes, keeping the surrounding workspace open. Authentication challenges, downloads and external sign-in still use browser navigation. Check the confirmation toast before retrying an action on a slow connection.
+
 ### Inbox and diagnostics
 
-Expand an application in the sidebar for incidents, live events, monitors, deployments, storage and ingestion diagnostics. The **Inbox** refreshes every 30 seconds. It shows new incidents, regressions, reopenings, assignments to you and monitor state changes. Read status is personal. Losing access hides the application's notifications. Scheduled cleanup removes entries after 30 days and deleting an incident removes its entries immediately.
+Expand an application in the sidebar for incidents, live events, monitors, deployments, storage and ingestion diagnostics. The **Inbox** refreshes every 30 seconds while visible. Use All or Unread, then select an application or instance agents. The bulk read action respects this source filter. Use the envelope to mark one alert as read or unread. It shows new incidents, regressions, reopenings, assignments to you and monitor state changes. Read status is personal. Losing access hides the application's notifications. Scheduled cleanup removes entries after 30 days and deleting an incident removes its entries immediately.
 
 **Administration → Instance health** shows database latency, scheduler heartbeat, disk space, host load, memory, pending deliveries, archive failures and requests without an identified stream. Keep the scheduler and web service on a shared cache. Missing cgroup metrics appear as a dash.
 

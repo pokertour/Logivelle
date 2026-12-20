@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Alerts;
 use App\Notices;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -13,28 +14,75 @@ class Inbox extends Component
 
     public bool $unread = false;
 
-    public function updatedUnread()
+    public string $scope = '';
+
+    public function clearFilters(): void
+    {
+        $this->reset('scope', 'unread');
+        $this->resetPage();
+    }
+
+    public function updatedUnread(): void
     {
         $this->resetPage();
     }
 
-    public function read(?int $id = null)
+    public function updatedScope(): void
     {
-        Notices::mine()->whereNull('read_at')->when($id !== null, fn ($q) => $q->where('id', $id))->update(['read_at' => now()]);
-        if ($id === null && auth()->user()->admin) {
-            DB::table('agent_alerts')->where('user_id', auth()->id())->delete();
-        }
         $this->resetPage();
+    }
+
+    private function notices()
+    {
+        return Notices::mine()->when($this->scope !== '', fn ($q) => $q->where('notices.project_id', (int) $this->scope));
+    }
+
+    private function jobs()
+    {
+        return DB::table('agent_alerts')->where('agent_alerts.user_id', auth()->id());
+    }
+
+    private function includeJobs(): bool
+    {
+        return auth()->user()->admin && in_array($this->scope, ['', 'agents'], true);
+    }
+
+    public function read(?int $id = null, bool $agent = false, bool $read = true): void
+    {
+        abort_if($id === null && ! $read, 422);
+        $changes = ['read_at' => $read ? now() : null];
+        if (! $agent) {
+            $this->notices()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
+        }
+        if ($this->includeJobs() && ($agent || $id === null)) {
+            $this->jobs()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
+        }
+        if ($id === null && $this->unread) {
+            $this->resetPage();
+        }
         $this->dispatch('inbox-updated');
-        $this->dispatch('toast', message: __('Marked as read'));
+        $this->dispatch('toast', message: $read ? __('Marked as read') : __('Marked as unread'));
     }
 
     public function render()
     {
-        $items = Notices::mine()->join('projects', 'projects.id', 'notices.project_id')->when($this->unread, fn ($q) => $q->whereNull('read_at'))->orderByDesc('notices.id')->simplePaginate(20, ['notices.*', 'projects.name']);
+        $projects = Alerts::projects(auth()->user())->orderBy('name')->pluck('name', 'id');
+        $feed = $this->notices()->join('projects as p', 'p.id', 'notices.project_id')
+            ->leftJoin('issues as i', 'i.id', 'notices.issue_id')
+            ->selectRaw("notices.id, notices.project_id, notices.issue_id, notices.kind, notices.created_at, notices.read_at, p.name, coalesce(notices.monitor,i.summary) as description, 'notice' as source");
+        if ($this->includeJobs()) {
+            $feed->unionAll($this->jobs()->join('agent_jobs as j', 'j.id', 'agent_alerts.job_id')->join('agents as a', 'a.id', 'j.agent_id')
+                ->selectRaw("agent_alerts.id, null, null, j.kind, j.updated_at, agent_alerts.read_at, a.name, j.state, 'agent'"));
+        }
+        $query = DB::query()->fromSub($feed, 'feed');
+        $count = (clone $query)->whereNull('read_at')->count();
+        $items = $query->when($this->unread, fn ($q) => $q->whereNull('read_at'))
+            ->orderByDesc('created_at')->orderBy('source')->orderByDesc('id')->paginate(20);
+        if ($items->currentPage() > $items->lastPage()) {
+            $this->setPage($items->lastPage());
+            $items = $query->paginate(20);
+        }
 
-        $jobs = auth()->user()->admin ? DB::table('agent_alerts as n')->join('agent_jobs as j', 'j.id', 'n.job_id')->join('agents as a', 'a.id', 'j.agent_id')->where('n.user_id', auth()->id())->latest('n.id')->limit(20)->get(['a.name', 'j.kind', 'j.state', 'j.updated_at']) : [];
-
-        return view('livewire.inbox', compact('items', 'jobs'));
+        return view('livewire.inbox', compact('items', 'count', 'projects'));
     }
 }

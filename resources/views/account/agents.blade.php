@@ -1,25 +1,25 @@
-<x-preferences>
+<div class="space-y-4" data-panel>
 <section class="card space-y-3">
 <div class="line flex-wrap"><h2>Agents · {{ $agents->count() }}</h2>
 <a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} ↗</a></div>
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
-<details><summary>{{ __('Linux installation') }}</summary>
+<details wire:ignore.self><summary>{{ __('Linux installation') }}</summary>
 <x-snippet label="Bash" :code="'mkdir -m 700 logivelle-install && cd logivelle-install
 wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.4.0/install.sh
 sh install.sh --prepare'"/>
 <p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
 <p class="muted">{{ __('To remove an old Linux service while keeping settings and queued logs, run') }} <code>sudo sh install.sh --cleanup</code></p>
 </details>
-<form class="flex flex-wrap gap-2" method="post">@csrf
+<form data-panel-form data-clear class="flex flex-wrap gap-2" method="post">@csrf
 <input type="hidden" name="action" value="create"><input required maxlength="80" name="name" class="ctrl grow min-w-0" aria-label="{{ __('Agent name') }}" placeholder="vm-docker-03">
 <button class="btn primary">{{ __('Register agent') }}</button></form>
 @if(session('agent_key'))<x-snippet :label="__('Copy this key now. It will not be shown again.')" :code="decrypt(session('agent_key'))"/>@endif
 </section>
-<div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><x-link class="btn" href="/admin/agents">{{ __('Refresh') }}</x-link></div>
-<details class="card"><summary>{{ __('Agent updates') }} · {{ $release['version']??'—' }}</summary>
+<div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }}</button></div>
+<details wire:ignore.self class="card"><summary>{{ __('Agent updates') }} · {{ $release['version']??'—' }}</summary>
 @include('account.fleet')
 </details>
-<div class="space-y-2" x-data="{query:'',state:''}">
+<div class="space-y-2" x-data="{query:'',state:'',revision:0}" @agents-refreshed.window="revision++">
 <div class="flex flex-wrap gap-2">
 <input type="search" class="ctrl grow" x-model="query" placeholder="{{ __('Search host, source or application') }}" aria-label="{{ __('Search host, source or application') }}">
 <select class="ctrl" x-model="state" aria-label="{{ __('Status') }}">
@@ -32,10 +32,10 @@ $inventory=json_decode($agent->inventory??'[]',true);
 $online=$agent->seen && $agent->seen>=now()->subSeconds(90)->toDateTimeString();
 $rules=$routes->get($agent->id,collect());
 @endphp
-<details class="card agent-row space-y-3" name="agent-inspector"
+<details wire:key="agent-{{ $agent->id }}" class="card agent-row space-y-3" name="agent-inspector"
  data-filter="{{ $agent->name.' '.$rules->pluck('source')->join(' ').' '.$streams->only($rules->pluck('stream_id')->all())->pluck('project')->join(' ') }}"
  data-state="{{ $online?'online':($agent->seen?'offline':'pending') }}" data-queued="{{ (int)$agent->queued }}"
- x-show="$el.dataset.filter.toLowerCase().includes(query.trim().toLowerCase()) && (!state || (state==='queue' ? Number($el.dataset.queued)>0 : state===$el.dataset.state))">
+ x-show="revision >= 0 && $el.dataset.filter.toLowerCase().includes(query.trim().toLowerCase()) && (!state || (state==='queue' ? Number($el.dataset.queued)>0 : state===$el.dataset.state))">
 <summary class="line flex-wrap gap-2"><b class="break-all grow">{{ $agent->name }}</b>
 <small class="muted">{{ $agent->version??'—' }} · {{ $rules->count() }} {{ __('Sources') }} · {{ $agent->queued }} {{ __('Queued logs') }}</small>
 <span class="state {{ $online?'resolved':'open' }}">{{ $online?__('Online'):($agent->seen?__('Offline'):__('Awaiting connection')) }}</span><flux:icon.chevron-down class="size-4"/></summary>
@@ -48,19 +48,19 @@ $rules=$routes->get($agent->id,collect());
 @include('account.agent-policy')
 @foreach($rules as $rule)
 @php($destination=$streams->get($rule->stream_id))
-<div class="person line flex-wrap gap-2">
+<div wire:key="route-{{ $rule->id }}" class="person line flex-wrap gap-2">
 <div class="grow min-w-0 break-all"><b>{{ $rule->source }}</b> → {{ $destination?->project }} / {{ $destination?->name }}
 <p class="muted">{{ !$rule->enabled?__('Paused'):(in_array($rule->source,$inventory,true)?__('Detected'):__('Awaiting source')) }}</p></div>
-<form method="post" class="flex flex-wrap gap-2">@csrf
+<form data-panel-form method="post" class="flex flex-wrap gap-2">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
 <input type="hidden" name="action" value="remove">
 <x-confirm :message="__('Remove this route and discard its queued logs?')">{{ __('Remove') }}</x-confirm>
 </form>
-<form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
+<form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
 <button class="btn" name="action" value="{{ $rule->enabled?'pause':'resume' }}">{{ $rule->enabled?__('Pause'):__('Resume') }}</button></form>
 </div>
 @endforeach
-<form class="flex flex-wrap gap-2" method="post">@csrf
+<form data-panel-form data-clear class="flex flex-wrap gap-2" method="post">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="route">
 <input class="ctrl grow min-w-0" list="sources-{{ $agent->id }}" name="source" placeholder="{{ __('Source alias') }}" aria-label="{{ __('Source alias') }}" required maxlength="120">
 <datalist id="sources-{{ $agent->id }}">@foreach($inventory as $alias)<option value="{{ $alias }}"></option>@endforeach</datalist>
@@ -71,12 +71,12 @@ $rules=$routes->get($agent->id,collect());
 <button class="btn primary">{{ __('Allow source') }}</button>
 </form>
 <div class="flex flex-wrap gap-2">
-<form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="rotate">
+<form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="rotate">
 <x-confirm :message="__('Create a key and revoke the previous one?')">{{ __('Rotate') }}</x-confirm></form>
-<form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="revoke">
+<form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="revoke">
 <x-confirm :phrase="$agent->name" :message="__('Revoke this agent and all its routes? Type :name', ['name'=>$agent->name])">{{ __('Revoke agent') }}</x-confirm></form>
 </div>
 </details>
 @endforeach
 </div>
-</x-preferences>
+</div>

@@ -42,6 +42,7 @@ Schedule::call(fn () => \App\Incidents::maintain())->name('incident-maintenance'
 Schedule::call(fn () => cache()->put('scheduler.last', now()->timestamp, 86400))->name('scheduler-heartbeat')->everyMinute();
 Schedule::call(function () {
     \Illuminate\Support\Facades\DB::table('notices')->where('created_at', '<', now()->subDays(30))->delete();
+    \Illuminate\Support\Facades\DB::table('agent_alerts')->where('read_at','<', now()->subDays(30))->delete();
     \Illuminate\Support\Facades\DB::table('ingest_counts')->where('hour', '<', now()->subDay())->delete();
 })->name('observability-cleanup')->hourly();
 

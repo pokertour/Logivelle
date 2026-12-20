@@ -1,9 +1,9 @@
-<x-preferences>
+<div class="space-y-4" data-panel>
 <section class="card line">
 <div class="min-w-0 break-all"><h2>{{ auth()->user()->name }}</h2><p class="muted">{{ auth()->user()->email }}</p></div>
 <span class="state">{{ auth()->user()->admin?__('Administrator'):__('Member') }}</span>
 </section>
-<form class="card space-y-3" action="/profile/dashboard" method="post">@csrf
+<form x-on:submit.prevent="$wire.widgets(Array.from($el.querySelectorAll('input:checked'), item => item.value))" class="card space-y-3" action="/profile/dashboard" method="post">@csrf
 <h2>{{ __('Dashboard widgets') }}</h2>
 <div class="flex flex-wrap gap-4">
 @foreach(['events'=>'Events','incidents'=>'Incidents','active'=>'Active incidents','errors'=>'Errors','chart'=>'Hourly activity'] as $key=>$label)
@@ -11,4 +11,4 @@
 @endforeach
 </div><button class="btn">{{ __('Save') }}</button></form>
 <livewire:account :profile="true"/>
-</x-preferences>
+</div>

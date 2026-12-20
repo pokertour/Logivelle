@@ -675,5 +675,20 @@
   "Include monitor alerts and recoveries": "Inclure les alertes des sondes et les retours à la normale",
   "Only the alert type appears on screen. Enable once per application on a personal device. Push remains active after sign-out.": "Seul le type d’alerte apparaît à l’écran. Activez les notifications pour chaque application sur un appareil personnel. Elles restent actives après déconnexion.",
   "Enable or update push": "Activer ou mettre à jour les notifications",
-  "Test notification": "Notification de test"
+  "Test notification": "Notification de test",
+  "Action failed. Check your access and connection.": "Action impossible. Vérifiez vos droits et votre connexion.",
+  "Please refresh to confirm your session before retrying.": "Actualisez la page pour confirmer votre session avant de réessayer.",
+  "All": "Toutes",
+  "Unread": "Non lues",
+  "All sources": "Toutes les sources",
+  "Filter by source": "Filtrer par source",
+  "Instance agents": "Agents de l’instance",
+  "Mark this source as read": "Tout lire pour cette source",
+  "Mark as unread": "Marquer comme non lu",
+  "Marked as unread": "Marqué comme non lu",
+  "All caught up": "Tout est lu",
+  "Show all notifications": "Afficher toutes les notifications",
+  "New incidents and monitor changes will appear here.": "Les nouveaux incidents et les changements d’état des sondes apparaîtront ici.",
+  "Agent update": "Mise à jour de l’agent",
+  "Agent restart": "Redémarrage de l’agent"
 }

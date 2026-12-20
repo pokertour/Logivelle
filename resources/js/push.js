@@ -1,3 +1,4 @@
+import { refreshPanel } from './panels';
 let installPrompt;
 const supported = window.isSecureContext && 'serviceWorker' in navigator;
 const registration = supported ? navigator.serviceWorker.register('/sw.js').catch(() => null) : Promise.resolve(null);
@@ -50,7 +51,9 @@ function setup() {
                 if (response.status === 409) status.textContent = form.dataset.limit;
                 throw new Error();
             }
-            window.Livewire.navigate('/notifications');
+            await refreshPanel(form.closest('[data-panel]'));
+            window.dispatchEvent(new CustomEvent('toast',{detail:{message:form.dataset.saved}}));
+            button.disabled = false;
         } catch {
             if (!status.textContent) status.textContent = Notification.permission === 'denied' ? status.dataset.blocked : form.dataset.error;
             window.dispatchEvent(new CustomEvent('toast',{detail:{message:status.textContent,type:'error'}}));

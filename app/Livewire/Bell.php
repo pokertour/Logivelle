@@ -14,6 +14,6 @@ class Bell extends Component
 
     public function render()
     {
-        return view('livewire.bell', ['count' => Notices::mine()->whereNull('read_at')->count() + (auth()->user()->admin ? DB::table('agent_alerts')->where('user_id', auth()->id())->count() : 0)]);
+        return view('livewire.bell', ['count' => Notices::mine()->whereNull('read_at')->count() + (auth()->user()->admin ? DB::table('agent_alerts')->where('user_id', auth()->id())->whereNull('read_at')->count() : 0)]);
     }
 }

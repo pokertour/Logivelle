@@ -1,4 +1,4 @@
-<x-preferences>
+<div class="space-y-4" data-panel>
 <h2>{{ __('Instance administration') }} / SSO</h2>
 <p class="muted">{{ __('Changing the issuer or client ID removes existing links. Disabling preserves them.') }}</p>
 @foreach(['github'=>'GitHub','oidc'=>'OpenID Connect'] as $driver=>$title)
@@ -7,7 +7,7 @@
 <div class="line"><h2>{{ $title }}</h2>
 <span class="state {{ $p?->enabled?'resolved':'ignored' }}">{{ $p?->enabled?__('Enabled'):__('Disabled') }}</span></div>
 <div>{{ __('Callback URL') }}<pre>{{ rtrim(config('app.url'),'/') }}/sso/{{ $driver }}/callback</pre></div>
-<form method="post" action="/security/{{ $driver }}" class="space-y-4">@csrf
+<form data-panel-form method="post" action="/security/{{ $driver }}" class="space-y-4">@csrf
 @if($driver==='oidc')
 <label>{{ __('Issuer URL') }}<input class="ctrl" type="url" required name="issuer" placeholder="https://id.example.org/realms/team" value="{{ $p?->issuer }}"></label>
 @endif
@@ -17,4 +17,4 @@
 @if($p?->enabled)<button class="btn" name="action" value="disable" formnovalidate>{{ __('Disable') }}</button>@endif</div>
 </form></section>
 @endforeach
-</x-preferences>
+</div>

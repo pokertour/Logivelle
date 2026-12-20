@@ -23,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Livewire\Livewire::addPersistentMiddleware([\Illuminate\Auth\Middleware\RequirePassword::class]);
         \Illuminate\Support\Facades\Event::listen(\Laravel\Fortify\Events\TwoFactorAuthenticationChallenged::class, function ($event) {
             if (request()->routeIs('login.store')) {
                 session()->put('local_challenge', [$event->user->getAuthIdentifier(), time()]);

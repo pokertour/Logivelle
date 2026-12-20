@@ -1,24 +1,21 @@
-<x-preferences>
+<div class="space-y-4" data-panel>
 <h2>{{ __('Notifications') }}</h2>
 <p>{{ __('Error alerts are grouped for five minutes. Monitor alerts are sent when a rule changes state.') }}</p>
 @include('account.push')
 <section class="card space-y-4">
 <h2>{{ __('My channels') }}</h2>
 @forelse($subscriptions as $s)
-<div class="line">
+<div class="line" wire:key="channel-{{ $s->id }}">
 <div><b>{{ $projects[$s->project_id]->name }} / {{ $s->channel }}</b>
 <p class="muted">{{ $s->critical?__('Critical and above'):__('Error and above') }} · {{ __($s->result??'Not tested') }} </p>
-<form action="/notifications/{{ $s->id }}/monitors" method="post">@csrf
-<input type="hidden" name="monitor_alerts" value="{{ $s->monitor_alerts?0:1 }}">
-<button class="btn">{{ $s->monitor_alerts?__('Disable monitor alerts'):__('Enable monitor alerts') }}</button>
-</form></div>
-<div class="flex gap-2"><form action="/notifications/{{ $s->id }}/test" method="post">@csrf<button class="btn">{{ __('Send test') }}</button></form>
-<form action="/notifications/{{ $s->id }}" method="post">@csrf @method('DELETE')<x-confirm :message="__('Remove this channel?')">{{ __('Remove') }}</x-confirm></form></div>
+<button class="btn" wire:click="monitorAlerts({{ $s->id }}, {{ $s->monitor_alerts?'false':'true' }})" wire:loading.attr="disabled">{{ $s->monitor_alerts?__('Disable monitor alerts'):__('Enable monitor alerts') }}</button></div>
+<div class="flex gap-2"><form data-panel-form action="/notifications/{{ $s->id }}/test" method="post">@csrf<button class="btn">{{ __('Send test') }}</button></form>
+<x-confirm :action="'$wire.unsubscribe('.$s->id.')'" :message="__('Remove this channel?')">{{ __('Remove') }}</x-confirm></div>
 </div>
 @empty <p class="muted">{{ __('No personal alerts yet.') }}</p>@endforelse
 </section>
 @if($projects->isNotEmpty())
-<form method="post" action="/notifications" class="card space-y-4" x-data="{channel:'email'}">
+<form data-panel-form method="post" action="/notifications" class="card space-y-4" x-data="{channel:'email'}">
 @csrf
 <h2>{{ __('Add or replace a channel') }}</h2>
 <label>Application<select class="ctrl" name="project_id">@foreach($projects as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></label>
@@ -33,4 +30,4 @@
 <button class="btn primary">{{ __('Save') }}</button>
 </form>
 @endif
-</x-preferences>
+</div>

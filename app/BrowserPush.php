@@ -53,7 +53,6 @@ class BrowserPush
             ]);
         });
 
-        $request->session()->flash('saved', true);
 
         return response()->json(['saved' => true]);
     }

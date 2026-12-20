@@ -1,8 +1,8 @@
-<x-preferences>
+<div class="space-y-4" data-panel>
 <section class="card space-y-3">
 <h2>{{ __('Invite a user') }}</h2>
 <p class="muted">{{ __('The recipient chooses a password. Links expire after 48 hours.') }}</p>
-<form action="/admin/invitations" method="post" class="flex flex-wrap gap-2">@csrf
+<form data-panel-form data-clear action="/admin/invitations" method="post" class="flex flex-wrap gap-2">@csrf
 <input name="email" type="email" class="ctrl grow min-w-0" aria-label="{{ __('Email address') }}" placeholder="alex@example.org" required>
 <select name="project_id" class="ctrl max-w-full" aria-label="Application">
 <option value="">{{ __('No application') }}</option>
@@ -21,13 +21,13 @@
 @foreach($pending as $invite)
 <div class="line flex-wrap"><div class="min-w-0 break-all">{{ $invite->email }}
 @if($invite->project_id)<p>{{ $projects[$invite->project_id] }} · {{ __(['admin'=>'Application administrator','reader'=>'Reader','developer'=>'Developer'][$invite->role]) }}</p>@endif<p class="muted">{{ $invite->expires_at <= now()->toDateTimeString()?__('Expired'):__('Expires') }} · {{ $invite->expires_at }} UTC</p></div>
-<form method="post" action="/admin/invitations/{{ $invite->id }}">@csrf @method('DELETE')
+<form data-panel-form method="post" action="/admin/invitations/{{ $invite->id }}">@csrf @method('DELETE')
 <x-confirm :message="__('Revoke invitation?')">{{ __('Revoke') }}</x-confirm>
 </form></div>
 @endforeach
 </section>
 @endif
-<section class="card" x-data="{query:''}">
+<section wire:key="directory" class="card" x-data="{query:''}">
 <div class="line flex-wrap gap-3"><h2>{{ __('Users') }} · {{ $users->count() }}</h2>
 <input type="search" class="ctrl" x-model="query" placeholder="{{ __('Search users') }}" aria-label="{{ __('Search users') }}"></div>
 @foreach($users as $user)
@@ -40,4 +40,4 @@
 </div>
 @endforeach
 </section>
-</x-preferences>
+</div>

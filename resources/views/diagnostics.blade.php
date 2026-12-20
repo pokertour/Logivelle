@@ -1,8 +1,6 @@
-<x-frame><x-shell>
-<x-slot:title>{{ $app->name }}</x-slot:title>
-<div class="content space-y-5">
+<div data-panel class="content space-y-5">
 @if($app->paused)<p class="card p-4">{{ __('Ingestion paused') }}</p>@endif
-<div class="line flex-wrap gap-3"><h1>{{ __('Ingestion diagnostics') }}</h1><x-link href="/{{ $app->id }}/diagnostics" class="btn">{{ __('Refresh') }} · {{ now()->format('H:i:s') }} UTC</x-link></div>
+<div class="line flex-wrap gap-3"><h1>{{ __('Ingestion diagnostics') }}</h1><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }} · {{ now()->format('H:i:s') }} UTC</button></div>
 <p>{{ __('Quota usage per minute') }} · <b>{{ $used }} / {{ $app->quota }}</b></p>
 @if($app->archive_failure)<p>{{ __('Archive failed. Local payloads retained.') }} · {{ $app->archive_failure }}</p>@endif
 <p class="muted">{{ __('Requests blocked before Laravel are invisible here. Check your reverse proxy.') }}</p>
@@ -20,9 +18,8 @@
 <x-http-counts :counts="$counts->get($stream->id,collect())->pluck('hits','status')"/>
 </section>
 @empty<x-link class="btn" href="/{{ $app->id }}/settings">{{ __('Settings') }}</x-link>@endforelse
-<details class="card p-5"><summary class="cursor-pointer">{{ __('Run a sender check') }}</summary>
+<details wire:ignore.self class="card p-5"><summary class="cursor-pointer">{{ __('Run a sender check') }}</summary>
 <p class="my-4">{{ __('Save as diagnose.py and run python3 diagnose.py with LOGIVELLE_URL set. Add --send to submit a test event.') }}</p>
 <x-snippet label="diagnose.py" :code="file_get_contents(base_path('integrations/diagnose.py'))"/>
 </details>
 </div>
-</x-shell></x-frame>

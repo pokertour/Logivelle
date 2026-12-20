@@ -1,5 +1,5 @@
-<x-preferences>
-<form method="post" action="/admin/security" class="card space-y-5">
+<div class="space-y-4" data-panel>
+<form data-panel-form method="post" action="/admin/security" class="card space-y-5">
 @csrf
 <div class="line"><h2>{{ __('Access policy') }}</h2>
 <span class="state {{ config('session.encrypt')?'resolved':'ignored' }}">{{ __('Session encryption') }} · {{ config('session.encrypt')?__('Enabled'):__('Disabled') }}</span></div>
@@ -30,7 +30,7 @@
 @forelse($sessions as $device)
 <div class="line person flex-wrap"><div class="break-all">{{ $users[$device->user_id]??'—' }}
 <p class="muted">{{ $device->ip_address }} · {{ gmdate('Y-m-d H:i:s', $device->last_activity) }} UTC</p></div>
-<form method="post" action="/admin/security/sessions/{{ hash('sha256',$device->id) }}">@csrf @method('DELETE')
+<form data-panel-form method="post" action="/admin/security/sessions/{{ hash('sha256',$device->id) }}">@csrf @method('DELETE')
 <x-confirm :message="__('End this session?')">{{ __('Revoke') }}</x-confirm>
 </form></div>
 @empty <p class="muted">{{ __('No other active sessions.') }}</p>@endforelse
@@ -46,4 +46,4 @@
 </div>
 @empty <p class="muted">{{ __('No activity yet.') }}</p>@endforelse
 </section>
-</x-preferences>
+</div>

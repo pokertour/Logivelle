@@ -10,7 +10,7 @@
 @vite(['resources/css/app.css','resources/js/app.js'])
 <script>try { localStorage.setItem("flux.appearance",localStorage.getItem("flux.appearance") ?? "dark") } catch {}</script>
 @fluxAppearance
-</head><body>
+</head><body data-panel-error="{{ __('Action failed. Check your access and connection.') }}" data-session-error="{{ __('Please refresh to confirm your session before retrying.') }}">
 {{ $slot }}
 <x-toast/>
 @fluxScripts

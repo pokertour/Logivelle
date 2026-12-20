@@ -1,4 +1,4 @@
-<form method="post" action="/admin/agents/deploy" class="flex flex-wrap items-end gap-3">@csrf
+<form data-panel-form method="post" action="/admin/agents/deploy" class="flex flex-wrap items-end gap-3">@csrf
 <input name="ids[]" type="hidden" value="{{ $agent->id }}">
 <label>{{ __('Update mode') }}<select name="policy" class="ctrl block">
 @foreach(['manual','automatic','scheduled'] as $mode)<option value="{{ $mode }}" @selected($mode===$agent->policy)>{{ __($mode) }}</option>@endforeach
