@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logivelle — Self-hosted log management and error tracking</title>
+<meta name="description" content="Search live logs, investigate errors and route alerts across applications. Run Logivelle with Docker Compose and SQLite on your own server.">
+<meta name="theme-color" content="#090c12">
+<meta property="og:image" content="https://raw.githubusercontent.com/pokertour/Logivelle/gh-pages/assets/english.png">
+<link rel="icon" href="assets/logivelle.png">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header><nav>
+<a class="brand" href="#top"><img src="assets/logivelle.png" alt="" width="34" height="34">Logivelle</a>
+<a href="#tour">Product</a><a href="#agent">Agent</a><a href="#install">Install</a>
+<a class="repo" href="https://github.com/pokertour/Logivelle">GitHub ↗</a>
+</nav></header>
+<main id="top">
+<section class="hero">
+<svg id="signal" aria-hidden="true" viewBox="0 0 1600 470" preserveAspectRatio="none"></svg>
+<div class="intro">
+<a class="tag" href="https://github.com/pokertour/Logivelle/releases/latest"><i></i> RELEASE NOTES ↗</a>
+<h1>Trace the error.<br><em>Keep your logs.</em></h1>
+<p>Collect logs from every application, group recurring errors and alert the right team. Run it all on your own server.</p>
+<div class="actions"><a class="button" href="#install">Start with Docker <span>↓</span></a><a class="secondary" href="https://github.com/pokertour/Logivelle#readme">Documentation ↗</a></div>
+</div>
+</section>
+<section id="tour" aria-label="Product screenshots">
+<div class="views" role="group" aria-label="Choose screenshot">
+<button aria-pressed="true" data-image="english" data-alt="Logivelle dashboard with application filters, event counts and hourly activity">Overview</button>
+<button aria-pressed="false" data-image="inspector" data-alt="Event details open alongside the filtered logs">Log inspector</button>
+<button aria-pressed="false" data-image="agents" data-alt="Agent enrollment and host inventory">Agents</button>
+</div>
+<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><img src="assets/english.png" alt="Logivelle dashboard with application filters, event counts and hourly activity"><span>Expand ↗</span></a>
+<p id="caption" aria-live="polite">Filter by application, stream, severity and time range.</p>
+</section>
+<section class="features">
+<article><b>01 / COLLECT</b><h2>Separate your streams</h2><p>Send app and security events to separate streams. Set access by application and choose how long each stream keeps its logs.</p><a href="https://github.com/pokertour/Logivelle/tree/main/integrations">Sender examples ↗</a></article>
+<article><b>02 / INVESTIGATE</b><h2>Follow a request</h2><p>Open an event beside your search results. Compare parsed fields with retained raw data and find other events with the same request ID.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/pipeline.md">Parsing and storage ↗</a></article>
+<article><b>03 / RESPOND</b><h2>Track recurring errors</h2><p>Group repeated failures into incidents, assign an owner and open a GitHub or GitLab issue. Get alerts by email, Telegram or web push.</p><a href="https://github.com/pokertour/Logivelle#operations">Operations guide ↗</a></article>
+</section>
+<section class="split" id="agent">
+<div><b>LOGIVELLE AGENT</b><h2>Collect from the host.</h2><p>Read Docker containers, journald, files and UDP syslog. The agent buffers events on disk when the network drops and retries after reconnecting.</p>
+<a href="https://github.com/pokertour/Logivelle-Agent#managed-installation">Install the agent ↗</a></div>
+<div class="terminal"><small>EXAMPLE ROUTES</small>
+<div class="route"><code>docker / checkout</code><span>→</span>shop / app</div>
+<div class="route"><code>journald / ssh</code><span>→</span>ops / security</div>
+<div class="route"><code>file / nginx</code><span>→</span>web / access</div>
+</div></section>
+<section id="install" class="split">
+<div><b>QUICK START</b><h2>Run Logivelle locally.</h2>
+<p>Use Linux amd64 with Docker Compose v2, curl and OpenSSL. Run these commands in Bash to create a fresh installation with SQLite.</p>
+<p>Open <a href="http://localhost:8080">localhost:8080</a> and sign in. Create an application and follow the first log guide.</p>
+<a href="https://github.com/pokertour/Logivelle#quick-start-with-docker">Production setup ↗</a></div>
+<div class="terminal"><div class="bar"><small>BASH</small><button id="copy" aria-live="polite">Copy commands</button></div>
+<pre tabindex="0"><code id="commands">(
+  set -euC
+  umask 077
+  mkdir logivelle
+  cd logivelle
+  base=https://raw.githubusercontent.com/pokertour/Logivelle/main
+  curl -fsSLo compose.yaml "$base/compose.yaml"
+  curl -fsSLo .env.production.example "$base/.env.production.example"
+  key=$(openssl rand -base64 32)
+  sed "s|^APP_KEY=.*|APP_KEY=base64:$key|" .env.production.example > .env
+  docker compose pull
+  docker compose up -d --wait
+  docker compose exec -u www-data app php artisan logivelle:user --admin
+)</code></pre></div>
+</section>
+</main>
+<footer><span>Logivelle · Laravel &amp; Livewire</span><a href="https://github.com/pokertour/Logivelle/blob/main/docs/ingestion-security.md">Security</a><a href="https://github.com/pokertour/Logivelle/issues">Issues ↗</a></footer>
+</body></html>
