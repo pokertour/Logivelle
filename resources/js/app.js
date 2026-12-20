@@ -8,6 +8,16 @@ document.addEventListener('livewire:navigating', () => {
     previousY = activeLink()?.getBoundingClientRect().top;
 });
 document.addEventListener('livewire:navigated', () => {
+    // Reveal the selected tab without moving the page or changing scroll restoration.
+    for (const nav of document.querySelectorAll('.subnav')) {
+        const tab = nav.querySelector('[aria-current="page"]');
+        if (!tab || nav.scrollWidth <= nav.clientWidth) continue;
+        const bounds = nav.getBoundingClientRect();
+        const active = tab.getBoundingClientRect();
+        if (active.right > bounds.right || active.left < bounds.left) {
+            nav.scrollLeft += active.left - bounds.left - (bounds.width - active.width) / 2;
+        }
+    }
     const link = activeLink();
     if (link && previousY !== undefined && link.getClientRects().length) {
         const offset = previousY - link.getBoundingClientRect().top;

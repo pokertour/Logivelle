@@ -23,8 +23,8 @@ $reason = match(true) {
     default => null,
 };
 @endphp
-<label class="line flex-wrap gap-2"><span><input type="checkbox" name="ids[]" x-model="chosen" value="{{ $agent->id }}" @disabled($reason!==null)> {{ $agent->name }}</span>
-<span class="muted">{{ $agent->version??'—' }} · {{ $reason??__($agent->policy) }}</span></label>
+<label class="fleet-choice"><span><input type="checkbox" name="ids[]" x-model="chosen" value="{{ $agent->id }}" @disabled($reason!==null)> {{ $agent->name }}</span>
+<span class="muted">{{ $agent->version??'—' }} · {{ $reason??($agent->policy==='automatic'?__('Automatic updates'):__($agent->policy)) }}</span></label>
 @endforeach
 <div x-show="chosen.length" x-cloak><x-confirm :message="__('Deploy the signed version to selected agents?')">{{ __('Update selected agents') }}</x-confirm></div>
 </form>

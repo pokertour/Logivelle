@@ -1,7 +1,7 @@
 <div class="space-y-4" data-panel>
 <section class="card space-y-3">
 <div class="line flex-wrap"><h2>Agents · {{ $agents->count() }}</h2>
-<a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} ↗</a></div>
+<a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} <flux:icon.arrow-top-right-on-square class="size-4"/></a></div>
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
 <p class="muted">{{ __('Hybrid enrollment requires Agent 0.6+ and OpenSSL 3.5+ on both hosts.') }}</p>
 <details wire:ignore.self><summary>{{ __('Linux installation') }}</summary>
@@ -12,9 +12,9 @@ sh install.sh --prepare'"/>
 <p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
 <p class="muted">{{ __('To remove an old Linux service while keeping settings and queued logs, run') }} <code>sudo sh install.sh --cleanup</code></p>
 </details>
-<form data-panel-form data-clear class="flex flex-wrap gap-2" method="post">@csrf
+<form data-panel-form data-clear class="agent-create" method="post">@csrf
 <input type="hidden" name="action" value="create"><input required maxlength="80" name="name" class="ctrl grow min-w-0" aria-label="{{ __('Agent name') }}" placeholder="vm-docker-03">
-<label class="flex items-center gap-2"><input type="checkbox" name="hybrid" value="1"> {{ __('Hybrid') }} · Ed25519 + ML-DSA-65</label>
+<x-hybrid-toggle/>
 <button class="btn primary">{{ __('Register agent') }}</button></form>
 @if(session('agent_key'))<x-snippet :label="__('Single-use enrollment token. Copy now and start the agent within one hour.')" :code="decrypt(session('agent_key'))"/>@endif
 </section>
@@ -23,7 +23,7 @@ sh install.sh --prepare'"/>
 @include('account.fleet')
 </details>
 <div class="space-y-2" x-data="{query:'',state:'',revision:0}" @agents-refreshed.window="revision++">
-<div class="flex flex-wrap gap-2">
+<div class="agent-filter">
 <input type="search" class="ctrl grow" x-model="query" placeholder="{{ __('Search host, source or application') }}" aria-label="{{ __('Search host, source or application') }}">
 <select class="ctrl" x-model="state" aria-label="{{ __('Status') }}">
 <option value="">{{ __('All agents') }}</option>
@@ -40,14 +40,14 @@ $rules=$routes->get($agent->id,collect());
  data-state="{{ $online?'online':($agent->seen?'offline':'pending') }}" data-queued="{{ (int)$agent->queued }}"
  x-show="revision >= 0 && $el.dataset.filter.toLowerCase().includes(query.trim().toLowerCase()) && (!state || (state==='queue' ? Number($el.dataset.queued)>0 : state===$el.dataset.state))">
 <summary class="line flex-wrap gap-2"><b class="break-all grow">{{ $agent->name }}</b>
-<small class="muted">{{ $agent->version??'—' }} · {{ $rules->count() }} {{ __('Sources') }} · {{ $agent->queued }} {{ __('Queued logs') }}</small>
+<small class="agent-meta muted">{{ $agent->version??'—' }} · {{ $rules->count() }} {{ $rules->count() === 1 ? __('source') : __('sources') }} · {{ $agent->queued }} {{ $agent->queued === 1 ? __('queued log') : __('queued logs') }}</small>
 <span class="state {{ $online?'resolved':'open' }}">{{ $online?__('Online'):($agent->seen?__('Offline'):__('Awaiting connection')) }}</span><flux:icon.chevron-down class="size-4"/></summary>
 <p class="muted">{{ __('Last contact') }} · {{ $agent->seen?$agent->seen.' UTC':'—' }}</p>
-<p class="muted break-all">@if($agent->signing_key)Ed25519 · SHA-256 <code>{{ hash('sha256',hex2bin($agent->signing_key)) }}</code>
+<p class="muted wrap-anywhere">@if($agent->signing_key)Ed25519 · SHA-256 <code>{{ hash('sha256',hex2bin($agent->signing_key)) }}</code>
 @if($agent->pq_key)<br>ML-DSA-65 · SHA-256 <code>{{ hash('sha256',base64_decode($agent->pq_key)) }}</code>@endif
 @elseif($agent->enroll_until){{ __('Enrollment deadline') }} · {{ $agent->enroll_until }} UTC
 @else{{ __('Legacy bearer. Upgrade the agent and rotate its key to enable signatures.') }}@endif</p>
-<div class="vitals">
+<div class="vitals agent-stats">
 @foreach(['Version'=>$agent->version??'—','Detected sources'=>count($inventory),'Queued logs'=>$agent->queued,'Discarded logs'=>$agent->dropped] as $label=>$value)
 <div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>
 @endforeach
@@ -67,7 +67,7 @@ $rules=$routes->get($agent->id,collect());
 <button class="btn" name="action" value="{{ $rule->enabled?'pause':'resume' }}">{{ $rule->enabled?__('Pause'):__('Resume') }}</button></form>
 </div>
 @endforeach
-<form data-panel-form data-clear class="flex flex-wrap gap-2" method="post">@csrf
+<form data-panel-form data-clear class="agent-route" method="post">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="route">
 <input class="ctrl grow min-w-0" list="sources-{{ $agent->id }}" name="source" placeholder="{{ __('Source alias') }}" aria-label="{{ __('Source alias') }}" required maxlength="120">
 <datalist id="sources-{{ $agent->id }}">@foreach($inventory as $alias)<option value="{{ $alias }}"></option>@endforeach</datalist>
@@ -77,9 +77,9 @@ $rules=$routes->get($agent->id,collect());
 </select>
 <button class="btn primary">{{ __('Allow source') }}</button>
 </form>
-<div class="flex flex-wrap gap-2">
-<form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="rotate">
-<label class="flex items-center gap-2"><input type="checkbox" name="hybrid" value="1" @checked($agent->pq_key !== null)> {{ __('Hybrid') }} · Ed25519 + ML-DSA-65</label>
+<div class="agent-credentials">
+<form data-panel-form class="agent-rotate" method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="rotate">
+<x-hybrid-toggle :enabled="$agent->pq_key !== null"/>
 <x-confirm :message="__('Create a key and revoke the previous one?')">{{ __('Rotate') }}</x-confirm></form>
 <form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="revoke">
 <x-confirm :phrase="$agent->name" :message="__('Revoke this agent and all its routes? Type :name', ['name'=>$agent->name])">{{ __('Revoke agent') }}</x-confirm></form>

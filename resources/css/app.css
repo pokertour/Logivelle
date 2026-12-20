@@ -449,3 +449,123 @@ dialog.log-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,100vw
 .mail-open{padding-left:9px;gap:9px}.mail-entry{padding-right:3px;gap:3px}.mail-icon{display:none}
 .mail-open time,.mail-title code{font-size:11px}.mail-context{font-size:12px}.mail-day{padding:8px 12px}
 }
+
+/* Shared form controls. Keep the native input for keyboard and assistive technology. */
+:is(.preferences,.pipeline,.ops-form) label:has(>input[type=checkbox]),
+.preferences label.fleet-choice,.fleet-choice>span:first-child {
+    display:flex; align-items:center; gap:9px; min-width:0; cursor:pointer;
+    overflow-wrap:anywhere; color:var(--ink); min-height:32px;
+}
+label[for],input[type=checkbox]+label {cursor:pointer}
+input[type=checkbox] {
+    appearance:none; flex:none; position:relative; vertical-align:middle; cursor:pointer;
+    width:16px; height:16px; margin:0; border-radius:4px;
+    background:var(--bg); border:1px solid color-mix(in srgb,var(--muted) 65%,var(--line));
+    transition:background-color .15s,border-color .15s;
+}
+input[type=checkbox]:checked {background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after {
+    content:'';position:absolute;left:4px;top:1px;width:6px;height:10px;
+    border:solid var(--paper);border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+input[type=checkbox]:enabled:hover,label:hover input[type=checkbox]:enabled {border-color:var(--accent)}
+input[type=checkbox]:disabled,.btn:disabled {opacity:.55;cursor:not-allowed}
+.preferences label.btn:has(>input:checked){border-color:var(--accent);color:var(--accent);background:var(--wash)}
+.btn.primary{border-color:transparent}
+.btn.primary:enabled:hover{background:var(--accent);color:var(--paper);filter:brightness(.93)}
+.btn>svg {flex-shrink:0}
+.btn,.ctrl{min-height:36px}
+.ctrl:focus-visible {border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent);outline-offset:1px}
+:is(.preferences,.pipeline,.ops-form) :is(form,label,.card,fieldset) {min-width:0}
+:is(.preferences,.pipeline,.ops-form) label>.ctrl {width:100%}
+.preferences .fleet-choice{justify-content:space-between;flex-wrap:wrap;row-gap:2px}
+.fleet-choice:has(:disabled),.fleet-choice:has(:disabled)>span:first-child{color:var(--muted);cursor:default}
+.preferences.admin-page{max-width:1024px}
+.subnav{row-gap:0}
+.preferences.admin-page .subnav{column-gap:clamp(12px,1.35vw,22px)}
+.subnav a{white-space:nowrap;transition:color .15s,border-color .15s}
+@media(max-width:1150px){
+ .subnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;scroll-padding-inline:12px}
+ .subnav a{flex:none}
+}
+
+/* Host enrollment, routing and key lifecycle */
+.agent-create,.agent-route,.agent-filter,.agent-policy,.agent-credentials,.agent-rotate {
+    display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+}
+.agent-create>input.ctrl,.agent-route>.ctrl,.agent-filter>input.ctrl{flex:1 1 175px}
+.agent-route>select.ctrl{width:0}
+.agent-credentials{border-top:1px solid var(--line);padding-block:15px 5px;justify-content:space-between}
+.agent-credentials>form:last-child .btn:not(.confirm-box *){color:#bb333d;border-color:color-mix(in srgb,currentColor 32%,var(--line))}
+.dark .agent-credentials>form:last-child .btn:not(.confirm-box *){color:#ff979d}
+.agent-credentials>form:last-child .btn:not(.confirm-box *):hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+.preferences label.hybrid-toggle{
+    padding:6px 11px;min-height:36px;border:1px solid var(--line);border-radius:6px;
+    background:var(--bg);font-size:13px;font-weight:550;gap:8px;
+    transition:background-color .16s,border-color .16s;
+}
+.preferences .hybrid-toggle small{font:11px var(--mono);color:var(--muted)}
+.preferences label.hybrid-toggle:hover{border-color:var(--muted)}
+.preferences label.hybrid-toggle:has(:checked){background:var(--wash);border-color:color-mix(in srgb,var(--accent) 58%,var(--line));color:var(--accent)}
+.hybrid-toggle input[type=checkbox]{width:30px;height:17px;border:none;border-radius:20px;background:color-mix(in srgb,var(--muted) 70%,var(--line))}
+.hybrid-toggle input[type=checkbox]:checked{background:var(--accent)}
+.hybrid-toggle input[type=checkbox]::after{
+    content:'';position:absolute;border:0;top:3px;left:3px;width:11px;height:11px;border-radius:50%;
+    background:white;transform:none;transition:transform .17s ease-out;
+}
+.hybrid-toggle input[type=checkbox]:checked::after{transform:translateX(13px);background:var(--paper)}
+.agent-row .agent-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.agent-stats>div{border-radius:6px;padding:12px;background:var(--bg)}
+.agent-stats strong{font-size:16px;margin-top:5px}
+.agent-policy{display:grid;grid-template-columns:1.2fr 1fr .8fr 1.3fr auto;align-items:end}
+.agent-row>summary{padding-inline:0}
+.agent-row[open]>summary{padding-bottom:13px;border-bottom:1px solid var(--line)}
+.agent-row[open]{border-color:color-mix(in srgb,var(--accent) 28%,var(--line))}
+.agent-row>summary>b{overflow-wrap:anywhere}
+.agent-row .agent-meta{font-size:12px}
+@media(max-width:900px){
+ .agent-policy,.agent-row .agent-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .agent-policy>.btn{grid-column:1/-1}
+}
+@media(max-width:680px){
+ .agent-create>*,.agent-route>*,.agent-filter>.ctrl,.agent-rotate,.agent-credentials>form,
+ .agent-credentials .btn:not(.confirm-box *),.agent-credentials form>span,.agent-rotate>.hybrid-toggle{width:100%;flex-basis:100%}
+ .agent-route>select.ctrl,.agent-route>input.ctrl,.agent-filter>input.ctrl,.agent-create>input.ctrl{width:100%;flex-basis:100%}
+ .agent-row .agent-meta{order:4;flex-basis:100%}
+ .agent-row>summary{row-gap:4px}
+ .agent-stats>div{padding:10px}
+ .agent-row.card{padding-inline:11px}
+ .preferences label.hybrid-toggle{min-height:42px}
+ .preferences .hybrid-toggle small{margin-left:auto}
+ .preferences .btn,.preferences .ctrl,.pipeline .btn,.pipeline .ctrl{min-height:40px}
+ .preferences .tabs{gap:0 14px;flex-wrap:wrap}
+ .preferences .tabs button{padding-block:9px}
+}
+@media(forced-colors:active){
+ input[type=checkbox],.hybrid-toggle input[type=checkbox]{appearance:auto}
+ input[type=checkbox]::after,.hybrid-toggle input[type=checkbox]::after{display:none}
+}
+.agent-row .wrap-anywhere{overflow-wrap:anywhere}
+.agent-row>summary{border-radius:0}
+.admin-page .agent-row>summary>b{word-break:normal}
+@media(max-width:680px){
+ .agent-create input.ctrl,.agent-route select.ctrl,.agent-route input.ctrl,.agent-filter input.ctrl{min-height:40px}
+ .preferences .fleet-choice>span:last-child{padding-inline-start:25px}
+ .preferences .agent-credentials .btn:not(.confirm-box *){min-height:42px}
+}
+.settings-stream{border-top:1px solid var(--line);padding-top:16px;align-items:center}
+.stream-title{min-width:0;overflow-wrap:anywhere}
+.stream-title p{margin-top:4px;font-size:12px}
+.stream-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.stream-actions .text-red-500{color:#b72942}
+.dark .stream-actions .text-red-500{color:#ff979d}
+@media(max-width:600px){
+ .stream-actions{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stream-actions>.btn,.stream-actions>span>button{width:100%;min-height:40px}
+ .stream-actions>:last-child:nth-child(odd){grid-column:1/-1}
+ .pipeline .policy{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ .pipeline .policy>div{grid-column:1/-1}
+ .pipeline .policy>span:last-child{white-space:nowrap}
+ .pipeline .policy>span br{display:none}
+ .pipeline .policy>span small{display:block}
+}

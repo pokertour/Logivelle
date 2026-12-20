@@ -3,7 +3,7 @@
 <x-shell>
 @php($adminPage=request()->is('admin','admin/*'))
 <x-slot:title>{{ $adminPage?'Administration':__('My profile') }}</x-slot:title>
-<div class="preferences">
+<div @class(['preferences', 'admin-page'=>$adminPage])>
 @if($adminPage)
 <h1>Administration</h1>
 <nav class="subnav">

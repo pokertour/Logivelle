@@ -13,7 +13,7 @@
             <label>{{ __('Device name') }}<input class="ctrl" name="device" maxlength="48" value="{{ __('This device') }}" required></label>
         </div>
         <label>{{ __('Severity') }}<select class="ctrl" name="critical"><option value="0">{{ __('Error and above') }}</option><option value="1">{{ __('Critical and above') }}</option></select></label>
-        <div><input id="push-monitor" type="checkbox" name="monitor_alerts"> <label style="display:inline" for="push-monitor"> {{ __('Include monitor alerts and recoveries') }}</label></div>
+        <label class="check"><input id="push-monitor" type="checkbox" name="monitor_alerts">  {{ __('Include monitor alerts and recoveries') }}</label>
         <p class="muted">{{ __('Only the alert type appears on screen. Enable once per application on a personal device. Push remains active after sign-out.') }}</p>
         <button type="submit" class="btn primary" disabled>{{ __('Enable or update push') }}</button>
     </form>

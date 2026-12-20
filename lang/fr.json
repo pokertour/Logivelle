@@ -734,5 +734,10 @@
   "Route only explicitly tagged events using logivelle_stream.": "Transmets uniquement les événements avec un flux défini par logivelle_stream.",
   "Add these entries to the services array and the provider boot method, then reload configuration and restart workers.": "Ajoutez ces entrées dans le tableau des services et la méthode boot du fournisseur, puis rechargez la configuration et redémarrez les workers.",
   "Run python3 diagnose.py with LOGIVELLE_URL set. Use --send only for standard direct streams. For signed tests open Integrations.": "Définissez LOGIVELLE_URL et exécutez python3 diagnose.py. Réservez --send aux flux directs standard. Pour un test signé, ouvrez les intégrations.",
-  "Bearer example for standard direct streams. For signed deployments use the deployment path and exact body when signing.": "Exemple Bearer pour les flux directs standard. Pour signer un déploiement, utilisez son chemin API et le corps exact de la requête."
+  "Bearer example for standard direct streams. For signed deployments use the deployment path and exact body when signing.": "Exemple Bearer pour les flux directs standard. Pour signer un déploiement, utilisez son chemin API et le corps exact de la requête.",
+  "Automatic updates": "Automatique",
+  "source": "source",
+  "sources": "sources",
+  "queued log": "log en attente",
+  "queued logs": "logs en attente"
 }
