@@ -40,18 +40,19 @@ class SecurityTest extends TestCase
         $this->get('/admin/tools')->assertOk();
         $this->get('/admin/agents')->assertOk();
         $this->travel(15)->minutes();
-        $this->get('/admin/tools')->assertRedirect('/user/confirm-password');
+        foreach (['tools', 'security', 'tickets', 'applications', 'agents', 'sso'] as $page) {
+            $this->get('/admin/'.$page)->assertOk();
+        }
     }
 
     public function test_admin_enrollment_and_policy()
     {
         $admin = User::factory()->create(['admin' => true]);
-        $this->actingAs($admin)->get('/admin/security')->assertRedirect('/user/confirm-password');
-        $this->withSession(['auth.password_confirmed_at' => time()])->get('/admin/security')->assertOk();
+        $this->actingAs($admin)->get('/admin/security')->assertOk();
         $this->post('/admin/security', ['password_min' => 16, 'admin_mfa' => 1, 'idle_minutes' => 30, 'key_days' => 7, 'mask_fields' => 'phone'])->assertRedirect('/admin/security');
         $this->assertDatabaseHas('security_events', ['action' => 'policy.updated']);
         $this->get('/')->assertRedirect('/security');
-        $this->get('/security')->assertOk()->assertSee('2FA');
+        $this->withSession(['auth.password_confirmed_at' => time()])->get('/security')->assertOk()->assertSee('2FA');
         $this->post('/user/two-factor-authentication')->assertRedirect();
         $this->assertNotNull($admin->fresh()->two_factor_secret);
         $code = (new Google2FA)->getCurrentOtp(decrypt($admin->fresh()->two_factor_secret));

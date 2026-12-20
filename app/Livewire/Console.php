@@ -310,7 +310,7 @@ class Console extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('parseState', 'httpCode', 'releaseFilter', 'appFilter', 'startAt', 'endAt', 'search', 'source', 'env', 'level', 'since', 'status', 'detail');
+        $this->reset('fieldName','fieldValue','parseState', 'httpCode', 'releaseFilter', 'appFilter', 'startAt', 'endAt', 'search', 'source', 'env', 'level', 'since', 'status', 'detail');
         $this->resetPage();
     }
 

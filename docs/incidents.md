@@ -19,7 +19,7 @@ Grouping includes the stream, environment, severity, message, exception class, f
 ![Connector configuration](images/tickets.png)
 
 1. Set APP_URL to the HTTPS origin used by responders. The default trusted endpoints are https://api.github.com and https://gitlab.com. For other services set the complete list of allowed HTTPS bases on the Logivelle server and recreate the containers. Use exact URLs with no credentials, query strings or fragments.
-2. As an instance administrator, open **Administration → Tickets**, confirm your password, select an application, provider and endpoint, then enter a dedicated service credential. One configuration is stored per application and provider. Saving again replaces it. Credentials are encrypted with APP_KEY. Saving does not create a test ticket.
+2. As an instance administrator, open **Administration → Tickets**, select an application, provider and endpoint, then enter a dedicated service credential. One configuration is stored per application and provider. Saving again replaces it. Credentials are encrypted with APP_KEY. Saving does not create a test ticket.
 3. In an application incident, choose a provider and confirm. Check the visibility of the target first. The external service receives the incident number, severity and a link containing the internal hostname and project ID. The raw message, trace, context and comments stay in Logivelle. The link still requires application access.
 
 ```dotenv

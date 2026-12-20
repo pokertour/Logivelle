@@ -101,6 +101,14 @@ The scheduler and web process must see the same path and credentials. Use durabl
 
 ## Raw inspection
 
-The inspector opens over Overview, application logs, incidents and Live Tail. **Parsed** shows the normalized event. **Raw** shows the input record after masking and before field extraction. A record means one line or one multiline item, not the whole HTTP request. JSON may be reserialized for redaction. /events bypasses parsing, so only the stored JSON is available there. Excluded events are never stored.
+The inspector opens over Overview, application logs, incidents and Live Tail. **Event overview** highlights key fields. **Fields** lists the first 150 flattened paths and includes the full normalized JSON. Click a filter button to narrow results to one indexed value. **Raw** shows the input record after masking and before field extraction. A record means one line or one multiline item, not the whole HTTP request. JSON may be reserialized for redaction. /events bypasses text parsing. Its Raw tab reconstructs stored JSON with the original level and all masks applied. Excluded events are never stored.
 
 The retained source is part of the payload and follows its compression, archive and expiry policy. It increases storage and may contain private information. Remove secrets at the sender. Custom parser authors can disable raw retention for ordinary matches. Older events without saved source cannot be reconstructed.
+
+## Native JSON rules
+
+Select a stream in Parsing & storage. Its text parser handles /logs. Native JSON sent to /events is already structured. Mixed streams accept both. Totals cover retained events including older rows of unknown format. They do not prove which historical parser version ran.
+
+Expand Native JSON rules. Enter context.ip for IP, context.attempted_email for User or context.reason for Category. These are optional examples. Use exact dot paths under context or tags. Mask sensitive paths before indexing. Masks replace only the selected value, not copies elsewhere. For example, set warning when context.reason equals bad_password. Matching is case-sensitive and the first match wins. Changes affect future native events only, including incident grouping and alerting. Existing rows are not backfilled.
+
+Only map values you intend to retain in SQL outside the compressed payload. Mapped scalar values are limited to 255 characters. IPs must be valid. The inspector can display familiar context values without indexing them. Only filter buttons indicate searchable values.

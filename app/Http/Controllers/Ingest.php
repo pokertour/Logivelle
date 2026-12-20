@@ -105,8 +105,10 @@ class Ingest
         $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
         $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project) {
             $alerts = 0;
+            $rules = !$logs && $stream->native_rules ? json_decode($stream->native_rules, true, flags: JSON_THROW_ON_ERROR) : null;
             foreach ($events as $position => $raw) {
                 $e = LogParser::clean($raw, 0, $fields);
+                $columns = $rules ? \App\NativeRules::apply($e, $rules) : [];
                 $env = $e['environment'] ?? 'production';
                 $ex = $e['exception'] ?? [];
                 $hash = hash('sha256', json_encode([$env, $e['level'], $e['message'], $ex['class'] ?? null, $ex['file'] ?? null, $ex['line'] ?? null]));
@@ -117,7 +119,7 @@ class Ingest
                     $alerts = max($alerts, in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
                 }
                 $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                DB::table('events')->insert(Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
+                DB::table('events')->insert($columns + Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
             }
 
             return $alerts;

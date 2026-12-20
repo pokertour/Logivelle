@@ -27,7 +27,9 @@ These screenshots use fictional data. Switch between English and French in the h
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.3.1/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.3.2/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+
+To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
 Refresh the page after the first heartbeat. Search by machine, routed source or application and expand the matching row. Map a detected alias such as Infrastructure/redis to a destination stream. The agent polls for rules every 15 seconds. Only an instance administrator can grant routes. A heartbeat older than 90 seconds is shown as offline. The page displays a snapshot, including queued and discarded counts. A detected source only confirms discovery.
 
@@ -70,7 +72,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.5.1, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.5.1` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.6.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.6.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -131,6 +133,8 @@ unset LOGIVELLE_KEY
 ```
 
 Expect HTTP 201 and `{"accepted":1}`. Open **Logs** to see individual events or **Incidents** to investigate recurring problems. The dashboard refreshes every 30 seconds. Select an event to open the inspector without leaving the results. Use the up and down buttons to move through visible logs and Escape to close. **Raw** shows the retained, masked source or the stored native JSON when no parser ran. See [retention details](docs/pipeline.md#raw-inspection).
+
+Under **Parsing & storage**, select a stream and expand **Native JSON rules** to map searchable fields, mask values and set severity conditions. [See the settings](docs/images/native.png).
 
 ![Log inspector and masked source](docs/images/inspector.png)
 
@@ -213,7 +217,7 @@ Choose **EN** or **FR** at sign-in or in the header. Select your name at the bot
 
 ## Security and SSO
 
-Open **Administration → Security** and confirm your local password to manage the instance. [View the security center](docs/images/security-center.png).
+Open **Administration → Security** to manage the instance with your authenticated admin session. [View the security center](docs/images/security-center.png).
 
 - New production installations with no users require administrator 2FA. Existing installations retain optional enrollment until an administrator enables enforcement. Enroll at least two administrators and store recovery codes offline. Enforced accounts cannot disable a confirmed second factor while the policy is active.
 - Password length applies to new accounts and password changes. A password change removes other database sessions and resets password confirmation. The idle timeout is capped by SESSION_LIFETIME (120 minutes by default). The session panel shows the latest 100 other active database sessions and lets an administrator end a session.

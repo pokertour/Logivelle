@@ -96,10 +96,46 @@ class Pipeline extends Component
         return DB::table($table)->where('project_id', $this->project);
     }
 
+    public array $native = \App\NativeRules::EMPTY_RULES;
+
+    public function editNative(string $group, ?int $remove = null): void
+    {
+        $this->guard();
+        abort_unless(in_array($group, ['masks', 'conditions'], true), 422);
+        if ($remove !== null) {
+            array_splice($this->native[$group], $remove, 1);
+        } elseif (count($this->native[$group]) < ($group === 'masks' ? 20 : 10)) {
+            $this->native[$group][] = $group === 'masks' ? '' : ['path'=>'','equals'=>'','level'=>'warning'];
+        }
+    }
+
+    public function saveNative(): void
+    {
+        $this->guard();
+        $path = ['string', 'max:150', \App\NativeRules::PATH];
+        $this->validate([
+            'native'=>'required|array:ip,user,category,masks,conditions|required_array_keys:masks,conditions',
+            'native.ip'=>['nullable', ...$path],
+            'native.user'=>['nullable', ...$path],
+            'native.category'=>['nullable', ...$path],
+            'native.masks'=>'array|list|max:20',
+            'native.masks.*'=>['required', ...$path],
+            'native.conditions'=>'array|list|max:10',
+            'native.conditions.*'=>'array:path,equals,level',
+            'native.conditions.*.path'=>['required', ...$path],
+            'native.conditions.*.equals'=>'required|string|max:255',
+            'native.conditions.*.level'=>['required', \Illuminate\Validation\Rule::in(\App\NativeRules::LEVELS)],
+        ]);
+        $this->query('streams')->find($this->stream) ?? abort(403);
+        $this->query('streams')->where('id',$this->stream)->update(['native_rules'=>json_encode($this->native, JSON_THROW_ON_ERROR)]);
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
     public function updatedStream()
     {
         $this->application();
         $stream = $this->query('streams')->find($this->stream);
+        $this->native = $this->admin() && $stream?->native_rules ? json_decode($stream->native_rules,true) : \App\NativeRules::EMPTY_RULES;
         $this->parser = $stream?->preset ?? $stream?->parser_id;
         $this->sample = '';
         $this->hours = $stream?->retention_hours;
@@ -289,6 +325,9 @@ class Pipeline extends Component
         }
         $admin = $this->admin();
         $streams = $this->query('streams')->get(['id', 'name', 'parser_id', 'preset', 'retention_hours']);
+        $usage = \App\Operations::events($this->project)->groupBy('i.stream_id')
+            ->selectRaw("i.stream_id, sum(case when e.parse_state in ('matched','unmatched') then 1 else 0 end) as text_count, sum(case when e.parse_state='native' then 1 else 0 end) as structured")
+            ->get()->keyBy('stream_id');
         $parsers = $this->query('parsers')->get(['id', 'name'])->keyBy('id');
         $versions = $this->editing && $admin ? DB::table('parser_versions')->where('parser_id', $this->editing)->latest('id')->get(['id', 'created_at']) : [];
         $recent = $admin && $streams->contains('id', $this->stream)
@@ -307,6 +346,6 @@ class Pipeline extends Component
         }
         $stats = Archive::stats($this->project);
 
-        return view('livewire.pipeline',compact('drift','recent','stats','app','streams','parsers','versions','preview','admin'));
+        return view('livewire.pipeline',compact('usage','drift','recent','stats','app','streams','parsers','versions','preview','admin'));
     }
 }

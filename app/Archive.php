@@ -236,7 +236,7 @@ class Archive
     {
         $streams = DB::table('streams')->where('project_id', $project)->select('id');
         $rows = DB::table('events')->whereIn('issue_id', DB::table('issues')->whereIn('stream_id', $streams)->select('id'));
-        $stats = $rows->selectRaw("count(*) total, sum(wire_bytes) input, sum(case when block_id is not null then json_bytes else 0 end) packed, sum(case when block_id is null then 1 else 0 end) pending, sum(case when parse_state='unmatched' then 1 else 0 end) unmatched, sum(case when parse_state='matched' then 1 else 0 end) matched")->first();
+        $stats = $rows->selectRaw("count(*) total, sum(case when parse_state='native' then 1 else 0 end) native_count, sum(wire_bytes) input, sum(case when block_id is not null then json_bytes else 0 end) packed, sum(case when block_id is null then 1 else 0 end) pending, sum(case when parse_state='unmatched' then 1 else 0 end) unmatched, sum(case when parse_state='matched' then 1 else 0 end) matched")->first();
         $stats->orphaned = DB::table('log_blocks')->whereIn('stream_id', $streams)->where('ready', true)->whereNotExists(fn ($q) => $q->from('events')->whereColumn('events.block_id', 'log_blocks.id'))->count();
         $stats->compressed = DB::table('log_blocks')->whereIn('stream_id',$streams)->whereExists(fn ($q) => $q->from('events')->whereColumn('events.block_id','log_blocks.id'))->sum('bytes');
 

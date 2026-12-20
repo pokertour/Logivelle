@@ -67,9 +67,31 @@ trait LogWindow
         $this->period('custom', $from->addSeconds($offset)->format('Y-m-d\TH:i:s'), $to->addSeconds($offset)->format('Y-m-d\TH:i:s'));
     }
 
+    public const COLUMNS = ['ip' => 'field_ip', 'user' => 'field_user', 'category' => 'field_category', 'level' => 'level', 'environment' => 'environment', 'http_status' => 'http_status', 'request_id' => 'request_id', 'release' => 'release_name', 'parse_state' => 'parse_state'];
+
+    #[Locked]
+    public string $fieldName = '';
+
+    #[Locked]
+    public string $fieldValue = '';
+
+    public function filterField(string $name = '', string $value = ''): void
+    {
+        abort_unless(($name === '' || isset(self::COLUMNS[$name])) && mb_strlen($value) <= 255, 422);
+        $this->fieldName = $name;
+        $this->fieldValue = $value;
+        $this->detail = null;
+        if (method_exists($this, 'resetPage')) {
+            $this->resetPage();
+        }
+    }
+
     private function filterWindow($query)
     {
         [$from, $to] = $this->windowBounds();
+        if ($this->fieldName !== '') {
+            $query->where('e.'.self::COLUMNS[$this->fieldName], $this->fieldValue);
+        }
         if ($from) {
             $query->whereBetween('e.received', [$from, $to]);
         }

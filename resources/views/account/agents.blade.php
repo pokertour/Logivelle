@@ -5,9 +5,10 @@
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
 <details><summary>{{ __('Linux installation') }}</summary>
 <x-snippet label="Bash" :code="'mkdir -m 700 logivelle-install && cd logivelle-install
-wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.3.1/install.sh
+wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.3.2/install.sh
 sh install.sh --prepare'"/>
 <p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
+<p class="muted">{{ __('To remove an old Linux service while keeping settings and queued logs, run') }} <code>sudo sh install.sh --cleanup</code></p>
 </details>
 <form class="flex flex-wrap gap-2" method="post">@csrf
 <input type="hidden" name="action" value="create"><input required maxlength="80" name="name" class="ctrl grow min-w-0" aria-label="{{ __('Agent name') }}" placeholder="vm-docker-03">

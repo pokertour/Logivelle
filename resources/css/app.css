@@ -398,3 +398,8 @@ dialog.log-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,100vw
 @media(prefers-reduced-motion:no-preference){.log-drawer[open]{animation:inspect-log .18s ease-out}}
 @keyframes inspect-log{from{transform:translateX(32px);opacity:.5}}
 .prompt-card pre{white-space:pre-wrap;overflow-wrap:anywhere}.preferences label.btn:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+
+.event-fields { display:grid; grid-template-columns:minmax(0, 35%) minmax(0, 1fr); align-items:center; font: 13px/1.6 monospace; overflow-wrap:anywhere }
+.event-fields > * { padding:.55rem .4rem; border-bottom:1px solid #8794ab26; }
+.event-fields dt { opacity:.76 }
+.event-fields .btn { white-space:normal; text-align:left; max-width:100%; color:#58d4b8 }

@@ -3,7 +3,19 @@
     $native = $selected->parse_state === 'native';
     $rawLine = $native ? null : ($data['context']['_raw'] ?? null);
     if (!$native) unset($data['context']['_raw']);
+    $indexed = [];
+    foreach ($this::COLUMNS as $key=>$column) {
+        if (isset($selected->$column)) $indexed[$key]=(string)$selected->$column;
+    }
+    $summary = $indexed + array_filter([
+        'ip'=>data_get($data,'context.ip'), 'user'=>data_get($data,'context.attempted_email'),
+        'category'=>data_get($data,'context.reason'), 'method'=>data_get($data,'tags.method'),
+        'route'=>data_get($data,'tags.route')
+    ],'is_scalar');
+    $fields = \Illuminate\Support\Arr::dot((array)$data);
     $payload = json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    if ($native && $selected->original_level && isset($data['message'])) $data['level']=$selected->original_level;
+    $original=json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 @endphp
 @php($position=array_search($selected->id,$visibleIds,true))
 <dialog class="log-drawer" wire:key="log-inspector" wire:ignore.self x-data="{}"
@@ -26,7 +38,11 @@
 <div class="flex items-center flex-wrap gap-3"><span class="badge {{ $selected->level }}">{{ $selected->level }}</span><h2>{{ $selected->message }}</h2></div>
 @if($selected->request_id)<x-link class="btn w-fit" :href="'/'.$selected->project_id.'/ops/tail?q='.rawurlencode('request_id:'.$selected->request_id)">{{ __('Related events') }} · {{ $selected->request_id }} →</x-link>@endif
 @if($access==='admin' && $current)
+@if($native)
+<x-link class="btn" :href="'/'.$current->id.'/pipeline?source='.$selected->stream_id.'&native=1#native-rules'">{{ __('Native JSON rules') }}</x-link>
+@else
 <x-link class="btn" :href="'/'.$current->id.'/pipeline?source='.$selected->stream_id.'&example='.$selected->id.'#studio'">{{ __('Test this log in the parser') }}</x-link>
+@endif
 @endif
 <p class="muted">{{ $selected->project }} / {{ $selected->stream }} · {{ $selected->environment }}</p>
 @if($selected->severity >= $selected->incident_rank)
@@ -41,16 +57,32 @@
 @endforeach</pre>
 @endif
 
-<div x-data="{raw:false}" class="space-y-3">
+<div x-data="{tab:0}" class="space-y-3">
     <div class="tabs">
-        <button type="button" :class="{active:!raw}" :aria-pressed="!raw" @click="raw=false">{{ __('Parsed') }}</button>
-        <button type="button" :class="{active:raw}" :aria-pressed="raw" @click="raw=true">{{ __('Raw') }}</button>
+        @foreach(['Event overview','Fields','Raw'] as $i=>$tab)
+        <button type="button" :class="{active:tab==={{ $i }}}" :aria-pressed="tab==={{ $i }}" @click="tab={{ $i }}">{{ __($tab) }}</button>
+        @endforeach
     </div>
-    <div x-show="!raw"><x-snippet :label="__('JSON payload')" :code="$payload"/></div>
-    <div x-show="raw" x-cloak>
+    @foreach([$summary, $fields] as $i=>$rows)
+    <div x-show="tab==={{ $i }}" x-cloak>
+        <dl class="event-fields">
+        @foreach(array_slice($rows,0,150,true) as $key=>$value)
+            <dt>{{ $key }}</dt><dd>
+            @if(isset($indexed[$key]) && $indexed[$key]===(string)(is_scalar($value)?$value:''))
+                <button class="btn" type="button" title="{{ __('Filter by value') }}" data-key="{{ $key }}" data-value="{{ $value }}" @click="$wire.filterField($el.dataset.key,$el.dataset.value)">{{ $value }} <flux:icon.funnel class="size-3 shrink-0"/></button>
+            @else
+                {{ is_string($value)?$value:json_encode($value) }}
+            @endif
+            </dd>
+        @endforeach
+        </dl>
+        @if($i===1)<details class="mt-4"><summary>{{ __('JSON payload') }}</summary><x-snippet :label="__('JSON payload')" :code="$payload"/></details>@endif
+    </div>
+    @endforeach
+    <div x-show="tab===2" x-cloak>
         @if($native && isset($data['message']))
-            <p class="muted">{{ __('Native JSON event. No parser was applied.') }}</p>
-            <x-snippet :label="__('Stored JSON')" :code="$payload"/>
+            <p class="muted">{{ __('Native JSON bypasses the text parser. Stored values include masking.') }}</p>
+            <x-snippet :label="__('Stored JSON')" :code="$original"/>
         @elseif(is_string($rawLine))
             <x-snippet :label="__('Source before parsing · masking applied')" :code="$rawLine" preserve/>
         @else

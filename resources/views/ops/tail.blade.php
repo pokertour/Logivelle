@@ -11,7 +11,7 @@
 @foreach(['level:error','env:production','status:500','state:open'] as $term)
 <button type="button" class="btn font-mono" wire:click="$set('expression','{{ $term }}')">{{ $term }}</button>
 @endforeach
-<button class="btn" wire:click="$set('expression','')">{{ __('Reset filters') }}</button>
+<button class="btn" wire:click="$set('expression','')" @click="$wire.filterField()">{{ __('Reset filters') }}</button>
 </div>
 <details><summary>{{ __('Save search') }}</summary>
 <form class="flex flex-wrap gap-3 items-center mt-4" wire:submit="saveSearch">

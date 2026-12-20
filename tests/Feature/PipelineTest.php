@@ -27,6 +27,32 @@ class PipelineTest extends TestCase
         $this->actingAs(User::factory()->create(['admin' => true]));
     }
 
+    public function test_native_rules_keep_masked_source_and_separate_text_usage(): void
+    {
+        Livewire::test(Pipeline::class, ['project'=>1])
+            ->set('parser','laravel')->call('assign')
+            ->set('native', ['ip'=>'context.ip','user'=>'context.email','category'=>'context.reason',
+                'masks'=>['context.email'],'conditions'=>[['path'=>'context.reason','equals'=>'denied','level'=>'warning']]])
+            ->call('saveNative')->assertHasNoErrors();
+        $this->withToken('key1')->postJson('/api/v1/events', ['level'=>'info','message'=>'Login',
+            'context'=>['ip'=>'192.0.2.4','email'=>'hidden@example.test','reason'=>'denied']])->assertSuccessful();
+        $row = DB::table('events')->first();
+        $this->assertSame('native',$row->parse_state);
+        $this->assertSame('warning',$row->level);
+        $this->assertSame('info',$row->original_level);
+        $this->assertNull($row->field_user);
+        $this->assertSame('denied',$row->field_category);
+        $this->assertStringNotContainsString('hidden@example.test',$row->payload);
+        $this->assertEquals(1,Archive::stats(1)->native_count);
+        Livewire::test(Pipeline::class,['project'=>1])->assertSee('Text parser unused');
+        $this->logs('[2026-03-15 14:32:18] production.INFO: Another message')->assertSuccessful();
+        Livewire::test(Pipeline::class,['project'=>1])->assertSee('Mixed');
+        Livewire::test(Console::class,['project'=>1])->set('detail',$row->id)->assertSee('192.0.2.4')
+            ->call('filterField','ip','192.0.2.4')->assertSet('detail',null)->assertSee('Login')->assertDontSee('Another message');
+        Livewire::test(Pipeline::class,['project'=>1])->set('native.ip','context.*')->call('saveNative')->assertHasErrors('native.ip');
+        Livewire::test(Pipeline::class,['project'=>1])->set('stream',2)->call('saveNative')->assertForbidden();
+    }
+
     private function logs($text, $type = 'text/plain', $path = 'logs')
     {
         return $this->call('POST', '/api/v1/'.$path, [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer key1', 'CONTENT_TYPE' => $type], $text);

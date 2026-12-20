@@ -15,6 +15,9 @@ $size = function($n) {
 </div>
 <p class="muted">{{ __('Retained events only. Received counts request bodies since the upgrade. Savings compare archived JSON with gzip and exclude SQL indexes.') }}</p>
 <div class="line">
+<span>{{ __('Total') }} · <b>{{ $stats->total }}</b></span>
+<span>{{ __('Native JSON') }} · <b>{{ $stats->native_count??0 }}</b></span>
+@if($unknown=$stats->total-$stats->native_count-$stats->matched-$stats->unmatched)<span>{{ __('Unknown format') }} · <b>{{ $unknown }}</b></span>@endif
 <span>{{ __('Pending compression') }} · <b>{{ $stats->pending??0 }}</b></span>
 <span>{{ __('Matched') }} · <b>{{ $stats->matched??0 }}</b></span>
 <span>{{ __('Unmatched') }} · <b>{{ $stats->unmatched??0 }}</b></span>
@@ -23,8 +26,13 @@ $size = function($n) {
 @if($app->archive_failure)<p role="alert" class="text-rose-500">{{ __('Archive failed. Local payloads retained.') }} {{ $app->archive_failure }} UTC</p>@endif
 <section class="card space-y-4">
 <h2>{{ __('Stream policies') }}</h2>
+<p class="muted">{{ __('Native JSON skips the text parser. Counts reflect retained events, including those received before a configuration change.') }}</p>
 @forelse($streams as $s)
-<div class="policy"><b>{{ $s->name }}</b><span>{{ $s->preset ? ($labels[$s->preset]??ucfirst($s->preset)) : ($parsers[$s->parser_id]->name??__('Default')) }}</span><span>{{ $s->retention_hours??($app->days*24) }} h</span></div>
+@php($jsonCount=$usage[$s->id]->structured??0)
+@php($textCount=$usage[$s->id]->text_count??0)
+<div class="policy"><div><b>{{ $s->name }}</b> · {{ $jsonCount ? ($textCount ? __('Mixed') : __('Native JSON')) : ($textCount ? __('Text input') : __('No known format')) }}
+<div class="muted">JSON · {{ $jsonCount }} &nbsp; / &nbsp; {{ __('Text input') }} · {{ $textCount }}</div></div>
+<span>{{ $s->preset ? ($labels[$s->preset]??ucfirst($s->preset)) : ($parsers[$s->parser_id]->name??__('Default')) }}<br><small class="muted">{{ $textCount ? __('Text received') : __('Text parser unused') }}</small></span><span>{{ $s->retention_hours??($app->days*24) }} h</span></div>
 @empty <p>{{ __('Add a stream in application settings first.') }}</p>@endforelse
 @if($admin && $streams->count())
 <form wire:submit="assign" class="line items-end">
@@ -37,6 +45,7 @@ $size = function($n) {
 </select></label>
 <label>{{ __('Retention in hours') }}<input class="ctrl" type="number" wire:model="hours" min="1" max="87600" placeholder="{{ __('Inherit') }} · {{ $app->days*24 }} h"></label>
 <button class="btn primary">{{ __('Apply') }}</button></form>
+@include('livewire.native-rules')
 <p class="muted">{{ __('Leave hours blank to inherit. Shortening retention permanently deletes older events on the next cleanup.') }}</p>
 @endif
 </section>

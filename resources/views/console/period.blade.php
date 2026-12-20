@@ -22,3 +22,6 @@
     </dialog>
     @if($begin)<small class="muted">{{ $begin->format('Y-m-d H:i:s') }} → {{ $finish->format('Y-m-d H:i:s') }} UTC</small>@endif
 </div>
+@if($fieldName !== '')
+<button type="button" class="btn break-all" wire:click="filterField" title="{{ __('Remove') }}">{{ $fieldName }} = {{ $fieldValue }} ×</button>
+@endif
