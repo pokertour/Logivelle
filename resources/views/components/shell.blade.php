@@ -17,8 +17,6 @@
 </nav></section>
 @endforeach
 @if(auth()->user()->admin)
-@php($latest=\App\Instance::get("updates")["tag"]??null)
-@if($latest && version_compare(substr($latest,1),config("app.version"),">"))<x-link class="nav" href="/admin/tools">{{ __("Update available") }} · {{ $latest }}</x-link>@endif
 <livewire:account/>
 <h3>Instance</h3>
 <section x-data="{expanded:@js(request()->is('admin','admin/*'))}">
@@ -31,6 +29,16 @@
 </nav></section>
 @endif
 <div class="grow"></div>
+@if(auth()->user()->admin)
+@php($latest = \App\Instance::get('updates')['tag'] ?? null)
+@if($latest && version_compare(substr($latest, 1), config('app.version'), '>'))
+<x-link class="update-notice" href="/admin/tools">
+    <flux:icon.arrow-up-circle class="size-4 shrink-0"/>
+    <span>{{ __('Update available') }}</span>
+    <code>{{ $latest }}</code>
+</x-link>
+@endif
+@endif
 <a class="build-info" href="https://github.com/pokertour/Logivelle/releases/tag/v{{ config('app.version') }}" target="_blank" rel="noopener noreferrer" title="{{ __('Release notes') }}"><span>Logivelle v{{ config('app.version') }}</span><span>{{ config('app.revision') }} ↗</span></a>
 <div class="identity">
 <x-link href="/profile" class="nav min-w-0">

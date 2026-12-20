@@ -344,3 +344,23 @@ body:has(.signal-field){isolation:isolate}
 .access .panel{box-shadow:0 24px 80px #02061720,0 0 40px #18dbad08}
 @media(max-width:700px){.signal-field svg{width:100svh;height:100vw;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}}
 @media(prefers-reduced-motion:reduce){.packet{animation:none;display:none}}
+
+.update-notice {
+    display:flex;
+    align-items:center;
+    gap:7px;
+    margin:20px 2px 0;
+    padding:6px 4px;
+    border-radius:6px;
+    font-size:12px;
+}
+.update-notice svg,.update-notice code {color:var(--accent)}
+.update-notice code {
+    margin-left:auto;
+    padding:2px 5px;
+    font:11px var(--mono);
+    background:color-mix(in srgb,var(--accent) 10%,transparent);
+    border-radius:4px;
+}
+.update-notice:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.update-notice+.build-info {margin-top:5px}
