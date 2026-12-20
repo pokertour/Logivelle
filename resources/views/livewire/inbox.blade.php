@@ -3,6 +3,9 @@
         <h1>{{ __('Inbox') }}</h1>
         <x-link href="/notifications" class="btn"><flux:icon.adjustments-horizontal class="size-4"/>{{ __('Notification channels') }}</x-link>
     </div>
+    @if($denied)
+    <x-link class="btn w-fit" href="/admin/security"><flux:icon.exclamation-triangle class="size-4"/>{{ __('Ingestion requests rejected in the last hour') }} ↗</x-link>
+    @endif
     <section class="panel mail-list">
         <div class="mail-toolbar">
             <div class="tabs">
@@ -23,7 +26,7 @@
             @php($date = \Carbon\CarbonImmutable::parse($item->created_at, 'UTC')->locale(app()->getLocale()))
             @php($agent = $item->source==='agent')
             @php($done = $item->kind==='Monitor recovered' || ($agent && $item->description==='success'))
-            @php($url = $agent ? '/admin/agents' : '/'.$item->project_id.($item->issue_id?'?incident='.$item->issue_id:'/ops/monitors'))
+            @php($url = $agent ? '/admin/agents' : '/'.$item->project_id.($item->issue_id?'?incident='.$item->issue_id:($item->kind==='Ingestion authentication alert'?'/pipeline':'/ops/monitors')))
             @if($day !== $date->toDateString())
                 @php($day=$date->toDateString())
                 <div class="mail-day" wire:key="day-{{ $day }}">{{ $date->isToday()?__('Today'):($date->isYesterday()?__('Yesterday'):$date->isoFormat('LL')) }} <span>UTC</span></div>

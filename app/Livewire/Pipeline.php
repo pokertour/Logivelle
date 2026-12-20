@@ -131,6 +131,39 @@ class Pipeline extends Component
         $this->dispatch('toast', message: __('Saved'));
     }
 
+    public string $ingestMode = 'standard';
+    public bool $agentsOnly = false;
+    public string $sourceNetworks = '';
+    public string $directKey = '';
+    public string $clientCert = '';
+
+    public function saveIngestion(): void
+    {
+        $this->guard();
+        $row = $this->query('streams')->find($this->stream) ?? abort(404);
+        $hex = ['nullable','regex:/\A(?!0{64})[a-f0-9]{64}\z/'];
+        $this->validate([
+            'ingestMode'=>'required|in:standard,signed,strict',
+            'directKey'=>[Rule::requiredIf(!$this->agentsOnly && $this->ingestMode !== 'standard'), ...$hex],
+            'clientCert'=>['required_if:ingestMode,strict', ...$hex],
+            'sourceNetworks'=>'max:2048',
+        ]);
+        $nets = preg_split('/[,\s]+/',trim($this->sourceNetworks),-1,PREG_SPLIT_NO_EMPTY);
+        foreach ($nets as $net) {
+            [$ip,$bits] = array_pad(explode('/',$net,2),2,null);
+            if (!filter_var($ip,FILTER_VALIDATE_IP) || ($bits !== null && (!ctype_digit($bits) || (int)$bits > (str_contains($ip,':') ? 128 : 32) || (string)(int)$bits !== $bits))) {
+                throw ValidationException::withMessages(['sourceNetworks'=>__('Invalid IP address or CIDR range')]);
+            }
+        }
+        $this->query('streams')->where('id',$row->id)->update([
+            'ingest_mode'=>$this->ingestMode,'agents_only'=>$this->agentsOnly,'source_networks'=>implode(',',$nets) ?: null,
+            'signing_key'=>$this->agentsOnly ? null : ($this->directKey ?: null),
+            'client_cert'=>$this->ingestMode === 'strict' ? $this->clientCert : null,
+        ]);
+        \App\Security::record('stream.ingestion_policy','stream:'.$row->id);
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
     public function updatedStream()
     {
         $this->application();
@@ -139,6 +172,13 @@ class Pipeline extends Component
         $this->parser = $stream?->preset ?? $stream?->parser_id;
         $this->sample = '';
         $this->hours = $stream?->retention_hours;
+        if ($this->admin()) {
+            $this->ingestMode = $stream?->ingest_mode ?? 'standard';
+            $this->agentsOnly = (bool)$stream?->agents_only;
+            $this->sourceNetworks = $stream?->source_networks ?? '';
+            $this->directKey = $stream?->signing_key ?? '';
+            $this->clientCert = $stream?->client_cert ?? '';
+        }
     }
 
     public function assign()

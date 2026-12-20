@@ -17,6 +17,7 @@ class AgentsTest extends TestCase
         DB::table('projects')->insert(['id' => 1, 'name' => 'Shop']);
         DB::table('streams')->insert(['id' => 1, 'name' => 'API', 'project_id' => 1]);
         $this->post('/admin/agents', ['action' => 'create', 'name' => 'node'])->assertRedirect();
+        DB::table('agents')->update(['enroll_until'=>null]); // Legacy bearer fixture
         $key = decrypt(session('agent_key'));
         $route = ['agent' => 1, 'source' => 'Shop/api', 'stream_id' => 1, 'action' => 'route'];
         $this->post('/admin/agents', $route)->assertRedirect();
@@ -31,6 +32,7 @@ class AgentsTest extends TestCase
         $this->assertDatabaseHas('events', ['environment' => 'test', 'message' => 'Hello']);
         $this->withToken($key)->postJson('/api/v1/logs/batch', $payload)->assertUnauthorized();
         $this->post('/admin/agents', ['action' => 'create', 'name' => 'other']);
+        DB::table('agents')->update(['enroll_until'=>null]); // Legacy bearer fixture
         $this->withToken(decrypt(session('agent_key')))->postJson($url, $payload)->assertForbidden();
         $this->post('/admin/agents', ['action' => 'pause', 'agent' => 1, 'route' => 1])->assertRedirect();
         $this->withToken($key)->postJson($url, $payload)->assertForbidden();

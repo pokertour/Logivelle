@@ -15,3 +15,8 @@ Route::get('v1/read/{resource}', [\App\Http\Controllers\ReadData::class,'api'])
 
 Route::post('v1/agents/sync', [\App\Http\Controllers\Agents::class, 'sync'])->middleware('throttle:120,1,agent-sync');
 Route::post('v1/agents/{route}/logs/batch', Ingest::class)->whereNumber('route')->middleware('throttle:300,1');
+
+Route::post('v1/agents/enroll', function (\Illuminate\Http\Request $request) {
+    \App\IngestionIdentity::agent($request);
+    return response()->noContent();
+})->middleware('throttle:10,1,enroll');

@@ -7,7 +7,7 @@
 <a class="underline" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} ↗</a></p>
 @endif
 @if($agents->contains(fn($item)=>! \App\Fleet::ready($item)))
-<p class="muted">{{ __('Install Agent 0.4.0 or later once with the Linux installer or Docker. Future collector updates are verified automatically without a release key.') }}
+<p class="muted">{{ __('Install Agent 0.5.0 or later once with the Linux installer or Docker. Future collector updates are verified automatically without a release key.') }}
 <a class="underline" target="_blank" rel="noopener noreferrer" href="https://github.com/pokertour/Logivelle-Agent#host-setup">{{ __('Host setup') }} ↗</a></p>
 @endif
 <form data-panel-form action="/admin/agents/deploy" method="post" class="space-y-3" x-data="{chosen:[]}" @panel-saved="chosen=[]">@csrf

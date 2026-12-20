@@ -28,9 +28,12 @@ class Ingest
             $stream = DB::table('streams')->where('digest', hash('sha256', (string) $request->bearerToken()))->first();
         }
         $request->attributes->set('ingest_stream', $stream?->id);
-        abort_unless($stream && ($managed || ! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString()), 401);
+        if (! $stream || (! $managed && $stream->key_expires_at && $stream->key_expires_at <= now()->toDateTimeString())) {
+            \App\IngestionIdentity::deny('invalid_token', 'stream');
+        }
         $project = DB::table('projects')->find($stream->project_id);
         abort_if(! $project || $project->paused, 403, 'Ingestion paused');
+        $identity = \App\IngestionIdentity::stream($request,$stream,$agent ?? null);
         if ($request->is('*/heartbeat')) {
             DB::table('streams')->where('id', $stream->id)->update(['heartbeat' => now()]);
 
@@ -103,7 +106,7 @@ class Ingest
         }
         $bytes = strlen($request->getContent());
         $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
-        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project) {
+        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
             $alerts = 0;
             $rules = !$logs && $stream->native_rules ? json_decode($stream->native_rules, true, flags: JSON_THROW_ON_ERROR) : null;
             foreach ($events as $position => $raw) {
@@ -119,7 +122,7 @@ class Ingest
                     $alerts = max($alerts, in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
                 }
                 $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                DB::table('events')->insert($columns + Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
+                DB::table('events')->insert($identity + $columns + Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
             }
 
             return $alerts;

@@ -83,6 +83,9 @@ class Inbox extends Component
             $items = $query->paginate(20);
         }
 
-        return view('livewire.inbox', compact('items', 'count', 'projects'));
+        $denied = auth()->user()->admin && $this->scope === '' && DB::table('security_events')
+            ->where('action','like','ingestion.%')->where('created_at','>=',now()->subHour())->exists();
+
+        return view('livewire.inbox', compact('items', 'count', 'projects', 'denied'));
     }
 }

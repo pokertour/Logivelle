@@ -13,7 +13,7 @@ class Agents
     public function index()
     {
         abort_unless(auth()->user()->admin, 403);
-        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to']);
+        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to','signing_key','enroll_until']);
         $routes = DB::table('agent_routes')->get()->groupBy('agent_id');
         $streams = DB::table('streams as s')->join('projects as p', 'p.id', 's.project_id')->where('s.deleting', false)->orderBy('p.name')->orderBy('s.name')->get(['s.id', 's.name', 'p.name as project'])->keyBy('id');
 
@@ -29,11 +29,11 @@ class Agents
     {
         abort_unless(auth()->user()->admin, 403);
         $action = $request->validate(['action' => 'required|in:create,rotate,revoke,route,pause,resume,remove'])['action'];
-        $token = 'lv_agent_'.bin2hex(random_bytes(32));
+        $token = 'lv_enroll_'.bin2hex(random_bytes(32));
         $digest = hash('sha256', $token);
         if ($action === 'create') {
             $name = $request->validate(['name' => 'required|string|max:80|unique:agents'])['name'];
-            $id = DB::table('agents')->insertGetId(compact('name', 'digest'));
+            $id = DB::table('agents')->insertGetId(compact('name', 'digest')+['enroll_until'=>now()->addHour()]);
         } else {
             $id = $request->integer('agent');
             $agent = DB::table('agents')->find($id) ?? abort(404);
@@ -41,7 +41,7 @@ class Agents
                 abort_unless($agent->name === $request->input('confirmation'), 422);
                 DB::table('agents')->where('id', $id)->delete();
             } elseif ($action === 'rotate') {
-                DB::table('agents')->where('id', $id)->update(['digest' => $digest, 'seen' => null]);
+                DB::table('agents')->where('id', $id)->update(['digest'=>$digest,'seen'=>null,'enroll_until'=>now()->addHour(),'signing_key'=>null,'updater'=>false]);
             } elseif ($action === 'route') {
                 $data = $request->validate(['source' => 'required|string|max:120', 'stream_id' => 'required|integer|exists:streams,id']);
                 abort_if(DB::table('streams')->where('id', $data['stream_id'])->value('deleting'), 409);
@@ -75,7 +75,7 @@ class Agents
 
     public static function identify(Request $request)
     {
-        return DB::table('agents')->where('digest', hash('sha256', (string) $request->bearerToken()))->first() ?? abort(401);
+        return \App\IngestionIdentity::agent($request);
     }
 
     public function sync(Request $request)

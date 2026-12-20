@@ -21,23 +21,23 @@ class FleetTest extends TestCase
         foreach ([1, 2] as $i) {
             DB::table('projects')->insert(['id' => $i, 'name' => 'Project'.$i]);
             DB::table('streams')->insert(['id' => $i, 'project_id' => $i, 'name' => 'Stream'.$i]);
-            DB::table('agents')->insert(['id' => $i, 'name' => 'Agent'.$i, 'digest' => hash('sha256', 'key'.$i), 'version' => '0.4.0', 'updater' => true]);
+            DB::table('agents')->insert(['id' => $i, 'name' => 'Agent'.$i, 'digest' => hash('sha256', 'key'.$i), 'version' => '0.5.0', 'updater' => true]);
             DB::table('agent_routes')->insert(['id' => $i, 'agent_id' => 1, 'source' => 'source'.$i, 'stream_id' => $i]);
         }
     }
 
     private function sync($extra = [])
     {
-        return $this->withToken('key1')->postJson('/api/v1/agents/sync', $extra + ['version' => '0.4.0', 'updater' => true, 'sources' => ['source1'], 'queued' => 0, 'dropped' => 0]);
+        return $this->withToken('key1')->postJson('/api/v1/agents/sync', $extra + ['version' => '0.5.0', 'updater' => true, 'sources' => ['source1'], 'queued' => 0, 'dropped' => 0]);
     }
 
     public function test_update_selector_requires_signed_bundle_and_ready_updater(): void
     {
         DB::table('agents')->where('id', 1)->update(['updater' => false]);
-        Instance::put('agent_release', ['version' => '0.4.1']);
-        $html = $this->get('/admin/agents')->assertOk()->assertSee('0.4.0')->getContent();
+        Instance::put('agent_release', ['version' => '0.5.1']);
+        $html = $this->get('/admin/agents')->assertOk()->assertSee('0.5.0')->getContent();
         $this->assertSame(2, preg_match_all('/<input type="checkbox" name="ids\[\]"[^>]*disabled/', $html));
-        Instance::put('agent_release', ['version' => '0.4.1', 'bundle' => 'a', 'attestation' => 'b']);
+        Instance::put('agent_release', ['version' => '0.5.1', 'bundle' => 'a', 'attestation' => 'b']);
         $html = $this->get('/admin/agents')->assertOk()->getContent();
         $this->assertSame(1, preg_match_all('/<input type="checkbox" name="ids\[\]"[^>]*disabled/', $html));
     }
@@ -70,13 +70,13 @@ class FleetTest extends TestCase
 
     public function test_signed_batch_completion_and_alert()
     {
-        Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v0.4.1', 'body' => '<!-- logivelle-sigstore:ZGF0YQ==.c2ln -->'])]);
+        Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v0.5.1', 'body' => '<!-- logivelle-sigstore-v2:ZGF0YQ==.c2ln -->'])]);
         $this->assertTrue(Fleet::check());
         $this->sync()->assertJsonPath('job', null);
         $this->post('/admin/agents/deploy', ['action' => 'deploy', 'ids' => [1, 2]])->assertRedirect();
         $this->assertDatabaseCount('agent_jobs', 2);
-        $this->sync()->assertJsonPath('job.target', '0.4.1')->assertJsonPath('job.attestation', 'c2ln');
-        $this->sync(['result' => ['id' => 1, 'state' => 'success'], 'version' => '0.4.1'])->assertOk();
+        $this->sync()->assertJsonPath('job.target', '0.5.1')->assertJsonPath('job.attestation', 'c2ln');
+        $this->sync(['result' => ['id' => 1, 'state' => 'success'], 'version' => '0.5.1'])->assertOk();
         $this->assertDatabaseHas('agent_jobs', ['id' => 1, 'state' => 'success']);
         $this->get('/inbox')->assertOk()->assertSee('Agent1');
     }
@@ -84,7 +84,7 @@ class FleetTest extends TestCase
     public function test_legacy_agents_and_legacy_packages_cannot_deploy(): void
     {
         $agent = DB::table('agents')->first();
-        $old = ['version'=>'0.4.1','bundle'=>'a','signature'=>'b'];
+        $old = ['version'=>'0.5.1','bundle'=>'a','signature'=>'b'];
         $this->assertFalse(Fleet::queue($agent, $old, true));
         $agent->version = '0.3.2';
         $this->assertFalse(Fleet::queue($agent, $old + ['attestation'=>'proof'], true));
@@ -93,18 +93,18 @@ class FleetTest extends TestCase
 
     public function test_policy_and_utc_window()
     {
-        Instance::put('agent_release', ['version' => '0.4.1', 'bundle' => 'a', 'attestation' => 'b']);
+        Instance::put('agent_release', ['version' => '0.5.1', 'bundle' => 'a', 'attestation' => 'b']);
         $url = '/admin/agents/deploy';
         $config = ['action' => 'configure', 'ids' => [1], 'policy' => 'scheduled', 'weekday' => now()->isoWeekday(), 'hour' => now()->hour];
         $this->post($url, $config + ['dedicated_to' => 1])->assertSessionHasErrors('dedicated_to');
         $this->post($url, ['hour' => (now()->hour + 1) % 24] + $config)->assertRedirect();
         $this->sync()->assertJsonPath('job', null);
         $this->post($url, $config)->assertRedirect();
-        $this->sync()->assertJsonPath('job.target', '0.4.1');
+        $this->sync()->assertJsonPath('job.target', '0.5.1');
         $this->sync(['result' => ['id' => 1, 'state' => 'rollback']])->assertOk();
         $this->post($url, ['policy' => 'automatic'] + $config)->assertRedirect();
         $this->sync()->assertJsonPath('job', null);
-        Instance::put('agent_release', ['version' => '0.4.2', 'bundle' => 'a', 'attestation' => 'b']);
-        $this->sync()->assertJsonPath('job.target','0.4.2');
+        Instance::put('agent_release', ['version' => '0.5.2', 'bundle' => 'a', 'attestation' => 'b']);
+        $this->sync()->assertJsonPath('job.target','0.5.2');
     }
 }

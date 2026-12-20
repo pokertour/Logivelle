@@ -21,13 +21,17 @@ These screenshots use fictional data. Switch between English and French in the h
 | --- | --- | --- |
 | [![Inbox](docs/images/inbox.png)](docs/images/inbox.png) | [![Diagnostics](docs/images/diagnostics.png)](docs/images/diagnostics.png) | [![Health](docs/images/health.png)](docs/images/health.png) |
 
+## Ingestion security
+
+[Configure signed ingestion, IP restrictions and mutual TLS](docs/ingestion-security.md). Upgrade the server first. Existing streams default to standard authentication. Enroll each upgraded agent before enforcing signed requests. A server-observed authentication label in the event drawer distinguishes signed events from bearer submissions.
+
 ## Managed agents
 
 ![Agent inventory, route permissions and queue status](docs/images/agents.png)
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.4.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.5.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
@@ -52,7 +56,7 @@ Shared is the default even when only one application uses an agent. To permit a 
 
 ### Agent deployment policies
 
-Upgrade each host once to [Agent 0.4.0 or later](https://github.com/pokertour/Logivelle-Agent#signed-collector-updates). On an existing systemd host download install.sh into a new private directory and run sudo sh install.sh without --prepare. Keep your configuration, agent key and queue. For Docker recreate the container with the new image and existing volume. Remove the old updates override. The agent validates GitHub Artifact Attestations offline using the bundled verifier. No signing secret or public key setup is needed. The scheduler checks GitHub hourly. Use **Check now** to refresh immediately. Only signed collector bundles can be installed remotely.
+Upgrade each host once to [Agent 0.5.0 or later](https://github.com/pokertour/Logivelle-Agent#signed-collector-updates). On an existing systemd host download install.sh into a new private directory and run sudo sh install.sh without --prepare. Keep your configuration and queue. Rotate the agent credential after upgrading to switch from legacy bearer to signed enrollment. For Docker recreate the container with the new image and existing volume. Remove the old updates override. The agent validates GitHub Artifact Attestations offline using the bundled verifier. No signing secret or public key setup is needed. The scheduler checks GitHub hourly. Use **Check now** to refresh immediately. Only signed collector bundles can be installed remotely.
 
 - Manual is the default. Select one or more eligible agents and confirm the batch. Offline agents pick up pending manual jobs at the next sync.
 - Automatic offers a newer stable collector on the next sync after discovery.

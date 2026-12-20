@@ -5,7 +5,8 @@
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
 <details wire:ignore.self><summary>{{ __('Linux installation') }}</summary>
 <x-snippet label="Bash" :code="'mkdir -m 700 logivelle-install && cd logivelle-install
-wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.4.0/install.sh
+sudo apt-get install python3-yaml python3-cryptography wget
+wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.5.0/install.sh
 sh install.sh --prepare'"/>
 <p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
 <p class="muted">{{ __('To remove an old Linux service while keeping settings and queued logs, run') }} <code>sudo sh install.sh --cleanup</code></p>
@@ -13,7 +14,7 @@ sh install.sh --prepare'"/>
 <form data-panel-form data-clear class="flex flex-wrap gap-2" method="post">@csrf
 <input type="hidden" name="action" value="create"><input required maxlength="80" name="name" class="ctrl grow min-w-0" aria-label="{{ __('Agent name') }}" placeholder="vm-docker-03">
 <button class="btn primary">{{ __('Register agent') }}</button></form>
-@if(session('agent_key'))<x-snippet :label="__('Copy this key now. It will not be shown again.')" :code="decrypt(session('agent_key'))"/>@endif
+@if(session('agent_key'))<x-snippet :label="__('Single-use enrollment token. Copy now and start the agent within one hour.')" :code="decrypt(session('agent_key'))"/>@endif
 </section>
 <div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }}</button></div>
 <details wire:ignore.self class="card"><summary>{{ __('Agent updates') }} · {{ $release['version']??'—' }}</summary>
@@ -40,6 +41,9 @@ $rules=$routes->get($agent->id,collect());
 <small class="muted">{{ $agent->version??'—' }} · {{ $rules->count() }} {{ __('Sources') }} · {{ $agent->queued }} {{ __('Queued logs') }}</small>
 <span class="state {{ $online?'resolved':'open' }}">{{ $online?__('Online'):($agent->seen?__('Offline'):__('Awaiting connection')) }}</span><flux:icon.chevron-down class="size-4"/></summary>
 <p class="muted">{{ __('Last contact') }} · {{ $agent->seen?$agent->seen.' UTC':'—' }}</p>
+<p class="muted break-all">@if($agent->signing_key)Ed25519 · SHA-256 <code>{{ hash('sha256',hex2bin($agent->signing_key)) }}</code>
+@elseif($agent->enroll_until){{ __('Enrollment deadline') }} · {{ $agent->enroll_until }} UTC
+@else{{ __('Legacy bearer. Upgrade the agent and rotate its key to enable signatures.') }}@endif</p>
 <div class="vitals">
 @foreach(['Version'=>$agent->version??'—','Detected sources'=>count($inventory),'Queued logs'=>$agent->queued,'Discarded logs'=>$agent->dropped] as $label=>$value)
 <div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>

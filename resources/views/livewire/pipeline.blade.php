@@ -45,6 +45,7 @@ $size = function($n) {
 </select></label>
 <label>{{ __('Retention in hours') }}<input class="ctrl" type="number" wire:model="hours" min="1" max="87600" placeholder="{{ __('Inherit') }} · {{ $app->days*24 }} h"></label>
 <button class="btn primary">{{ __('Apply') }}</button></form>
+@include('livewire.ingestion-policy')
 @include('livewire.native-rules')
 <p class="muted">{{ __('Leave hours blank to inherit. Shortening retention permanently deletes older events on the next cleanup.') }}</p>
 @endif

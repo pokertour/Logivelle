@@ -9,7 +9,7 @@ class Fleet
 {
     public static function ready($agent): bool
     {
-        return $agent->updater && version_compare($agent->version ?? '', '0.4.0', '>=');
+        return $agent->updater && version_compare($agent->version ?? '', '0.5.0', '>=');
     }
 
     public static function hasProof(array $release): bool
@@ -29,7 +29,7 @@ class Fleet
             return false;
         }
         $release = ['version' => $m[1], 'checked' => now()->toDateTimeString()];
-        if (preg_match('/<!-- logivelle-sigstore:([A-Za-z0-9+\/=]+)\.([A-Za-z0-9+\/=]+) -->/', $data['body'] ?? '', $match)) {
+        if (preg_match('/<!-- logivelle-sigstore-v2:([A-Za-z0-9+\/=]+)\.([A-Za-z0-9+\/=]+) -->/', $data['body'] ?? '', $match)) {
             $release['bundle'] = $match[1];
             $release['attestation'] = $match[2];
         }

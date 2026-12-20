@@ -63,3 +63,5 @@ Schedule::call(function () {
         \App\Fleet::finish($job,'timeout');
     }
 })->name('agent-job-timeouts')->everyMinute()->withoutOverlapping(5);
+
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('ingest_nonces')->where('expires_at','<',now())->delete())->name('ingest-nonces')->everyFiveMinutes();
