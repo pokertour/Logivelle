@@ -618,7 +618,6 @@
   "Check for a release first.": "Lancez une vérification pour connaître la version disponible.",
   "Signed package available": "Paquet signé disponible",
   "This release requires the Linux installer or Docker. Remote updates require a signed package.": "Installez cette version avec l’installateur Linux ou Docker. Le déploiement à distance nécessite un paquet signé.",
-  "On the host, check OpenSSL and the trusted release.pub file, then restart the agent. Docker requires the updates override.": "Sur l’hôte, vérifiez la présence d’OpenSSL et de la clé publique de confiance release.pub, puis redémarrez l’agent. Sous Docker, ajoutez compose.updates.yaml.",
   "Host setup": "Configuration de l’hôte",
   "Up to date": "À jour",
   "Operation pending": "Opération en attente",
@@ -661,5 +660,7 @@
   "Fields": "Champs",
   "Filter by value": "Filtrer sur cette valeur",
   "Native JSON bypasses the text parser. Stored values include masking.": "Le JSON natif ne passe pas par le parseur texte. Les données conservées incluent le masquage.",
-  "Event overview": "Aperçu"
+  "Event overview": "Aperçu",
+  "Install Agent 0.4.0 or later once with the Linux installer or Docker. Future collector updates are verified automatically without a release key.": "Installez une fois l’agent 0.4.0 ou supérieur via le script Linux ou Docker. Les prochaines mises à jour du collecteur seront vérifiées automatiquement sans clé de signature à configurer.",
+  "Host upgrade required": "Mise à niveau sur l’hôte requise"
 }

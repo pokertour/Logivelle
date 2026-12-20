@@ -7,6 +7,16 @@ use Illuminate\Support\Facades\Http;
 
 class Fleet
 {
+    public static function ready($agent): bool
+    {
+        return $agent->updater && version_compare($agent->version ?? '', '0.4.0', '>=');
+    }
+
+    public static function hasProof(array $release): bool
+    {
+        return ! empty($release['bundle']) && ! empty($release['attestation']);
+    }
+
     public static function check(): bool
     {
         $client = Http::acceptJson()->withoutRedirecting()->timeout(10);
@@ -19,9 +29,9 @@ class Fleet
             return false;
         }
         $release = ['version' => $m[1], 'checked' => now()->toDateTimeString()];
-        if (preg_match('/<!-- logivelle-bundle:([A-Za-z0-9+\/=]+)\.([A-Za-z0-9+\/=]+) -->/', $data['body'] ?? '', $match)) {
+        if (preg_match('/<!-- logivelle-sigstore:([A-Za-z0-9+\/=]+)\.([A-Za-z0-9+\/=]+) -->/', $data['body'] ?? '', $match)) {
             $release['bundle'] = $match[1];
-            $release['signature'] = $match[2];
+            $release['attestation'] = $match[2];
         }
         Instance::put('agent_release', $release);
 
@@ -36,7 +46,7 @@ class Fleet
     public static function queue($agent, array $release, bool $manual = false): bool
     {
         $target = $release['version'] ?? '';
-        if (! $agent->updater || empty($release['bundle']) || ! $agent->version || ! version_compare($target, $agent->version, '>')) {
+        if (! self::ready($agent) || ! self::hasProof($release) || ! $agent->version || ! version_compare($target, $agent->version, '>')) {
             return false;
         }
         if (! $manual) {
@@ -104,7 +114,7 @@ class Fleet
                 return null;
             }
             if (($job->kind === 'restart' && (! $job->project_id || ! self::dedicated($agent, $job->project_id))) ||
-            ($job->kind === 'update' && (! $agent->updater || empty($release['bundle']) || $job->target !== $release['version'] || ! version_compare($job->target, $agent->version, '>')))) {
+            ($job->kind === 'update' && (! self::ready($agent) || ! self::hasProof($release) || $job->target !== $release['version'] || ! version_compare($job->target, $agent->version, '>')))) {
                 self::finish($job, 'cancelled');
 
                 return null;

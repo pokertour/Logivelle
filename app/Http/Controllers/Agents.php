@@ -92,7 +92,7 @@ class Agents
         if (($job['kind'] ?? null) === 'update') {
             $release = Instance::get('agent_release');
             if (($release['version'] ?? null) === $job['target']) {
-                $job += array_intersect_key($release, array_flip(['bundle', 'signature']));
+                $job += array_intersect_key($release, array_flip(['bundle', 'attestation']));
             }
         }
 
