@@ -106,3 +106,8 @@ Route::post('profile/dashboard',function(Request $request){
     DB::table('users')->where('id',auth()->id())->update(['dashboard'=>json_encode(array_values(array_unique($widgets)))]);
     return back()->with('toast',__('Saved'));
 })->middleware('auth');
+
+Route::middleware(['auth', 'password.confirm'])->group(function () {
+    Route::get('/admin/agents', [App\Http\Controllers\Agents::class, 'index']);
+    Route::post('/admin/agents', [App\Http\Controllers\Agents::class, 'save'])->middleware('throttle:60,1,agents');
+});

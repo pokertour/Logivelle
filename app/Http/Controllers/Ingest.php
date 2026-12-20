@@ -18,9 +18,17 @@ class Ingest
     public function __invoke(Request $request)
     {
         abort_if(strlen($request->getContent()) > 524288, 413);
-        $stream = DB::table('streams')->where('digest', hash('sha256', (string) $request->bearerToken()))->first();
+        $managed = $request->is('api/v1/agents/*');
+        if ($managed) {
+            $agent = Agents::identify($request);
+            $route = DB::table('agent_routes')->where('agent_id', $agent->id)->where('enabled', true)
+                ->find($request->route('route')) ?? abort(403);
+            $stream = DB::table('streams')->where('deleting', false)->find($route->stream_id) ?? abort(403);
+        } else {
+            $stream = DB::table('streams')->where('digest', hash('sha256', (string) $request->bearerToken()))->first();
+        }
         $request->attributes->set('ingest_stream', $stream?->id);
-        abort_unless($stream && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString()), 401);
+        abort_unless($stream && ($managed || ! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString()), 401);
         $project = DB::table('projects')->find($stream->project_id);
         abort_if(! $project || $project->paused, 403, 'Ingestion paused');
         if ($request->is('*/heartbeat')) {
@@ -50,12 +58,22 @@ class Ingest
 
             return response()->json(['accepted' => 1], 201);
         }
-        $logs = $request->is('api/v1/logs*');
+        $logs = $managed || $request->is('api/v1/logs*');
         $excluded = 0;
         if ($logs) {
             [$parsed,$excluded] = LogParser::receive($request, $stream);
             if (! $parsed) {
                 return response()->json(['accepted' => 0, 'excluded' => $excluded], 201);
+            }
+            if ($managed) {
+                $request->validate(['environment'=>'nullable|string|max:80', 'origin'=>'nullable|string|max:128']);
+                foreach ($parsed as &$event) {
+                    if ($request->filled('environment')) {
+                        $event['environment'] = $request->input('environment');
+                    }
+                    $event['context']['_agent'] = ['id'=>$agent->id,'source'=>$route->source,'origin'=>$request->input('origin')];
+                }
+                unset($event);
             }
             $data = ['events' => $parsed];
         } else {

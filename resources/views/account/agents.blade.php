@@ -1,0 +1,59 @@
+<x-preferences>
+<section class="card space-y-3">
+<div class="line flex-wrap"><h2>Agents · {{ $agents->count() }}</h2>
+<a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} ↗</a></div>
+<p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
+<form class="flex flex-wrap gap-2" method="post">@csrf
+<input type="hidden" name="action" value="create"><input required maxlength="80" name="name" class="ctrl grow min-w-0" aria-label="{{ __('Agent name') }}" placeholder="vm-docker-03">
+<button class="btn primary">{{ __('Register agent') }}</button></form>
+@if(session('agent_key'))<x-snippet :label="__('Copy this key now. It will not be shown again.')" :code="decrypt(session('agent_key'))"/>@endif
+</section>
+<div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><x-link class="btn" href="/admin/agents">{{ __('Refresh') }}</x-link></div>
+@foreach($agents as $agent)
+@php
+$inventory=json_decode($agent->inventory??'[]',true);
+$online=$agent->seen && $agent->seen>=now()->subSeconds(90)->toDateTimeString();
+$rules=$routes->get($agent->id,collect());
+@endphp
+<section class="card space-y-4">
+<div class="line flex-wrap gap-2"><h2 class="break-all">{{ $agent->name }}</h2>
+<span class="state {{ $online?'resolved':'open' }}">{{ $online?__('Online'):($agent->seen?__('Offline'):__('Awaiting connection')) }}</span></div>
+<p class="muted">{{ __('Last contact') }} · {{ $agent->seen?$agent->seen.' UTC':'—' }}</p>
+<div class="vitals">
+@foreach(['Version'=>$agent->version??'—','Detected sources'=>count($inventory),'Queued logs'=>$agent->queued,'Discarded logs'=>$agent->dropped] as $label=>$value)
+<div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>
+@endforeach
+</div>
+@foreach($rules as $rule)
+@php($destination=$streams->get($rule->stream_id))
+<div class="person line flex-wrap gap-2">
+<div class="grow min-w-0 break-all"><b>{{ $rule->source }}</b> → {{ $destination?->project }} / {{ $destination?->name }}
+<p class="muted">{{ !$rule->enabled?__('Paused'):(in_array($rule->source,$inventory,true)?__('Detected'):__('Awaiting source')) }}</p></div>
+<form method="post" class="flex flex-wrap gap-2">@csrf
+<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
+<input type="hidden" name="action" value="remove">
+<x-confirm :message="__('Remove this route and discard its queued logs?')">{{ __('Remove') }}</x-confirm>
+</form>
+<form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
+<button class="btn" name="action" value="{{ $rule->enabled?'pause':'resume' }}">{{ $rule->enabled?__('Pause'):__('Resume') }}</button></form>
+</div>
+@endforeach
+<form class="flex flex-wrap gap-2" method="post">@csrf
+<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="route">
+<input class="ctrl grow min-w-0" list="sources-{{ $agent->id }}" name="source" placeholder="{{ __('Source alias') }}" aria-label="{{ __('Source alias') }}" required maxlength="120">
+<datalist id="sources-{{ $agent->id }}">@foreach($inventory as $alias)<option value="{{ $alias }}"></option>@endforeach</datalist>
+<select class="ctrl max-w-full" name="stream_id" required aria-label="{{ __('Destination stream') }}">
+<option value="">{{ __('Destination stream') }}</option>
+@foreach($streams as $stream)<option value="{{ $stream->id }}">{{ $stream->project }} / {{ $stream->name }}</option>@endforeach
+</select>
+<button class="btn primary">{{ __('Allow source') }}</button>
+</form>
+<div class="flex flex-wrap gap-2">
+<form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="rotate">
+<x-confirm :message="__('Create a key and revoke the previous one?')">{{ __('Rotate') }}</x-confirm></form>
+<form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="revoke">
+<x-confirm :phrase="$agent->name" :message="__('Revoke this agent and all its routes? Type :name', ['name'=>$agent->name])">{{ __('Revoke agent') }}</x-confirm></form>
+</div>
+</section>
+@endforeach
+</x-preferences>

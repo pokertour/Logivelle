@@ -1,0 +1,39 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AgentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_agent_routes_are_individually_scoped_and_revocable()
+    {
+        $this->withoutVite()->actingAs(User::factory()->create(['admin' => true]))->withSession(['auth.password_confirmed_at' => time()]);
+        DB::table('projects')->insert(['id' => 1, 'name' => 'Shop']);
+        DB::table('streams')->insert(['id' => 1, 'name' => 'API', 'project_id' => 1]);
+        $this->post('/admin/agents', ['action' => 'create', 'name' => 'node'])->assertRedirect();
+        $key = decrypt(session('agent_key'));
+        $route = ['agent' => 1, 'source' => 'Shop/api', 'stream_id' => 1, 'action' => 'route'];
+        $this->post('/admin/agents', $route)->assertRedirect();
+        $this->get('/admin/agents')->assertOk()->assertSee('Shop/api');
+        $this->withToken($key)->postJson('/api/v1/agents/sync', ['version' => '0.2.0', 'sources' => ['Shop/api'], 'queued' => 1, 'dropped' => 0])->assertOk()->assertJsonPath('routes.0.id', 1);
+        $payload = ['logs' => ['Hello'], 'environment' => 'test', 'origin' => 'demo'];
+        $url = '/api/v1/agents/1/logs/batch';
+        $this->withToken($key)->postJson($url, $payload)->assertCreated();
+        $this->assertDatabaseHas('events', ['environment' => 'test', 'message' => 'Hello']);
+        $this->withToken($key)->postJson('/api/v1/logs/batch', $payload)->assertUnauthorized();
+        $this->post('/admin/agents', ['action' => 'create', 'name' => 'other']);
+        $this->withToken(decrypt(session('agent_key')))->postJson($url, $payload)->assertForbidden();
+        $this->post('/admin/agents', ['action' => 'pause', 'agent' => 1, 'route' => 1])->assertRedirect();
+        $this->withToken($key)->postJson($url, $payload)->assertForbidden();
+        $this->post('/admin/agents', ['action' => 'revoke', 'agent' => 1, 'confirmation' => 'node'])->assertRedirect();
+        $this->withToken($key)->postJson($url, $payload)->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->get('/admin/agents')->assertForbidden();
+        $this->assertDatabaseCount('events',1);
+    }
+}

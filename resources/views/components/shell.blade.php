@@ -25,7 +25,7 @@
 <div class="line"><x-link class="nav grow" href="/admin"><flux:icon.shield-check class="size-5"/>Administration</x-link>
 <button class="fold" @click="expanded=!expanded" :aria-expanded="expanded" aria-label="Administration"><flux:icon.chevron-down class="size-4"/></button></div>
 <nav x-cloak x-show="expanded" x-transition.opacity class="branch">
-@foreach(['applications'=>'Applications','health'=>'Instance health','tools'=>'Maintenance','storage'=>'Archive storage','security'=>'Security','sso'=>'SSO','tickets'=>'Tickets'] as $path=>$label)
+@foreach(['agents'=>'Agents','applications'=>'Applications','health'=>'Instance health','tools'=>'Maintenance','storage'=>'Archive storage','security'=>'Security','sso'=>'SSO','tickets'=>'Tickets'] as $path=>$label)
 <x-link class="nav" href="/admin/{{ $path }}">{{ __($label) }}</x-link>
 @endforeach
 </nav></section>

@@ -12,3 +12,6 @@ Route::prefix('v1')->group(function () {
 
 Route::get('v1/read/{resource}', [\App\Http\Controllers\ReadData::class,'api'])
     ->whereIn('resource',['events','metadata','incidents'])->middleware('throttle:60,1,read');
+
+Route::post('v1/agents/sync', [\App\Http\Controllers\Agents::class, 'sync'])->middleware('throttle:120,1,agent-sync');
+Route::post('v1/agents/{route}/logs/batch', Ingest::class)->whereNumber('route')->middleware('throttle:300,1');

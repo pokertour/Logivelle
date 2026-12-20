@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Security;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class Agents
+{
+    public function index()
+    {
+        abort_unless(auth()->user()->admin, 403);
+        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'seen', 'queued', 'dropped']);
+        $routes = DB::table('agent_routes')->get()->groupBy('agent_id');
+        $streams = DB::table('streams as s')->join('projects as p', 'p.id', 's.project_id')->where('s.deleting', false)->orderBy('p.name')->orderBy('s.name')->get(['s.id', 's.name', 'p.name as project'])->keyBy('id');
+
+        return view('account.agents', compact('agents', 'routes', 'streams'));
+    }
+
+    public function save(Request $request)
+    {
+        abort_unless(auth()->user()->admin, 403);
+        $action = $request->validate(['action' => 'required|in:create,rotate,revoke,route,pause,resume,remove'])['action'];
+        $token = 'lv_agent_'.bin2hex(random_bytes(32));
+        $digest = hash('sha256', $token);
+        if ($action === 'create') {
+            $name = $request->validate(['name' => 'required|string|max:80|unique:agents'])['name'];
+            $id = DB::table('agents')->insertGetId(compact('name', 'digest'));
+        } else {
+            $id = $request->integer('agent');
+            $agent = DB::table('agents')->find($id) ?? abort(404);
+            if ($action === 'revoke') {
+                abort_unless($agent->name === $request->input('confirmation'), 422);
+                DB::table('agents')->where('id', $id)->delete();
+            } elseif ($action === 'rotate') {
+                DB::table('agents')->where('id', $id)->update(['digest' => $digest, 'seen' => null]);
+            } elseif ($action === 'route') {
+                $data = $request->validate(['source' => 'required|string|max:120', 'stream_id' => 'required|integer|exists:streams,id']);
+                abort_if(DB::table('streams')->where('id', $data['stream_id'])->value('deleting'), 409);
+                $pair = ['agent_id' => $id, 'source' => $data['source']];
+                if (DB::table('agent_routes')->where($pair)->exists()) {
+                    return back()->withErrors(['source' => __('Remove the existing route first.')]);
+                }
+                DB::table('agent_routes')->insert($pair + ['stream_id' => $data['stream_id']]);
+            } else {
+                $route = DB::table('agent_routes')->where('agent_id', $id)->where('id', $request->integer('route'));
+                abort_unless($route->exists(), 404);
+                if ($action === 'remove') {
+                    $route->delete();
+                } else {
+                    $route->update(['enabled' => $action === 'resume']);
+                }
+            }
+        }
+        Security::record('agent.'.$action, 'agent:'.$id.'/route:'.$request->integer('route').'/stream:'.$request->integer('stream_id'));
+        $response = redirect('/admin/agents')->with('toast', __('Saved'));
+        if (in_array($action, ['create', 'rotate'])) {
+            $response->with('agent_key', encrypt($token));
+        }
+
+        return $response;
+    }
+
+    public static function identify(Request $request)
+    {
+        return DB::table('agents')->where('digest', hash('sha256', (string) $request->bearerToken()))->first() ?? abort(401);
+    }
+
+    public function sync(Request $request)
+    {
+        $agent = self::identify($request);
+        $data = $request->validate(['version' => 'required|string|max:32', 'sources' => 'present|array|list|max:200', 'sources.*' => 'string|max:120', 'queued' => 'required|integer|min:0', 'dropped' => 'required|integer|min:0']);
+        DB::table('agents')->where('id', $agent->id)->update(['seen' => now(), 'version' => $data['version'], 'inventory' => json_encode($data['sources'], JSON_THROW_ON_ERROR), 'queued' => $data['queued'], 'dropped' => $data['dropped']]);
+
+        return ['agent' => $agent->id, 'routes' => DB::table('agent_routes')->where('agent_id',$agent->id)->get(['id', 'source', 'enabled'])];
+    }
+}

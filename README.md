@@ -21,9 +21,19 @@ These screenshots use fictional data. Switch between English and French in the h
 | --- | --- | --- |
 | [![Inbox](docs/images/inbox.png)](docs/images/inbox.png) | [![Diagnostics](docs/images/diagnostics.png)](docs/images/diagnostics.png) | [![Health](docs/images/health.png)](docs/images/health.png) |
 
+## Managed agents
+
+![Agent inventory, route permissions and queue status](docs/images/agents.png)
+
+Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
+
+Refresh the page after the first heartbeat. Map a detected alias such as Infrastructure/redis to a destination stream. The agent polls for rules every 15 seconds. Only an instance administrator can grant routes. A heartbeat older than 90 seconds is shown as offline. The page displays a snapshot, including queued and discarded counts. A detected source only confirms discovery.
+
+Source selection stays local. The server controls routing and pause state. Pausing holds queued logs and stops collection. Removing a route discards its pending logs when the agent syncs. Rotate a key by replacing the local secret and restarting the service. Agent keys authorize only their own routes and are independent of stream keys. Revoke the agent or remove the route to stop that access. Application ingestion pauses apply to both. Existing single-stream clients remain supported.
+
 ## Operations and data access
 
-[Logivelle Agent](https://github.com/pokertour/Logivelle-Agent) forwards new lines from files, systemd units, Docker containers, stdin and UDP syslog. Use one stream key per source.
+[Logivelle Agent](https://github.com/pokertour/Logivelle-Agent) forwards new lines from files, systemd units, Docker containers, stdin and UDP syslog. Use a dedicated agent key for managed mode or a stream key for legacy clients.
 
 Read the [operations guide](docs/maintenance.md) for portable SQLite backups, restoration, SMTP, release checks, dashboard preferences, account deletion, exports, scoped read tokens and offline editions.
 
@@ -33,7 +43,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.2.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.2.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.3.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.3.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
