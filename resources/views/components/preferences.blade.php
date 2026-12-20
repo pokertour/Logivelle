@@ -7,15 +7,7 @@
 @if($adminPage)
 <h1>Administration</h1>
 <nav class="subnav">
-<x-link href="/admin">{{ __('Users') }}</x-link>
-<x-link href="/admin/applications">Applications</x-link>
-<x-link href="/admin/agents">Agents</x-link>
-<x-link href="/admin/storage">{{ __('Archive storage') }}</x-link>
-<x-link href="/admin/sso">SSO</x-link>
-<x-link href="/admin/security">{{ __('Security') }}</x-link>
-<x-link href="/admin/tickets">Tickets</x-link>
-<x-link href="/admin/health">{{ __("Instance health") }}</x-link>
-<x-link href="/admin/tools">{{ __("Maintenance") }}</x-link>
+<x-admin-links/>
 </nav>
 @elseif(request()->is('profile','security','notifications'))
 <h1>{{ __('My profile') }}</h1>

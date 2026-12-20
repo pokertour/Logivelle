@@ -19,3 +19,4 @@ document.addEventListener('pointermove', (event) => {
     if (!row || event.pointerType === 'touch') return;
     row.style.setProperty('--pointer', (event.clientX - row.getBoundingClientRect().left) + 'px');
 }, { passive: true });
+import './parser.js'

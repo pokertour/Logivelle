@@ -15,6 +15,7 @@ use Livewire\Component;
 class Workspace extends Component
 {
     use ToastErrors;
+    use LogWindow;
 
     #[Locked]
     public int $project;
@@ -145,7 +146,7 @@ class Workspace extends Component
         $extra = match ($this->tab) {
             'tail' => [
                 'searches' => $this->searches()->orderBy('name')->get(),
-                'events' => Operations::search(Operations::events($this->project), $this->expression)
+                'events' => $this->filterWindow(Operations::search(Operations::events($this->project), $this->expression))
                     ->when($this->ceiling !== null, fn ($q) => $q->where('e.id', '<=', $this->ceiling))
                     ->orderByDesc('e.id')->limit(60)->get(['e.id', 'e.received', 'e.level', 'e.environment', 'e.request_id', 'e.release_name', 'e.http_status', 's.name as stream', DB::raw('coalesce(i.summary,e.message) as message')]),
             ],

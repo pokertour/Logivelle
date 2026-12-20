@@ -1,0 +1,4 @@
+@props(['sidebar'=>false])
+@foreach(['/admin'=>'Users','/admin/applications'=>'Applications','/admin/agents'=>'Agents','/admin/storage'=>'Archive storage','/admin/sso'=>'SSO','/admin/security'=>'Security','/admin/tickets'=>'Tickets','/admin/health'=>'Instance health','/admin/tools'=>'Maintenance'] as $path=>$label)
+<x-link :class="$sidebar?'nav':''" :href="$path">{{ __($label) }}</x-link>
+@endforeach

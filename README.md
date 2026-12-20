@@ -5,7 +5,7 @@
 
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
-![Global dashboard showing hourly event volume, severity and grouped errors](docs/images/english.png)
+![Global dashboard showing event volume, severity and grouped errors](docs/images/english.png)
 
 ## Screenshots
 
@@ -27,7 +27,9 @@ These screenshots use fictional data. Switch between English and French in the h
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-Refresh the page after the first heartbeat. Map a detected alias such as Infrastructure/redis to a destination stream. The agent polls for rules every 15 seconds. Only an instance administrator can grant routes. A heartbeat older than 90 seconds is shown as offline. The page displays a snapshot, including queued and discarded counts. A detected source only confirms discovery.
+For Linux, [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.3.1/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+
+Refresh the page after the first heartbeat. Search by machine, routed source or application and expand the matching row. Map a detected alias such as Infrastructure/redis to a destination stream. The agent polls for rules every 15 seconds. Only an instance administrator can grant routes. A heartbeat older than 90 seconds is shown as offline. The page displays a snapshot, including queued and discarded counts. A detected source only confirms discovery.
 
 Source selection stays local. The server controls routing and pause state. Pausing holds queued logs and stops collection. Removing a route discards its pending logs when the agent syncs. Rotate a key by replacing the local secret and restarting the service. Agent keys authorize only their own routes and are independent of stream keys. Revoke the agent or remove the route to stop that access. Application ingestion pauses apply to both. Existing single-stream clients remain supported.
 
@@ -48,7 +50,7 @@ Shared is the default even when only one application uses an agent. To permit a 
 
 ### Agent deployment policies
 
-Upgrade each host once to [Agent 0.3.0](https://github.com/pokertour/Logivelle-Agent#signed-collector-updates). Configure the trusted release public key on the host. For a private repository grant LOGIVELLE_GITHUB_TOKEN read-only Contents access to both repositories. The scheduler checks GitHub hourly. Use **Check now** to refresh immediately. Only signed collector bundles can be installed remotely.
+Upgrade each host once to [Agent 0.3.1](https://github.com/pokertour/Logivelle-Agent#signed-collector-updates). Configure the trusted release public key on the host. For a private repository grant LOGIVELLE_GITHUB_TOKEN read-only Contents access to both repositories. The scheduler checks GitHub hourly. Use **Check now** to refresh immediately. Only signed collector bundles can be installed remotely.
 
 - Manual is the default. Select one or more eligible agents and confirm the batch. Offline agents pick up pending manual jobs at the next sync.
 - Automatic offers a newer stable collector on the next sync after discovery.
@@ -68,7 +70,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.4.3, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.4.3` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.5.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.5.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -147,7 +149,7 @@ Requests are limited to 512 KiB and 300 writes per IP per minute. Each applicati
 
 ## Parsing and storage
 
-Open **Parsing & storage** in an application to test and reuse parsers, set per-stream expiry, and compare JSON and gzip volumes. Only instance administrators can register or switch destinations under **Administration → Archive storage**. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
+Open **Parsing & storage** in an application to apply Laravel, Syslog or another built-in format directly, test and reuse custom parsers, set per-stream expiry, and compare JSON and gzip volumes. Only instance administrators can register or switch destinations under **Administration → Archive storage**. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
 
 | New route | Input |
 | --- | --- |
@@ -168,8 +170,8 @@ Use **Logs** for all events and **Incidents** for grouped problems at or above t
 ## Understanding the dashboard
 
 - **Overview** includes all applications you can access. Select an application to manage its groups and streams.
-- The summary and chart cover the current UTC hour and the previous 23 hourly buckets. Hover or focus a bar for counts. Information includes debug, info and notice. Errors include error and higher severities.
-- Filters apply to the list and its occurrence counts. The summary remains independent. **Reset filters** restores the full list.
+- The default window is the last 24 hours. Choose a rolling window (5 minutes to 90 days), today, yesterday, all time or exact UTC boundaries. Arrows step through adjacent ranges. The chart divides the range into 24 buckets. Hover or focus a bar for counts. Information includes debug, info and notice. Errors include error and higher severities.
+- Filters apply to rows, occurrences, counters and the chart. **More filters** includes parsing status, HTTP code and release. **Reset filters** restores the last 24 hours. Live Tail shows up to 60 results in its chosen window.
 - Groups match the stream, environment, severity, exact message, exception class, file and line. Put changing IDs in context to keep groups stable.
 - **Resolve** marks a group resolved. A recurrence reopens it. **Ignore** mutes it temporarily or indefinitely.
 

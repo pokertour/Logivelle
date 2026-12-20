@@ -3,22 +3,41 @@
 <div class="line flex-wrap"><h2>Agents · {{ $agents->count() }}</h2>
 <a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} ↗</a></div>
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
+<details><summary>{{ __('Linux installation') }}</summary>
+<x-snippet label="Bash" :code="'mkdir -m 700 logivelle-install && cd logivelle-install
+wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.3.1/install.sh
+sh install.sh --prepare'"/>
+<p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
+</details>
 <form class="flex flex-wrap gap-2" method="post">@csrf
 <input type="hidden" name="action" value="create"><input required maxlength="80" name="name" class="ctrl grow min-w-0" aria-label="{{ __('Agent name') }}" placeholder="vm-docker-03">
 <button class="btn primary">{{ __('Register agent') }}</button></form>
 @if(session('agent_key'))<x-snippet :label="__('Copy this key now. It will not be shown again.')" :code="decrypt(session('agent_key'))"/>@endif
 </section>
 <div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><x-link class="btn" href="/admin/agents">{{ __('Refresh') }}</x-link></div>
+<details class="card"><summary>{{ __('Agent updates') }} · {{ $release['version']??'—' }}</summary>
 @include('account.fleet')
+</details>
+<div class="space-y-2" x-data="{query:'',state:''}">
+<div class="flex flex-wrap gap-2">
+<input type="search" class="ctrl grow" x-model="query" placeholder="{{ __('Search host, source or application') }}" aria-label="{{ __('Search host, source or application') }}">
+<select class="ctrl" x-model="state" aria-label="{{ __('Status') }}">
+<option value="">{{ __('All agents') }}</option>
+@foreach(['online'=>'Online','offline'=>'Offline','pending'=>'Awaiting connection','queue'=>'Queued logs'] as $value=>$label)<option value="{{ $value }}">{{ __($label) }}</option>@endforeach
+</select></div>
 @foreach($agents as $agent)
 @php
 $inventory=json_decode($agent->inventory??'[]',true);
 $online=$agent->seen && $agent->seen>=now()->subSeconds(90)->toDateTimeString();
 $rules=$routes->get($agent->id,collect());
 @endphp
-<section class="card space-y-4">
-<div class="line flex-wrap gap-2"><h2 class="break-all">{{ $agent->name }}</h2>
-<span class="state {{ $online?'resolved':'open' }}">{{ $online?__('Online'):($agent->seen?__('Offline'):__('Awaiting connection')) }}</span></div>
+<details class="card agent-row space-y-3" name="agent-inspector"
+ data-filter="{{ $agent->name.' '.$rules->pluck('source')->join(' ').' '.$streams->only($rules->pluck('stream_id')->all())->pluck('project')->join(' ') }}"
+ data-state="{{ $online?'online':($agent->seen?'offline':'pending') }}" data-queued="{{ (int)$agent->queued }}"
+ x-show="$el.dataset.filter.toLowerCase().includes(query.trim().toLowerCase()) && (!state || (state==='queue' ? Number($el.dataset.queued)>0 : state===$el.dataset.state))">
+<summary class="line flex-wrap gap-2"><b class="break-all grow">{{ $agent->name }}</b>
+<small class="muted">{{ $agent->version??'—' }} · {{ $rules->count() }} {{ __('Sources') }} · {{ $agent->queued }} {{ __('Queued logs') }}</small>
+<span class="state {{ $online?'resolved':'open' }}">{{ $online?__('Online'):($agent->seen?__('Offline'):__('Awaiting connection')) }}</span><flux:icon.chevron-down class="size-4"/></summary>
 <p class="muted">{{ __('Last contact') }} · {{ $agent->seen?$agent->seen.' UTC':'—' }}</p>
 <div class="vitals">
 @foreach(['Version'=>$agent->version??'—','Detected sources'=>count($inventory),'Queued logs'=>$agent->queued,'Discarded logs'=>$agent->dropped] as $label=>$value)
@@ -56,6 +75,7 @@ $rules=$routes->get($agent->id,collect());
 <form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="revoke">
 <x-confirm :phrase="$agent->name" :message="__('Revoke this agent and all its routes? Type :name', ['name'=>$agent->name])">{{ __('Revoke agent') }}</x-confirm></form>
 </div>
-</section>
+</details>
 @endforeach
+</div>
 </x-preferences>

@@ -4,6 +4,8 @@
 <span class="muted">{{ __('Latest 60 events · UTC') }}</span>
 <button class="btn" wire:click="freeze({{ $events->first()?->id ?? 0 }})">{{ $ceiling===null?__('Pause'):__('Resume') }}</button>
 </div>
+@include('console.period')
+<div class="flex flex-wrap gap-2">@include('console.extra-filters')</div>
 <input class="ctrl w-full" aria-label="{{ __('Advanced search') }}" wire:model.live.debounce.400ms="expression" maxlength="500" placeholder="level:error env:production status:500">
 <div class="flex flex-wrap gap-2">
 @foreach(['level:error','env:production','status:500','state:open'] as $term)

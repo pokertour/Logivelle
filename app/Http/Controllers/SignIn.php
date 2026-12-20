@@ -175,7 +175,7 @@ class SignIn
             return $this->failure();
         }
         $request->session()->regenerate();
-        $request->session()->forget(['login.id', 'login.remember', 'auth.password_confirmed_at']);
+        $request->session()->forget(['login.id', 'login.remember', 'local_challenge', 'auth.password_confirmed_at']);
         if ($user->hasEnabledTwoFactorAuthentication()) {
             session(['login.id' => $user->id, 'login.remember' => false]);
 

@@ -1,5 +1,6 @@
 <div class="content pipeline space-y-5">
 @php
+$labels=['auto'=>__('Automatic'),'text'=>__('Plain text'),'json'=>'JSON','php'=>'PHP-FPM','node'=>'Node.js','monolog'=>'Monolog / Symfony','syslog'=>'Syslog'];
 $size = function($n) {
  $i=$n>0?min(4,(int)floor(log($n,1024))):0;
  return number_format($n/(1024**$i),$i?2:0,'.',' ').' '.['B','KiB','MiB','GiB','TiB'][$i];
@@ -23,22 +24,29 @@ $size = function($n) {
 <section class="card space-y-4">
 <h2>{{ __('Stream policies') }}</h2>
 @forelse($streams as $s)
-<div class="policy"><b>{{ $s->name }}</b><span>{{ $parsers[$s->parser_id]->name??__('Plain text') }}</span><span>{{ $s->retention_hours??($app->days*24) }} h</span></div>
+<div class="policy"><b>{{ $s->name }}</b><span>{{ $s->preset ? ($labels[$s->preset]??ucfirst($s->preset)) : ($parsers[$s->parser_id]->name??__('Default')) }}</span><span>{{ $s->retention_hours??($app->days*24) }} h</span></div>
 @empty <p>{{ __('Add a stream in application settings first.') }}</p>@endforelse
 @if($admin && $streams->count())
 <form wire:submit="assign" class="line items-end">
 <label>{{ __('Stream') }}<select class="ctrl" wire:model.live="stream">@foreach($streams as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></label>
-<label>{{ __('Parser') }}<select class="ctrl" wire:model="parser" wire:key="p-{{ $stream }}-{{ $parsers->count() }}"><option value="">{{ __('Plain text') }}</option>@foreach($parsers as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></label>
+<label>{{ __('Parser') }}<select class="ctrl" wire:model="parser" wire:key="p-{{ $stream }}-{{ $parsers->count() }}"><option value="">{{ __('Default') }} · {{ __('Plain text') }} / NDJSON</option>
+<optgroup label="{{ __('Built-in formats') }}">
+@foreach(\App\LogParser::formats() as $key)<option value="{{ $key }}">{{ $labels[$key]??ucfirst($key) }}</option>@endforeach
+</optgroup>
+@if(count($parsers))<optgroup label="{{ __('Custom parsers') }}">@foreach($parsers as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</optgroup>@endif
+</select></label>
 <label>{{ __('Retention in hours') }}<input class="ctrl" type="number" wire:model="hours" min="1" max="87600" placeholder="{{ __('Inherit') }} · {{ $app->days*24 }} h"></label>
 <button class="btn primary">{{ __('Apply') }}</button></form>
 <p class="muted">{{ __('Leave hours blank to inherit. Shortening retention permanently deletes older events on the next cleanup.') }}</p>
 @endif
 </section>
 @if($admin)
-<section class="card space-y-4">
+@if($drift)<p role="alert" class="text-amber-500">{{ __('Possible format change. At least four of the last five logs did not match.') }}</p>@endif
+<details id="studio"  class="card space-y-4" @if($sample!=='' || $editing) open @endif>
+<summary>{{ __('Custom parsers and visual editor') }}</summary>
 <div class="line"><h2>{{ __('Parser library') }}</h2><button class="btn" wire:click="freshParser">+ {{ __('New parser') }}</button></div>
 <div class="flex flex-wrap gap-2">@foreach($parsers as $p)<button class="btn {{ $editing===$p->id?'active':'' }}" wire:click="edit({{ $p->id }})">{{ $p->name }}</button>@endforeach</div>
-<div class="grid lg:grid-cols-2 gap-6">
+<div class="grid xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6">
 <form wire:submit="saveParser" class="space-y-3">
 <div class="grid sm:grid-cols-2 gap-3">
 <label>{{ __('Name') }}<input class="ctrl" required maxlength="80" wire:model="name"></label>
@@ -67,9 +75,7 @@ $size = function($n) {
 <button class="btn primary">{{ $editing?__('Save new version'):__('Create parser') }}</button>
 </form>
 <div class="space-y-3">
-<label>{{ __('Live preview · up to five examples') }}
-<textarea class="ctrl" rows="4" maxlength="16000" wire:model.live.debounce.500ms="sample" placeholder="[2026-03-15 14:32:18] production.ERROR: Database connection failed"></textarea></label>
-<pre>{{ $preview===null?__('Paste sample logs to inspect fields.'):json_encode($preview,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE) }}</pre>
+@include('livewire.workbench')
 @if($editing)
 <details><summary>{{ __('Version history') }}</summary>
 @foreach($versions as $v)<button class="btn" wire:click="edit({{ $editing }},{{ $v->id }})">#{{ $v->id }} · {{ $v->created_at }} UTC · {{ __('Load') }}</button>@endforeach</details>
@@ -79,6 +85,6 @@ $size = function($n) {
 <button class="btn" wire:click="import">{{ __('Import as draft') }}</button></details>
 </div>
 </div>
-</section>
+</details>
 @endif
 </div>

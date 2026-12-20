@@ -32,6 +32,17 @@ class SecurityTest extends TestCase
         $this->withSession(['auth.password_confirmed_at' => time()])->get('/admin/security')->assertForbidden();
     }
 
+    public function test_local_login_counts_as_recent_password_confirmation(): void
+    {
+        $admin = User::factory()->create(['admin' => true]);
+        $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertSessionHas('auth.password_confirmed_at');
+        $this->travel(2)->minutes();
+        $this->get('/admin/tools')->assertOk();
+        $this->get('/admin/agents')->assertOk();
+        $this->travel(15)->minutes();
+        $this->get('/admin/tools')->assertRedirect('/user/confirm-password');
+    }
+
     public function test_admin_enrollment_and_policy()
     {
         $admin = User::factory()->create(['admin' => true]);

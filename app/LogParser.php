@@ -22,6 +22,11 @@ class LogParser
         'json' => '', 'docker' => '', 'regex' => '',
     ];
 
+    public static function formats(): array
+    {
+        return array_diff(['auto', ...array_keys(self::PRESETS)], ['regex']);
+    }
+
     public static function check(array $config): void
     {
         foreach (['pattern', 'exclude', 'mask'] as $field) {
@@ -58,7 +63,42 @@ class LogParser
         return array_filter($matches, fn ($v, $k) => is_string($k) && $v !== null, ARRAY_FILTER_USE_BOTH);
     }
 
-    public static function parse(string $line, array $config): ?array
+    public static function detect(string $line): array
+    {
+        if (str_starts_with(ltrim($line), '{')) {
+            $data = json_decode($line, true, 32);
+            if (is_string($data['log'] ?? null) && isset($data['stream'])) {
+                return ['docker', 98, null];
+            }
+            if (is_string($data['message'] ?? null)) {
+                return ['json', 98, null];
+            }
+
+            return ['text', 0, null];
+        }
+
+        // Dispatch by signature. Two pairs of presets accept identical input.
+        $candidates = match (true) {
+            str_starts_with($line, '[') => ['laravel', 'php', 'node'],
+            str_contains($line, ' [') && str_contains($line, '] "') => ['nginx'],
+            preg_match('/^(DEBUG|INFO|WARNING|ERROR|CRITICAL):/', $line) === 1 => ['python', 'node'],
+            preg_match('/^(?:<\d+>|[A-Z][a-z]{2} \d|\d{4}-\d\d-\d\dT)/', $line) === 1 => ['syslog'],
+            default => ['node'],
+        };
+        foreach ($candidates as $kind) {
+            if (@preg_match(self::expression(self::PRESETS[$kind]), $line)) {
+                return match ($kind) {
+                    'laravel' => ['laravel', 65, 'monolog'],
+                    'nginx' => ['nginx', 65, 'apache'],
+                    default => [$kind, 90, null],
+                };
+            }
+        }
+
+        return ['text', 0, null];
+    }
+
+    public static function parse(string $line, array $config, ?array &$captures = null): ?array
     {
         if (! mb_check_encoding($line, 'UTF-8') || strlen($line) > 65536 || trim($line) === '') {
             self::invalid('Invalid or oversized log.');
@@ -79,6 +119,17 @@ class LogParser
             }
         }
         $kind = $config['kind'];
+        if ($kind === 'auto') {
+            [$kind, $score, $alternative] = self::detect($line);
+            $config['failure'] = 'keep';
+            $config['raw'] = true;
+            if ($kind === 'text' && str_starts_with(ltrim($line), '{')) {
+                $unknown = json_decode($line, true, 32);
+                if (is_array($unknown)) {
+                    $line = json_encode(self::clean($unknown), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                }
+            }
+        }
         if (in_array($kind, ['json', 'docker'])) {
             $decoded = json_decode($line, true, 32);
             $fields = is_array($decoded) ? $decoded : [];
@@ -88,7 +139,16 @@ class LogParser
                 $fields['level'] = 'error';
             }
         } else {
-            $fields = self::match($kind === 'regex' ? $config['pattern'] : self::PRESETS[$kind], $line);
+            $pattern = $kind === 'regex' ? $config['pattern'] : self::PRESETS[$kind];
+            $fields = self::match($pattern, $line);
+            if ($captures !== null && empty($config['mask']) && $fields) {
+                preg_match(self::expression($pattern), $line, $offsets, PREG_OFFSET_CAPTURE);
+                foreach ($fields as $key => $value) {
+                    if ($value !== '') {
+                        $captures[] = [$offsets[$key][1], strlen($value), $key];
+                    }
+                }
+            }
         }
         $failed = ! is_string($fields['message'] ?? null) || trim($fields['message']) === '';
         if ($failed && ($config['failure'] ?? 'reject') === 'reject') {
@@ -120,6 +180,15 @@ class LogParser
             $event['context'] = $fields;
         }
         $event['context']['_parser'] = $failed ? 'unmatched' : 'matched';
+        if (isset($score)) {
+            $event['context']['_detection'] = compact('kind', 'score', 'alternative');
+            if (! $score) {
+                $event['context']['_parser'] = 'unmatched';
+            }
+            if (mb_strlen($event['environment'] ?? '') > 80) {
+                unset($event['environment']);
+            }
+        }
         if (($config['raw'] ?? false) || $failed || mb_strlen($message) > 4000) {
             $event['context']['_raw'] = isset($decoded) && is_array($decoded) ? json_encode(self::clean($decoded), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : $line;
         }
@@ -129,8 +198,11 @@ class LogParser
 
     public static function receive($request, $stream): array
     {
-        $definition = DB::table('parsers')->where('project_id', $stream->project_id)->where('id', $stream->parser_id)->value('definition');
-        $config = $definition ? json_decode($definition, true) : ['kind' => 'text'];
+        $definition = ! $stream->parser_id ? null : DB::table('parsers')->where('project_id', $stream->project_id)->where('id', $stream->parser_id)->value('definition');
+        $preset = $stream->preset ?? null;
+        $config = $definition ? json_decode($definition, true) : [
+            'kind' => $preset ?: 'text', 'failure' => 'keep', 'date_format' => 'Y-m-d H:i:s',
+        ];
         $body = $request->getContent();
         $type = strtolower(trim(explode(';', $request->header('Content-Type', ''))[0]));
         if ($request->is('*/batch')) {
@@ -139,7 +211,7 @@ class LogParser
         } elseif ($request->is('*/ndjson')) {
             abort_unless(in_array($type, ['application/x-ndjson', 'application/ndjson']), 415);
             $lines = preg_split('/\r?\n/', rtrim($body, "\r\n"), 51);
-            if (! $definition) {
+            if (! $definition && ! $preset) {
                 $config = ['kind' => 'json'];
             }
         } else {
@@ -150,11 +222,15 @@ class LogParser
             self::invalid('Send one to fifty logs.');
         }
         $events = [];
+        $cache = [];
         foreach ($lines as $line) {
             if (! is_string($line)) {
                 self::invalid('Invalid or oversized log.');
             }
-            if ($e = self::parse($line, $config)) {
+            $e = $config['kind'] === 'auto'
+                ? ($cache[$line] ??= self::parse($line, $config))
+                : self::parse($line, $config);
+            if ($e) {
                 $events[] = $e;
             }
         }

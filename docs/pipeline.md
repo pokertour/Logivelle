@@ -4,10 +4,22 @@ Select an application and open **Parsing & storage**. Readers can view current p
 
 ![Live parser preview, stream settings and storage statistics](images/pipeline.png)
 
-## First parser
+## Stream format
+
+Choose the stream and a built-in format in **Stream policies**, then choose **Apply**. For a Linux SSH source using journalctl short-iso, try Syslog. No library entry is required. Built-ins retain unmatched lines. New streams start in Automatic mode. Existing streams retain their previous configuration.
+
+Automatic mode uses local signatures, reuses repeated results within each batch and stores a redacted copy for inspection. Its scores are heuristic, not probabilities. Laravel and Monolog share a signature, as do Nginx and Apache. Automatic mode uses Laravel and Nginx conventions for those pairs. Select the specific preset to override them. Unrecognized text is kept as unmatched. Native events bypass parsing.
+
+## Visual parser
+
+Open **Custom parsers and visual editor** only when a preset needs adjustment. Paste synthetic examples, open a UTF-8 file or load recent logs from the selected stream. Use **Test this log in the parser** from event details to check an older event without modifying history. If the original line is unavailable the editor uses the saved message. The editor sends samples to your instance for processing. Remove secrets first.
+
+Select the message in the first line and choose **Map selection**. Repeat for other fields. Unselected separators and text become literals in the generated PCRE. Remove a mapping with its × button. Review the expression before saving. Named captures are highlighted on unmasked patterns. Click a result to inspect normalized fields or a failure. The preview checks at most 100 lines / 64 KiB. Timing is local parser time per sample. A warning appears when at least four of five recent persisted logs fail after at least twelve successes in the preceding fifteen.
+
+## Custom definitions
 
 1. Choose **New parser**, enter a name and select a format. The presets cover plain text, Laravel, Symfony/Monolog, PHP errors, common Apache and Nginx access logs, simple syslog, Python, Node.js, Docker JSON and custom JSON. They target common layouts and may need adjustment for your installation.
-2. Select **Custom regex** to use a PCRE expression without delimiters. Use a named message capture. Paste sample lines in the preview to check the first five results. Use synthetic data when testing.
+2. Select **Custom regex** to use a PCRE expression without delimiters. Use a named message capture. Paste sample lines in the preview to compare results. Use synthetic data when testing.
 3. Save, then select a stream and the parser in **Stream policies**. Click **Apply**. Repeat to reuse a definition across streams in this application.
 4. Saved edits affect future incoming text immediately. Load a previous version and save to restore it. Copy the JSON definition to share it, or import it as a new draft. Existing events keep their original interpretation.
 
@@ -46,7 +58,7 @@ printf '%s\n' '{"message":"Started","level":"info"}' '{"message":"Failed","level
 unset KEY JSON_KEY
 ```
 
-Text requests split on newlines unless the multiline option is enabled. Batch strings remain separate even with embedded newlines. Without an assigned parser, NDJSON uses the JSON preset and other log routes use plain text. The response includes accepted and excluded counts. Each accepted retry creates another occurrence.
+Text requests split on newlines unless the multiline option is enabled. Batch strings remain separate even with embedded newlines. In legacy Default mode, NDJSON uses the JSON preset and other log routes use plain text. The response includes accepted and excluded counts. Each accepted retry creates another occurrence.
 
 ## Expiry and compression
 

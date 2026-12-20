@@ -23,9 +23,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Laravel\Fortify\Events\TwoFactorAuthenticationChallenged::class, function ($event) {
+            if (request()->routeIs('login.store')) {
+                session()->put('local_challenge', [$event->user->getAuthIdentifier(), time()]);
+            }
+        });
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
             session()->put('session_version', (int) $event->user->session_version);
             session()->put('last_seen', now()->timestamp);
+            [$id, $at] = session()->pull('local_challenge', [null, 0]);
+            $verified = request()->routeIs('login.store') || (request()->routeIs('two-factor.login.store')
+                && $id === $event->user->getAuthIdentifier() && $at >= time() - 300);
+            if ($verified && ! auth()->viaRemember()) {
+                session()->passwordConfirmed();
+            }
             \App\Security::record('login.success', null, $event->user->id);
         });
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class, function ($event) {

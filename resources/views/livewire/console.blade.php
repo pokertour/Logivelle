@@ -4,7 +4,6 @@
 <h1>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
 @if($current)
 <div class="flex flex-wrap gap-2">
-<x-link class="btn" :href="'/'.$current->id.'/ops/tail'">Live Tail · {{ __('Operations') }}</x-link>
 <x-link class="btn" :href="'/'.$current->id.'/pipeline'"><flux:icon.server-stack class="size-4"/>{{ __('Parsing & storage') }}</x-link>
 <x-link class="btn" :href="'/'.$current->id.($showSettings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $showSettings?__('Back to events'):__('Streams and settings') }}</x-link></div>
 @endif
@@ -18,8 +17,10 @@
 @if($selected)
 @include('console.detail')
 @else
-<div class="period muted">{{ __('24 hours · including the current hour · UTC') }}</div>
-@if($current && $setup && $access==='admin')
+@include('console.period')
+@if($current && $setup && $access==='admin' && $agentLinked && !$received)
+<div class="line card" wire:poll.visible.10s><span>{{ __('Agent linked. Waiting for the first log.') }}</span><x-link class="btn" :href="'/'.$project.'/agents'">{{ __('Check sources') }}</x-link></div>
+@elseif($current && $setup && $access==='admin' && !$agentLinked)
 @include('console.setup')
 @elseif(!$current && $projects->isEmpty() && auth()->user()->admin)
 <section class="card space-y-3"><h2>{{ __('Create your first application') }}</h2><p>{{ __('An application groups logs from one service. Give it a name, then connect a source.') }}</p><livewire:account :welcome="true" key="welcome-account" /></section>

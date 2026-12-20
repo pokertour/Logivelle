@@ -27,6 +27,11 @@
                 <button class="btn primary">{{ __('Add stream') }}</button>
             </form>
         @elseif(!$target->active)
+            @if(auth()->user()->admin)
+            <x-link class="btn" href="/admin/agents">{{ __('Connect an agent without a stream key') }}</x-link>
+            @else
+            <p class="muted">{{ __('An instance administrator can route an agent without a stream key.') }}</p>
+            @endif
             <p>{{ __('Generate a private key so your server can send logs to :stream.', ['stream'=>$target->name]) }}</p>
             <p class="muted">{{ __('Copy this key now. It will not be shown again.') }}</p>
             @if($target->key_expires_at)

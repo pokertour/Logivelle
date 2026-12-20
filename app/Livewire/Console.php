@@ -36,6 +36,8 @@ class Console extends Component
 
     public string $alert = '';
 
+    public string $appFilter = '';
+
     public string $search = '';
 
     public string $level = '';
@@ -58,7 +60,7 @@ class Console extends Component
 
     public int $quota = 1000;
 
-    public string $since = '';
+    use LogWindow;
 
     public function purge()
     {
@@ -179,7 +181,7 @@ class Console extends Component
         $this->validate(['stream' => ['required', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)]]);
         DB::transaction(function () {
             abort_unless(DB::table('projects')->where('deleting', false)->lockForUpdate()->find($this->project), 409);
-            DB::table('streams')->insert(['name' => $this->stream, 'project_id' => $this->project]);
+            DB::table('streams')->insert(['preset' => 'auto', 'name' => $this->stream, 'project_id' => $this->project]);
         });
         Security::record('stream.created', 'project:'.$this->project);
         $this->reset('stream');
@@ -300,7 +302,7 @@ class Console extends Component
         if ($key === 'mode') {
             $this->reset('status');
         }
-        if (in_array($key, ['since', 'search', 'env', 'level', 'status', 'source', 'mode'])) {
+        if (in_array($key, ['parseState', 'httpCode', 'releaseFilter', 'appFilter', 'since', 'search', 'env', 'level', 'status', 'source', 'mode'])) {
             $this->resetPage();
             $this->detail = null;
         }
@@ -308,7 +310,7 @@ class Console extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'source', 'env', 'level', 'since', 'status', 'detail');
+        $this->reset('parseState', 'httpCode', 'releaseFilter', 'appFilter', 'startAt', 'endAt', 'search', 'source', 'env', 'level', 'since', 'status', 'detail');
         $this->resetPage();
     }
 
@@ -324,20 +326,43 @@ class Console extends Component
             $stream->active = $stream->active && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString());
         }
         $base = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')->join('streams as s', 'i.stream_id', '=', 's.id')->join('projects as p', 's.project_id', '=', 'p.id')->whereIn('s.id', $streams->pluck('id'));
+        $agentLinked = $current && $this->setup && DB::table('agent_routes')->whereIn('stream_id', $streams->pluck('id'))->exists();
         $received = $this->setup && $access === 'admin' ? (clone $base)->min('e.id') : null;
-        $end = now()->startOfHour();
-        $start = $end->copy()->subHours(23);
-        $recent = (clone $base)->whereBetween('e.received', [$start, now()]);
-        $hour = match (DB::getDriverName()) {
-            'sqlite' => "strftime('%H', e.received)",
-            'pgsql' => 'extract(hour from e.received)',
-            default => 'hour(e.received)',
-        };
-        $series = [];
-        for ($i = 0; $i < 24; $i++) {
-            $series[$start->copy()->addHours($i)->hour] = [0, 0, 0];
+        $query = Operations::search(clone $base, $this->search);
+        if ($this->mode === 'issues' || $this->status !== '') {
+            $query->whereColumn('i.severity', '>=', 'p.incident_rank');
         }
-        foreach ((clone $recent)->selectRaw("$hour as bucket, e.level, count(*) as amount")->groupByRaw("$hour, e.level")->get() as $row) {
+        foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
+            if ($v !== '') {
+                $query->where($k, $v);
+            }
+        }
+        if (! $current && $this->appFilter !== '') {
+            $query->where('s.project_id', $this->appFilter);
+        }
+        $this->filterWindow($query);
+        $recent = clone $query;
+        [$start, $end] = $this->windowBounds();
+        if (! $start) {
+            $first = (clone $recent)->min('e.received');
+            $start = $first ? \Carbon\CarbonImmutable::parse($first, 'UTC') : $end->subDay();
+            $start = min($start, $end->subDay());
+        }
+        $width = max(1, (int) ceil(($end->timestamp - $start->timestamp + 1) / 24));
+        $epoch = match (DB::getDriverName()) {
+            'sqlite' => "cast(strftime('%s', e.received) as integer)",
+            'pgsql' => 'extract(epoch from e.received)',
+            default => "timestampdiff(second, '1970-01-01', e.received)",
+        };
+        $bucket = DB::getDriverName() === 'sqlite'
+            ? "cast(($epoch - {$start->timestamp}) / $width as integer)"
+            : "floor(($epoch - {$start->timestamp}) / $width)";
+        $series = array_fill(0, 24, [0,0,0]);
+        $ticks = [];
+        foreach ($series as $i => $_) {
+            $ticks[] = $start->addSeconds($i * $width)->format($width < 60 ? 'H:i:s' : ($width < 3600 ? 'H:i' : 'm-d H:i'));
+        }
+        foreach ((clone $recent)->selectRaw("$bucket as bucket, e.level, count(*) as amount")->groupByRaw("$bucket, e.level")->get() as $row) {
             $index = match ($row->level) {
                 'warning' => 1,
                 'debug','info','notice' => 0,
@@ -362,21 +387,9 @@ class Console extends Component
             $drivers = $access === 'reader' ? [] : Tickets::destinations($this->project);
             $people = $access === 'reader' ? [] : $this->candidates()->pluck('name', 'id');
         }
-        $query = Operations::search(clone $base, $this->search);
-        if ($this->mode === 'issues' || $this->status !== '') {
-            $query->whereColumn('i.severity', '>=', 'p.incident_rank');
-        }
-        foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
-            if ($v !== '') {
-                $query->where($k, $v);
-            }
-        }
-        if (in_array($this->since, ['1', '24', '168'], true)) {
-            $query->where('e.received', '>=', now()->subHours((int) $this->since));
-        }
         $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy($this->mode === 'issues' ? 'e.issue_id' : 'e.id');
         $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'i.regression', 'i.severity', 'p.incident_rank', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
 
-        return view('livewire.console', compact('received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        return view('livewire.console', compact('ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

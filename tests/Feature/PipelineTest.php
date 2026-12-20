@@ -32,6 +32,46 @@ class PipelineTest extends TestCase
         return $this->call('POST', '/api/v1/'.$path, [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer key1', 'CONTENT_TYPE' => $type], $text);
     }
 
+    public function test_built_in_formats_require_no_saved_parser(): void
+    {
+        $ui = Livewire::test(Pipeline::class, ['project' => 1]);
+        foreach (LogParser::formats() as $format) {
+            $ui->set('parser', $format)->call('assign')->assertHasNoErrors();
+            $this->assertDatabaseHas('streams', ['id'=>1,'preset'=>$format,'parser_id'=>null]);
+        }
+        $ui->set('parser','laravel')->call('assign');
+        $this->logs('[2026-03-15 14:32:18] production.ERROR: Failed')->assertCreated();
+        $this->assertDatabaseHas('events',['message'=>'Failed','level'=>'error']);
+        $this->assertDatabaseCount('parsers', 0);
+        $ui->set('parser','auto')->call('assign');
+        $this->logs("2026-12-20T15:28:39+0100 vm-docker-03 sshd[1637807]: Accepted publickey\nOther text")->assertCreated();
+        $this->assertDatabaseHas('events',['message'=>'Accepted publickey','parse_state'=>'matched']);
+        $this->assertDatabaseHas('events',['message'=>'Other text','parse_state'=>'unmatched']);
+        $ui->call('examples')->assertSee('sshd[1637807]');
+        $ui->set('stream',2)->call('examples')->assertForbidden();
+    }
+
+    public function test_preview_keeps_valid_rows_next_to_failures(): void
+    {
+        $data = \App\ParserPreview::inspect("[2026-03-15 14:32:18] production.ERROR: Failed\nother", ['kind'=>'laravel']);
+        $this->assertSame(['Matched'=>1,'Failed'=>1], $data['counts']);
+        $this->assertContains(['level','ERROR'],$data['rows'][0]['parts']);
+        $this->assertSame(['laravel',65,'monolog'],$data['suggestion']);
+    }
+
+    public function test_time_range_applies_to_both_rows_and_metrics(): void
+    {
+        $this->logs('previous')->assertCreated();
+        $this->travel(2)->hours();
+        $this->logs('current')->assertCreated();
+        $ui = Livewire::test(Console::class, ['project'=>1])->call('period','15m')
+            ->assertViewHas('stats',fn($s)=>$s->total===1)->assertSee('current')->assertDontSee('previous');
+        $ui->call('period','custom',now()->subHours(3)->format('Y-m-d\TH:i:s'),now()->subHour()->format('Y-m-d\TH:i:s'))
+            ->assertSee('previous')->assertViewHas('stats',fn($s)=>$s->total===1);
+        $ui->call('period','custom','bad','dates')->assertHasErrors();
+        $ui->call('clearFilters')->assertViewHas('stats',fn($s)=>$s->total===2);
+    }
+
     public function test_parser_and_storage()
     {
         $this->get('/1/pipeline')->assertOk()->assertSee('gzip');

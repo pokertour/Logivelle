@@ -41,7 +41,7 @@ class Pipeline extends Component
 
     public string $host = '';
 
-    public ?int $parser = null;
+    public ?string $parser = null;
 
     public ?int $hours = null;
 
@@ -64,8 +64,16 @@ class Pipeline extends Component
             $this->target = $app->destination_id;
             return;
         }
-        $this->stream = $this->query('streams')->value('id');
+        $this->stream = request()->integer('source')
+            ? ($this->query('streams')->find(request()->integer('source'))?->id ?? abort(404))
+            : $this->query('streams')->value('id');
         $this->updatedStream();
+        if ($this->admin() && request()->integer('example')) {
+            if (ctype_digit((string) $this->parser)) {
+                $this->edit((int) $this->parser);
+            }
+            $this->examples(request()->integer('example'));
+        }
     }
 
     private function application()
@@ -92,7 +100,8 @@ class Pipeline extends Component
     {
         $this->application();
         $stream = $this->query('streams')->find($this->stream);
-        $this->parser = $stream?->parser_id;
+        $this->parser = $stream?->preset ?? $stream?->parser_id;
+        $this->sample = '';
         $this->hours = $stream?->retention_hours;
     }
 
@@ -100,11 +109,20 @@ class Pipeline extends Component
     {
         $this->guard();
         $this->validate(['hours' => 'nullable|integer|min:1|max:87600', 'stream' => 'required|integer']);
-        if ($this->parser !== null) {
-            abort_unless($this->query('parsers')->find($this->parser), 403);
+        $preset = null;
+        $custom = null;
+        if ($this->parser !== null && $this->parser !== '') {
+            if (ctype_digit($this->parser)) {
+                $custom = $this->query('parsers')->find($this->parser)?->id ?? abort(403);
+            } else {
+                abort_unless(in_array($this->parser, LogParser::formats(), true), 422);
+                $preset = $this->parser;
+            }
         }
-        abort_unless($this->query('streams')->find($this->stream), 403);
-        $this->query('streams')->where('id', $this->stream)->update(['parser_id' => $this->parser, 'retention_hours' => $this->hours]);
+        $this->query('streams')->find($this->stream) ?? abort(403);
+        $this->query('streams')->where('id', $this->stream)->update([
+            'preset' => $preset, 'parser_id' => $custom, 'retention_hours' => $this->hours,
+        ]);
         $this->dispatch('toast', message: __('Saved'));
     }
 
@@ -227,6 +245,40 @@ class Pipeline extends Component
         $this->reset('destinationName', 'folder', 'host', 'username', 'region', 'bucket');
     }
 
+    public function examples(?int $eventId = null, int $limit = 10): void
+    {
+        $this->guard();
+        abort_unless($this->query('streams')->find($this->stream), 403);
+        $events = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')
+            ->where('i.stream_id', $this->stream)->when($eventId, fn ($q) => $q->where('e.id', $eventId))
+            ->orderByDesc('e.id')->limit(min(20, max(1, $limit)))->get(['e.*', 'i.stream_id']);
+        $lines = [];
+        foreach ($events as $event) {
+            try {
+                $data = json_decode(Archive::payload($event), true, 512, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                $this->reportError('sample', __('Archive unavailable.'));
+                return;
+            }
+            $raw = $data['context']['_raw'] ?? null;
+            $lines[] = is_string($raw) ? $raw : ($data['message'] ?? $event->message);
+        }
+        if (! $lines || strlen(implode("\n", $lines)) > 65536) {
+            $this->reportError('sample', __('No examples or sample too large. Select one log.'));
+            return;
+        }
+        if (! $this->editing) {
+            if ($this->parser === 'auto') {
+                $votes = array_count_values(array_map(fn ($line) => LogParser::detect($line)[0], $lines));
+                arsort($votes);
+                $this->definition['kind'] = array_key_first($votes);
+            } elseif (in_array($this->parser, LogParser::formats(), true)) {
+                $this->definition['kind'] = $this->parser;
+            }
+        }
+        $this->sample = implode("\n", $lines);
+    }
+
     public function render()
     {
         $app = $this->application();
@@ -236,21 +288,25 @@ class Pipeline extends Component
             return view('livewire.storage', compact('app', 'targets'));
         }
         $admin = $this->admin();
-        $streams = $this->query('streams')->get(['id', 'name', 'parser_id', 'retention_hours']);
+        $streams = $this->query('streams')->get(['id', 'name', 'parser_id', 'preset', 'retention_hours']);
         $parsers = $this->query('parsers')->get(['id', 'name'])->keyBy('id');
         $versions = $this->editing && $admin ? DB::table('parser_versions')->where('parser_id', $this->editing)->latest('id')->get(['id', 'created_at']) : [];
+        $recent = $admin && $streams->contains('id', $this->stream)
+            ? DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')
+                ->where('i.stream_id', $this->stream)->orderByDesc('e.id')->limit(20)
+                ->get(['e.id', 'e.received', 'e.level', 'e.parse_state']) : collect();
+        $drift = $recent->count() === 20 && $recent->take(5)->where('parse_state', 'unmatched')->count() >= 4
+            && $recent->slice(5)->where('parse_state', 'matched')->count() >= 12;
         $preview = null;
         if ($admin && $this->sample !== '') {
             try {
-                $config = $this->validatedDefinition();
-                $lines = ($config['multiline'] ?? false) ? [$this->sample] : preg_split('/\r?\n/', trim($this->sample), 6);
-                $preview = array_map(fn ($line) => LogParser::parse($line, $config) ?? __('Excluded'), array_slice($lines, 0, 5));
+                $preview = \App\ParserPreview::inspect($this->sample, $this->validatedDefinition());
             } catch (ValidationException $e) {
                 $preview = $e->getMessage();
             }
         }
         $stats = Archive::stats($this->project);
 
-        return view('livewire.pipeline',compact('stats','app','streams','parsers','versions','preview','admin'));
+        return view('livewire.pipeline',compact('drift','recent','stats','app','streams','parsers','versions','preview','admin'));
     }
 }

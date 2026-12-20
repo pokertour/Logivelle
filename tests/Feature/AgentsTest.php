@@ -22,9 +22,12 @@ class AgentsTest extends TestCase
         $this->post('/admin/agents', $route)->assertRedirect();
         $this->get('/admin/agents')->assertOk()->assertSee('Shop/api');
         $this->withToken($key)->postJson('/api/v1/agents/sync', ['version' => '0.2.0', 'sources' => ['Shop/api'], 'queued' => 1, 'dropped' => 0])->assertOk()->assertJsonPath('routes.0.id', 1);
+        $page = \Livewire\Livewire::test(\App\Livewire\Console::class, ['project'=>1])
+            ->assertDontSee('setup-guide')->assertSee('/1/agents');
         $payload = ['logs' => ['Hello'], 'environment' => 'test', 'origin' => 'demo'];
         $url = '/api/v1/agents/1/logs/batch';
         $this->withToken($key)->postJson($url, $payload)->assertCreated();
+        $page->call('$refresh')->assertDontSee('setup-guide')->assertSee('Hello');
         $this->assertDatabaseHas('events', ['environment' => 'test', 'message' => 'Hello']);
         $this->withToken($key)->postJson('/api/v1/logs/batch', $payload)->assertUnauthorized();
         $this->post('/admin/agents', ['action' => 'create', 'name' => 'other']);

@@ -14,7 +14,7 @@
 @endif
 @if(in_array('chart',$widgets,true))
 <section class="panel activity">
-<div class="line"><h2>{{ __('Hourly activity') }}</h2>
+<div class="line"><h2>{{ __('Activity') }}</h2>
 <div class="legend">
 @foreach([__('Information'),__('Warnings'),__('Errors')] as $i=>$type)
 <span><i class="c{{ $i }}"></i>{{ $type }} <b>{{ $format($totals[$i]) }}</b></span>
@@ -29,8 +29,8 @@
 @foreach($values as $i=>$value)
 <span class="c{{ $i }}" style="height:{{ 100*$value/$peak }}%"></span>
 @endforeach
-<small>{{ sprintf('%02dh',$hour) }}</small>
-<div class="tip">{{ $hour }} h UTC · {{ array_sum($values) }} {{ __('events') }}<br>{{ $values[0] }} {{ __("Information") }}<br>{{ $values[1] }} {{ __('warnings') }}<br>{{ $values[2] }} {{ __('errors') }}</div>
+@if($hour%4===0)<small>{{ $ticks[$hour] }}</small>@endif
+<div class="tip">{{ $ticks[$hour] }} UTC · {{ array_sum($values) }} {{ __('events') }}<br>{{ $values[0] }} {{ __("Information") }}<br>{{ $values[1] }} {{ __('warnings') }}<br>{{ $values[2] }} {{ __('errors') }}</div>
 </div>
 @endforeach
 </div>
