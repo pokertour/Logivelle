@@ -1,6 +1,6 @@
 # Send logs from a server
 
-In **Streams and settings**, create a stream and save its key in the sending application's secret store. Open **Integrations** next to the stream for copyable commands and a receipt check. Each stream has its own key. Do not put keys in frontend JavaScript, mobile binaries or Git.
+Use **Your first log** on an empty application or **Streams and settings** to create a stream and save its key in the sending application's secret store. Open **Integrations** next to the stream for copyable commands and a receipt check. Each stream has its own key. Do not put keys in frontend JavaScript, mobile binaries or Git.
 
 ![Stream setup and test receipt](../docs/images/integrations.png)
 
@@ -14,7 +14,7 @@ bash integrations/curl.sh
 unset LOGIVELLE_KEY
 ```
 
-Look for HTTP 201 and accepted=1. Choose **Check again** to verify the latest UTC receipt of “Logivelle connection test” in that stream. The timestamp can include a previous test. The test is a real info event subject to retention and quota.
+Look for HTTP 201 and accepted=1. The visible receipt panel checks every five seconds until a new test arrives. Use **View log** to inspect it or **Check again** to verify the latest UTC receipt of “Logivelle connection test” in that stream. The timestamp can include a previous test. The test is a real info event subject to retention and quota.
 
 ## Laravel
 

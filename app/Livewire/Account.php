@@ -13,6 +13,9 @@ class Account extends Component
     #[Locked]
     public bool $profile = false;
 
+    #[Locked]
+    public bool $welcome = false;
+
     public string $name = '';
 
     public function password(string $current, string $password)

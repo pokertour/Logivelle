@@ -19,6 +19,11 @@
 @include('console.detail')
 @else
 <div class="period muted">{{ __('24 hours · including the current hour · UTC') }}</div>
+@if($current && $setup && $access==='admin')
+@include('console.setup')
+@elseif(!$current && $projects->isEmpty() && auth()->user()->admin)
+<section class="card space-y-3"><h2>{{ __('Create your first application') }}</h2><p>{{ __('An application groups logs from one service. Give it a name, then connect a source.') }}</p><livewire:account :welcome="true" key="welcome-account" /></section>
+@endif
 @include('console.activity')
 <section class="panel journal">
 <div class="line toolbar">

@@ -15,6 +15,9 @@ class Integration extends Component
     #[Locked]
     public int $stream;
 
+    #[Locked]
+    public ?int $baseline = null;
+
     public function render()
     {
         $application = Alerts::projects(auth()->user())->find($this->project) ?? abort(403);
@@ -23,7 +26,9 @@ class Integration extends Component
         $source->active = $source->active && (! $source->key_expires_at || $source->key_expires_at > now()->toDateTimeString());
         $received = DB::table('events')->join('issues', 'events.issue_id', '=', 'issues.id')
             ->where('issues.stream_id', $this->stream)
-            ->where('events.message', 'Logivelle connection test')->max('received');
+            ->where('events.message', 'Logivelle connection test')->orderByDesc('events.id')
+            ->first(['events.id', 'events.received']);
+        $this->baseline ??= $received->id ?? 0;
 
         return view('livewire.integration', compact('application', 'source', 'received'));
     }

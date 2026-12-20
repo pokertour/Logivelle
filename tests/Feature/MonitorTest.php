@@ -24,6 +24,26 @@ class MonitorTest extends TestCase
         }
     }
 
+    public function test_guide_waits_for_a_log_from_this_application_and_protects_existing_keys(): void
+    {
+        $this->actingAs(User::factory()->create(['admin' => true]));
+        DB::table('projects')->insert(['id' => 3, 'name' => 'New service']);
+        $guide = Livewire::test(Console::class, ['project' => 3])
+            ->assertSee('api-production', false)
+            ->set('stream', 'worker')->call('addStream');
+        $id = DB::table('streams')->where('project_id', 3)->value('id');
+        $guide->call('rotate', $id, false, true)->assertDispatched('key-created');
+        $digest = DB::table('streams')->find($id)->digest;
+        $guide->call('rotate', $id, false, true)->assertNotDispatched('key-created');
+        $this->assertSame($digest, DB::table('streams')->find($id)->digest);
+        $this->withToken('key1')->postJson('/api/v1/events', ['level' => 'info', 'message' => 'Other service'])->assertCreated();
+        $guide->call('$refresh')->assertSee('LOGIVELLE_KEY');
+        DB::table('streams')->where('id', $id)->update(['digest' => hash('sha256', 'worker-key')]);
+        $this->withToken('worker-key')->postJson('/api/v1/events', ['level' => 'info', 'message' => 'Ready'])->assertCreated();
+        $guide->call('$refresh')->assertSee('?detail=')->assertDontSee('LOGIVELLE_KEY');
+        Livewire::test(Console::class, ['project' => 3])->assertDontSee('setup-guide');
+    }
+
     public function test_integration_receipts_are_scoped_to_the_stream(): void
     {
         $user = User::factory()->create();

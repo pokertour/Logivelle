@@ -2,7 +2,7 @@
 @php
 $clients = ['curl'=>'cURL','laravel'=>'Laravel','php'=>'PHP','node'=>'Node.js','python'=>'Python'];
 $read = fn($file) => file_get_contents(base_path('integrations/'.$file));
-$bash = 'export LOGIVELLE_URL='.escapeshellarg(rtrim(config('app.url'),'/')).PHP_EOL.'read -rsp "Stream key: " LOGIVELLE_KEY'.PHP_EOL.'export LOGIVELLE_KEY';
+$bash = 'export LOGIVELLE_URL='.escapeshellarg(rtrim(config('app.url'),'/')).PHP_EOL.'read -rsp "Stream key: " LOGIVELLE_KEY; echo'.PHP_EOL.'export LOGIVELLE_KEY';
 $tests = [
     'curl' => $read('curl.sh'),
     'laravel' => 'php artisan tinker --execute="Log::info(\'Logivelle connection test\');"',
@@ -12,7 +12,9 @@ $tests = [
 ];
 @endphp
 <div class="line flex-wrap"><h1>{{ $application->name }} / {{ $source->name }}</h1>
-<x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div>
+<div class="flex flex-wrap gap-2">
+<x-link class="btn" :href="'/'.$project.'/agents'">Logivelle Agent</x-link>
+<x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div></div>
 <div class="tabs flex-wrap">
 @foreach($clients as $id=>$name)
 <button type="button" @click="client='{{ $id }}'" :class="{active: client==='{{ $id }}'}" :aria-pressed="client==='{{ $id }}'">{{ $name }}</button>
@@ -53,10 +55,24 @@ $tests = [
 </div>
 @endforeach
 <p class="muted">{{ __('Run the command on the sending server, then check the timestamp below.') }}</p>
-<div class="line flex-wrap">
-<div><b>{{ __('Last test received') }}</b>
-<p class="{{ $received?'text-emerald-500':'muted' }}">{{ $received ? $received.' UTC' : __('No test received yet') }}</p></div>
+<div class="line flex-wrap gap-2" @if($source->active && ($received?->id ?? 0) <= $baseline) wire:poll.visible.5s @endif>
+<div role="status"><b>{{ __('Last test received') }}</b>
+<p class="{{ $received?'text-emerald-500':'muted' }}">{{ $received ? $received->received.' UTC' : __('No test received yet') }}</p>
+@if(($received?->id ?? 0) > $baseline)
+<strong class="text-emerald-500">{{ __('New test received') }}</strong>
+@elseif($source->active)
+<p class="muted">{{ __('Waiting for a new test on this stream…') }}</p>
+@endif
+</div>
+<div class="flex flex-wrap gap-2">
+@if($received)
+<x-link class="btn" :href="'/'.$project.'?detail='.$received->id">{{ __('View log') }}</x-link>
+@endif
 <button class="btn primary" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Check again') }}</button>
 </div>
+</div>
+<details><summary>{{ __('No log yet?') }}</summary>
+<p>{{ __('Check the server URL and proxy. For HTTP 401, verify the stream key. If lost, rotate it in settings and update your senders.') }}</p>
+</details>
 </section>
 </div>

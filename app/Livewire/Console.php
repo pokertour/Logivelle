@@ -25,6 +25,9 @@ class Console extends Component
     #[Locked]
     public ?int $project = null;
 
+    #[Locked]
+    public bool $setup = false;
+
     public string $stream = '';
 
     public string $email = '';
@@ -94,6 +97,8 @@ class Console extends Component
             }
             $this->quota = $p->quota;
             if ($this->access() === 'admin') {
+                $this->setup = ! $this->showSettings && ! $p->deleting && $this->mode === 'events'
+                    && ! DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->exists();
                 $this->alert = $p->alert ?? '';
             }
         }
@@ -196,15 +201,19 @@ class Console extends Component
         $this->dispatch('toast', message: $pending ? __('Archive cleanup pending') : __('Stream deleted'));
     }
 
-    public function rotate(int $id, bool $revoke = false)
+    public function rotate(int $id, bool $revoke = false, bool $firstOnly = false)
     {
         $this->manage();
         $token = 'lv_'.bin2hex(random_bytes(32));
         $days = Security::policy()->key_days;
-        $changed = $this->streams()->where('deleting', false)->where('id', $id)->update([
+        $changed = $this->streams()->where('deleting', false)->where('id', $id)
+            ->when($firstOnly, fn ($query) => $query->whereNull('digest'))->update([
             'digest' => $revoke ? null : hash('sha256', $token),
             'key_expires_at' => $days && ! $revoke ? now()->addDays($days) : null,
         ]);
+        if (! $changed && $firstOnly) {
+            $this->reportError('stream', __('Stream changed. Check its settings.'));
+        }
         if ($changed) {
             Security::record($revoke ? 'key.revoked' : 'key.rotated', 'stream:'.$id);
             $this->dispatch('toast', message: __('Saved'));
@@ -315,6 +324,7 @@ class Console extends Component
             $stream->active = $stream->active && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString());
         }
         $base = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')->join('streams as s', 'i.stream_id', '=', 's.id')->join('projects as p', 's.project_id', '=', 'p.id')->whereIn('s.id', $streams->pluck('id'));
+        $received = $this->setup && $access === 'admin' ? (clone $base)->min('e.id') : null;
         $end = now()->startOfHour();
         $start = $end->copy()->subHours(23);
         $recent = (clone $base)->whereBetween('e.received', [$start, now()]);
@@ -367,6 +377,6 @@ class Console extends Component
         $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy($this->mode === 'issues' ? 'e.issue_id' : 'e.id');
         $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'i.regression', 'i.severity', 'p.incident_rank', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
 
-        return view('livewire.console', compact('series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        return view('livewire.console', compact('received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

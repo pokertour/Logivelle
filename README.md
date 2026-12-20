@@ -68,7 +68,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.4.1, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.4.1` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.4.2, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.4.2` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -93,6 +93,12 @@ The app runs migrations before serving traffic. Compose binds port 8080 to loopb
 Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2FA enrollment when prompted, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
 **Upgrading from Apache** — Back up SQLite and any local archives, stop the old container and remove the old host cron entry. Reuse its APP_KEY and logivelle-data volume. Copy any archives stored inside the old container into /data/archives with the same relative paths and grant the new www-data user access. The internal HTTP port is now 8000.
+
+### First application
+
+From the empty overview, name your application. In **Your first log**, create a stream such as api-production, generate a key and save it securely. Run the provided Bash command on the sending server and paste the key at the hidden prompt. Choose **View log** once the event arrives. Application administrators can resume setup by reopening an empty application.
+
+![First application setup](docs/images/setup.png)
 
 ## Send your first event
 

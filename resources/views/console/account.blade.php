@@ -7,7 +7,7 @@
 <button class="btn">{{ __('Change') }}</button>
 </form></section>
 @elseif(auth()->user()->admin)
-<details class="mt-4"><summary class="nav"><flux:icon.plus-circle class="size-5"/>{{ __('New application') }}</summary>
+<details class="mt-4" @if($welcome) open @endif><summary class="nav"><flux:icon.plus-circle class="size-5"/>{{ __('New application') }}</summary>
 <form class="space-y-2 mt-3" wire:submit="create"><input class="ctrl w-full" aria-label="{{ __('Application name') }}" placeholder="{{ __('Application name') }}" wire:model="name" required><button class="btn primary">{{ __('Create') }}</button></form></details>
 @endif
 </div>
