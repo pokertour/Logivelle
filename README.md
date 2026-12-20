@@ -23,6 +23,8 @@ These screenshots use fictional data. Switch between English and French in the h
 
 ## Ingestion security
 
+Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) require Ed25519 and ML-DSA-65 on each batch. Use Agent 0.6+ and OpenSSL 3.5+ on both hosts. Enroll with Hybrid selected before enforcing it per stream. Existing modes remain unchanged.
+
 [Configure signed ingestion, IP restrictions and mutual TLS](docs/ingestion-security.md). Upgrade the server first. Existing streams default to standard authentication. Enroll each upgraded agent before enforcing signed requests. A server-observed authentication label in the event drawer distinguishes signed events from bearer submissions.
 
 ## Managed agents
@@ -31,7 +33,7 @@ These screenshots use fictional data. Switch between English and French in the h
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.5.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.6.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 

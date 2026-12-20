@@ -23,7 +23,7 @@ final class IngestionIdentity
         abort($status);
     }
 
-    private static function verify(Request $request, string $key, string $target, ?int $project = null): void
+    private static function verify(Request $request, string $key, string $target, ?int $project = null, ?string $pq = null): void
     {
         $ts = $request->header('X-Logivelle-Time', '');
         $nonce = $request->header('X-Logivelle-Nonce', '');
@@ -35,8 +35,16 @@ final class IngestionIdentity
             self::deny('invalid_envelope', $target, 401, $project);
         }
         $message = implode("\n", ['logivelle-v1', 'POST', $request->getPathInfo(), $request->header('Content-Type', ''), hash('sha256', $request->bearerToken()), $ts, $nonce, hash('sha256', $request->getContent())]);
+        if ($pq !== null) {
+            $message = "logivelle-hybrid-v1\n".$key."\n".hash('sha256', base64_decode($pq))."\n".$message;
+        } elseif ($request->hasHeader('X-Logivelle-MLDSA65')) {
+            self::deny('unexpected_signature', $target, 401, $project);
+        }
         if (! sodium_crypto_sign_verify_detached(hex2bin($signature), $message, hex2bin($key))) {
             self::deny('bad_signature', $target, 401, $project);
+        }
+        if ($pq !== null && ! HybridSignature::verify($pq, $message, $request->header('X-Logivelle-MLDSA65', ''))) {
+            self::deny('invalid_hybrid_signature', $target, 401, $project);
         }
         if (! DB::table('ingest_nonces')->insertOrIgnore(['digest' => hash('sha256', $key.':'.$nonce), 'expires_at' => now()->addMinutes(5)])) {
             self::deny('replay', $target, 409, $project);
@@ -57,16 +65,21 @@ final class IngestionIdentity
             if (! $request->isJson() || ! is_string($key)) {
                 self::deny('invalid_enrollment', $target);
             }
-            self::verify($request, $key, $target);
+            $hybrid = str_starts_with($request->bearerToken(), 'lv_hybrid_');
+            $pq = $request->json('ml_dsa_65');
+            if ($hybrid ? (! is_string($pq) || ! HybridSignature::validKey($pq)) : $pq !== null) {
+                self::deny('invalid_enrollment', $target);
+            }
+            self::verify($request, $key, $target, null, $pq);
             $changed = DB::table('agents')->where('id', $agent->id)->where('digest', $digest)->whereNull('signing_key')->where('enroll_until', '>', now())->update([
-                'signing_key' => $key, 'digest' => hash('sha256', 'lv_id_'.$digest), 'enroll_until' => null,
+                'pq_key' => $pq, 'signing_key' => $key, 'digest' => hash('sha256', 'lv_id_'.$digest), 'enroll_until' => null,
             ]);
             abort_unless($changed, 409);
             Security::record('agent.enrolled', $target);
         } elseif ($request->is('api/v1/agents/enroll')) {
             self::deny('invalid_enrollment', $target);
         } elseif ($agent->signing_key) {
-            self::verify($request, $agent->signing_key, $target);
+            self::verify($request, $agent->signing_key, $target, null, $agent->pq_key);
         } elseif ($request->hasHeader('X-Logivelle-Signature')) {
             self::deny('unbound_key', $target);
         }
@@ -103,23 +116,29 @@ final class IngestionIdentity
         if (($stream->agents_only && ! $agent) || ($stream->source_networks && ! IpUtils::checkIp($ip, explode(',', $stream->source_networks)))) {
             self::deny('source_denied', $target, 403, $project);
         }
+        $hybrid = in_array($stream->ingest_mode, ['hybrid', 'hybrid_strict'], true);
+        $pq = $agent ? $agent->pq_key : ($hybrid ? $stream->pq_key : null);
+        if ($hybrid && ! $pq) {
+            self::deny('hybrid_required', $target, 403, $project);
+        }
         $key = $agent?->signing_key;
-        if (! $agent && ($stream->ingest_mode !== 'standard' || $request->hasHeader('X-Logivelle-Signature'))) {
+        if (! $agent && ($stream->ingest_mode !== 'standard' || $request->hasHeader('X-Logivelle-Signature') || $request->hasHeader('X-Logivelle-MLDSA65'))) {
             $key = $stream->signing_key;
             if (! $key) {
                 self::deny('missing_identity', $target, 403, $project);
             }
-            self::verify($request, $key, $target, $project);
+            self::verify($request, $key, $target, $project, $pq);
         }
         if (! $key && $stream->ingest_mode !== 'standard') {
             self::deny('signature_required', $target, 403, $project);
         }
-        $strict = $stream->ingest_mode === 'strict';
+        $strict = in_array($stream->ingest_mode, ['strict', 'hybrid_strict'], true);
         if ($strict && (! $stream->client_cert || ! hash_equals($stream->client_cert, strtolower((string) $cert)))) {
             self::deny('certificate_denied', $target, 403, $project);
         }
 
         return ['source_ip' => $ip, 'source_agent' => $agent?->id, 'source_key' => $key ? hash('sha256', hex2bin($key)) : null,
-            'source_auth' => $strict ? 'mtls' : ($key ? 'signed' : 'bearer')];
+            'source_pq' => $pq ? hash('sha256', base64_decode($pq)) : null,
+            'source_auth' => $pq ? ($strict ? 'hybrid_mtls' : 'hybrid') : ($strict ? 'mtls' : ($key ? 'signed' : 'bearer'))];
     }
 }

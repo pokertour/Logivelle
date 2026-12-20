@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\HybridSignature;
 use App\Livewire\Pipeline;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class IngestionIdentityTest extends TestCase
@@ -108,5 +110,51 @@ class IngestionIdentityTest extends TestCase
         DB::table('members')->where('user_id', $manager->id)->update(['role' => 'reader']);
         Livewire::test(Pipeline::class, ['project' => 1])->set('agentsOnly', true)
             ->call('saveIngestion')->assertForbidden();
+    }
+
+    public function test_both_signatures_are_mandatory_and_replay_is_rejected(): void
+    {
+        if (! HybridSignature::available()) {
+            $this->markTestSkipped('Requires OpenSSL 3.5');
+        }
+        $tmp = sys_get_temp_dir().'/pq-'.bin2hex(random_bytes(8));
+        mkdir($tmp, 0700);
+        try {
+            $run = fn (...$args) => (new Process(['/usr/bin/openssl', ...$args]))->mustRun()->getOutput();
+            $run('genpkey', '-algorithm', 'ML-DSA-65', '-out', "$tmp/key");
+            $pub = substr($run('pkey', '-in', "$tmp/key", '-pubout', '-outform', 'DER'), 22);
+            $panel = Livewire::test(Pipeline::class, ['project' => 1])->set('ingestMode', 'hybrid')->set('directKey', $this->public)
+                ->call('saveIngestion')->assertHasErrors('pqKey')
+                ->set('pqKey', base64_encode($pub))->call('saveIngestion')->assertHasNoErrors();
+            $path = '/api/v1/events';
+            $body = ['message' => 'Hybrid', 'level' => 'info'];
+            $headers = $this->headersFor($path, $body);
+            $this->postJson($path, $body, $headers)->assertUnauthorized();
+            $msg = implode("\n", ['logivelle-hybrid-v1', $this->public, hash('sha256', $pub), 'logivelle-v1', 'POST', $path, 'application/json', hash('sha256', 'token'), $headers['X-Logivelle-Time'], $headers['X-Logivelle-Nonce'], hash('sha256', json_encode($body))]);
+            file_put_contents("$tmp/message", $msg);
+            $headers['X-Logivelle-Signature'] = bin2hex(sodium_crypto_sign_detached($msg, $this->secret));
+            $this->postJson($path, $body, $headers)->assertUnauthorized();
+            $headers['X-Logivelle-MLDSA65'] = base64_encode($run('pkeyutl', '-sign', '-inkey', "$tmp/key", '-rawin', '-in', "$tmp/message"));
+            $this->postJson($path, $body, array_diff_key($headers, ['X-Logivelle-Signature' => 1]))->assertUnauthorized();
+            $this->postJson($path, $body, ['X-Logivelle-MLDSA65' => base64_encode(random_bytes(3309))] + $headers)->assertUnauthorized();
+            $this->postJson($path, $body, $headers)->assertCreated();
+            $this->postJson($path, $body, $headers)->assertStatus(409);
+            $this->assertDatabaseHas('events', ['source_auth' => 'hybrid', 'source_pq' => hash('sha256', $pub)]);
+            $this->assertDatabaseCount('events', 1);
+        } finally {
+            foreach (glob("$tmp/*") as $file) {
+                unlink($file);
+            }
+            rmdir($tmp);
+        }
+    }
+
+    public function test_legacy_agent_cannot_submit_to_hybrid_stream(): void
+    {
+        DB::table('streams')->update(['ingest_mode' => 'hybrid', 'agents_only' => true]);
+        DB::table('agents')->insert(['id' => 1, 'name' => 'old', 'digest' => hash('sha256', 'old')]);
+        DB::table('agent_routes')->insert(['id' => 1, 'agent_id' => 1, 'source' => 's', 'stream_id' => 1, 'enabled' => true]);
+        $this->withToken('old')->postJson('/api/v1/agents/1/logs/batch',['logs' => ['test']])->assertForbidden();
+        $this->assertDatabaseCount('events',0);
     }
 }

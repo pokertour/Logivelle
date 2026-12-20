@@ -55,3 +55,38 @@ Http::withoutRedirecting()->timeout(5)->withToken($streamToken)->withHeaders([
 ~~~
 
 Load the HTTPS origin, bearer token and signing secret from trusted server configuration. For strict mode provide the client certificate and key through the HTTP client's TLS options. Never send these secrets to a browser.
+
+## Hybrid signatures
+
+Logivelle 0.10.0 adds two opt-in stream policies. **Hybrid** requires Ed25519 and ML-DSA-65 (FIPS 204). **Hybrid + mTLS** also requires the verified certificate pin. Existing strict streams retain Ed25519 + mTLS. No setting changes automatically. Signatures authenticate requests, without changing TLS confidentiality or making the whole system quantum resistant.
+
+### Deployment
+
+1. Upgrade every server replica and run migrations first. Never run old binaries against hybrid policies. Both application and agent need /usr/bin/openssl 3.5+ with ML-DSA-65, process execution and writable private temporary storage. Check with the command below. The published images include this dependency.
+2. Install [Agent 0.6+](https://github.com/pokertour/Logivelle-Agent#hybrid-enrollment) and select Hybrid when registering or rotating credentials. Existing Ed25519 agents keep their old mode until re-enrolled. Rotation revokes the previous credential immediately. Keep the queue volume and replace agent.key with the new token. Restart within one hour. Compare both fingerprints in the panel with the startup log.
+3. Verify new events before requiring Hybrid on the stream. For a strict stream use Hybrid + mTLS to keep certificate verification. Every managed sender must be hybrid and every direct integration must supply both signatures. No automatic fallback occurs. For direct senders coordinate the policy switch and sender configuration, or stage on a separate stream.
+4. Allow the signature headers through the gateway unchanged. The additional header contains 4,412 Base64 characters. Allow at least 8 KiB per header and account for other headers in the total limit. Batch events to amortize signing and verification. Each hybrid verification launches an OpenSSL process. Benchmark your workload before enabling high-volume streams.
+
+~~~sh
+/usr/bin/openssl list -signature-algorithms | grep ML-DSA-65
+~~~
+
+### Direct integration protocol
+
+Configure the lowercase Ed25519 public key and the standard padded Base64 encoding of the raw 1,952-byte ML-DSA-65 public key. Use separate private keys per stream. Do not paste PEM, DER or a private seed into the panel. Construct the exact message below with LF separators and no final LF. The last eight fields are the v1 message described above.
+
+~~~text
+logivelle-hybrid-v1
+<lowercase Ed25519 public key hex>
+<lowercase SHA-256 hex of raw ML-DSA-65 public key>
+logivelle-v1
+POST
+<path>
+<content type>
+<lowercase SHA-256 hex of bearer token>
+<Unix timestamp>
+<nonce>
+<lowercase SHA-256 hex of body>
+~~~
+
+Sign the same bytes independently with Ed25519 and pure ML-DSA-65 (empty context). Keep the original time, nonce and Ed25519 headers, replacing the Ed25519 signature with the one over this extended message. Set X-Logivelle-MLDSA65 to the standard Base64 encoding of the 3,309-byte ML-DSA-65 signature. Use OpenSSL pkeyutl -sign -rawin with the message in a private file, or an interoperable library. Never substitute a digest for the message. Managed enrollment includes ml_dsa_65 in its JSON body alongside public_key. A hybrid credential requires both signatures on enrollment, synchronization and every batch.

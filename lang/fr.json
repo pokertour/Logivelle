@@ -705,5 +705,10 @@
   "Enrollment deadline": "Fin de validité du jeton",
   "Legacy bearer. Upgrade the agent and rotate its key to enable signatures.": "Ancienne clé Bearer. Mettez à jour l’agent et renouvelez sa clé pour activer les signatures.",
   "Ingestion authentication alert": "Alerte d’authentification à l’ingestion",
-  "Ingestion requests rejected in the last hour": "Requêtes d’ingestion refusées au cours de la dernière heure"
+  "Ingestion requests rejected in the last hour": "Requêtes d’ingestion refusées au cours de la dernière heure",
+  "Hybrid": "Hybride",
+  "OpenSSL 3.5+ required": "OpenSSL 3.5 ou supérieur requis",
+  "Invalid ML-DSA-65 public key": "Clé publique ML-DSA-65 invalide",
+  "ML-DSA-65 public key (raw, Base64)": "Clé publique ML-DSA-65 (brute, Base64)",
+  "Hybrid enrollment requires Agent 0.6+ and OpenSSL 3.5+ on both hosts.": "L’enrôlement hybride nécessite l’agent 0.6 ou supérieur et OpenSSL 3.5 ou supérieur sur les deux machines."
 }

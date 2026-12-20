@@ -1,7 +1,8 @@
 FROM dunglas/frankenphp:1-php8.4-alpine AS base
 WORKDIR /app
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
-    && apk add --no-cache su-exec curl \
+    && apk add --no-cache su-exec curl openssl \
+    && openssl list -signature-algorithms | grep -q ML-DSA-65 \
     && install-php-extensions pcntl ftp opcache sodium \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 

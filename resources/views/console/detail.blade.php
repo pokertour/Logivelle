@@ -35,9 +35,10 @@
 </header>
 <section class="space-y-4" wire:key="selected-{{ $selected->id }}" x-init="$el.closest('dialog').scrollTop=0">
 @if($selected->source_auth ?? null)
-<details class="muted break-all"><summary>{{ __('Ingestion security') }} · {{ ['bearer'=>'Bearer','signed'=>'Ed25519','mtls'=>'Ed25519 + mTLS'][$selected->source_auth] }}</summary>
+<details class="muted break-all"><summary>{{ __('Ingestion security') }} · {{ ['bearer'=>'Bearer','signed'=>'Ed25519','mtls'=>'Ed25519 + mTLS','hybrid'=>'Ed25519 + ML-DSA-65','hybrid_mtls'=>'Ed25519 + ML-DSA-65 + mTLS'][$selected->source_auth] }}</summary>
 <p>IP · {{ $selected->source_ip }} @if($selected->source_agent) · Agent #{{ $selected->source_agent }} @endif</p>
-@if($selected->source_key)<code>SHA-256 · {{ $selected->source_key }}</code>@endif</details>
+@if($selected->source_key)<code>Ed25519 SHA-256 · {{ $selected->source_key }}</code>@endif
+@if($selected->source_pq)<br><code>ML-DSA-65 SHA-256 · {{ $selected->source_pq }}</code>@endif</details>
 @endif
 <time class="muted">{{ $selected->received }} UTC</time>
 <div class="flex items-center flex-wrap gap-3"><span class="badge {{ $selected->level }}">{{ $selected->level }}</span><h2>{{ $selected->message }}</h2></div>
