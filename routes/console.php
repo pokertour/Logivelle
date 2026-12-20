@@ -44,3 +44,14 @@ Schedule::call(function () {
     \Illuminate\Support\Facades\DB::table('notices')->where('created_at', '<', now()->subDays(30))->delete();
     \Illuminate\Support\Facades\DB::table('ingest_counts')->where('hour', '<', now()->subDay())->delete();
 })->name('observability-cleanup')->hourly();
+
+Schedule::call(fn () => \App\Instance::check())->name('release-check')->dailyAt('04:17')->withoutOverlapping(10);
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('read_tokens')->where('expires_at','<=',now())->delete())->name('expired-read-tokens')->daily();
+Artisan::command('logivelle:backup {file}',function(){
+    \App\Snapshot::create($this->argument('file'));
+    $this->info('Portable SQLite snapshot verified.');
+});
+Artisan::command('logivelle:restore {backup} {destination}',function(){
+    \App\Snapshot::create($this->argument('destination'),$this->argument('backup'));
+    $this->info('Verified restored database ready. Switch files only with both services stopped.');
+});

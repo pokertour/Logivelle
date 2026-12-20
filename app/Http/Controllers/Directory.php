@@ -24,7 +24,7 @@ class Directory
     public function change(Request $request, int $id)
     {
         abort_unless(auth()->user()->admin && auth()->id() !== $id, 403);
-        $action = $request->validate(['action' => 'required|in:promote,demote,suspend,restore,disconnect,rename,access'])['action'];
+        $action = $request->validate(['action' => 'required|in:promote,demote,suspend,restore,disconnect,rename,access,delete'])['action'];
         DB::transaction(function () use ($id, $action, $request) {
             // Lock both accounts in a stable order and recheck privileges after concurrent changes.
             $users = DB::table('users')->whereIn('id', [auth()->id(), $id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
@@ -32,7 +32,13 @@ class Directory
             abort_unless($actor?->admin && ! $actor->suspended, 403);
             $user = $users->get($id) ?? abort(404);
             $target = 'user:'.$id;
-            if ($action === 'access') {
+            if ($action === 'delete') {
+                abort_unless($request->input('confirmation') === $user->email, 422);
+                Security::revokeOthers($id);
+                DB::table('invitations')->where('email', $user->email)->delete();
+                DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+                DB::table('users')->where('id', $id)->delete();
+            } elseif ($action === 'access') {
                 abort_if($user->admin, 403);
                 $data = $request->validate(['project_id' => 'required|integer|exists:projects,id', 'role' => 'required|in:none,reader,developer,admin']);
                 $project = $data['project_id'];
@@ -40,6 +46,7 @@ class Directory
                 if ($data['role'] === 'none') {
                     DB::table('members')->where($pair)->delete();
                     DB::table('subscriptions')->where($pair)->delete();
+                    DB::table('read_tokens')->where($pair)->delete();
                     DB::table('issues')->whereIn('stream_id', DB::table('streams')->where('project_id', $project)->select('id'))->where('assignee', $id)->update(['assignee' => null]);
                 } else {
                     DB::table('members')->updateOrInsert($pair, ['role' => $data['role']]);
@@ -59,7 +66,7 @@ class Directory
             Security::record('user.'.$action, $target);
         });
 
-        return back()->with('toast', __('Saved'));
+        return ($action === 'delete' ? redirect('/admin') : back())->with('toast', __('Saved'));
     }
 
     public function applications()
@@ -96,8 +103,8 @@ class Directory
         $action = $request->validate(['action' => 'required|in:pause,resume,rename'])['action'];
         $changes = $action === 'rename' ? $request->validate(['name' => ['required', 'string', 'max:80', Rule::unique('projects')->ignore($id)]]) : ['paused' => $action === 'pause'];
         DB::table('projects')->where('id', $id)->where('deleting', false)->update($changes);
-        Security::record('application.'.$action,'project:'.$id);
+        Security::record('application.'.$action, 'project:'.$id);
 
-        return back()->with('toast',__('Saved'));
+        return back()->with('toast', __('Saved'));
     }
 }

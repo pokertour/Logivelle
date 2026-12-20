@@ -109,9 +109,9 @@ class Ingest
         }
         if ($count && $project->alert) {
             try {
-                RateLimiter::attempt('alert:'.$project->id, 1, fn () => Mail::raw("Nouvelle erreur sur {$project->name} / {$stream->name}. ".url('/'), fn ($m) => $m->to($project->alert)->subject('Logivelle · Nouvelle erreur')), 300);
+                RateLimiter::attempt('alert:'.$project->id, 1, fn () => \App\Instance::raw("Nouvelle erreur sur {$project->name} / {$stream->name}. ".url('/'), fn ($m) => $m->to($project->alert)->subject('Logivelle · Nouvelle erreur')), 300);
             } catch (\Throwable $e) {
-                report($e);
+                logger()->warning("Project alert delivery failed");
             }
         }
 

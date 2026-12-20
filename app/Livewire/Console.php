@@ -153,6 +153,7 @@ class Console extends Component
         DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->where('assignee', $id)->update(['assignee' => null]);
         Security::record('member.removed', 'project:'.$this->project.'/user:'.$id);
         DB::table('subscriptions')->where('user_id', $id)->where('project_id', $this->project)->delete();
+        DB::table('read_tokens')->where('user_id', $id)->where('project_id', $this->project)->delete();
         $this->dispatch('toast', message: __('Saved'));
     }
 

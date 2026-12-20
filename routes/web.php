@@ -89,3 +89,20 @@ Route::middleware(['auth', 'password.confirm'])->prefix('admin')->controller(App
     Route::post('/applications/{id}', 'update')->whereNumber('id');
     Route::delete('/applications/{id}', 'destroy')->whereNumber('id');
 });
+
+Route::middleware(['auth','password.confirm'])->group(function () {
+    Route::get('/admin/tools', [App\Http\Controllers\Tools::class,'index']);
+    Route::post('/admin/tools', [App\Http\Controllers\Tools::class,'save'])->middleware('throttle:12,1,tools');
+});
+
+Route::middleware(['auth','password.confirm'])->prefix('{project}/data')->where(['project'=>'[0-9]+'])->controller(App\Http\Controllers\ReadData::class)->group(function(){
+    Route::get('/', 'index');
+    Route::post('/tokens','issue')->middleware('throttle:10,1,issue');
+    Route::delete('/tokens/{id}','revoke')->whereNumber('id');
+    Route::get('/export/{format}','download')->whereIn('format',['csv','json','ndjson'])->middleware('throttle:5,1,download');
+});
+Route::post('profile/dashboard',function(Request $request){
+    $widgets=$request->validate(['widgets'=>'required|array|min:1|max:5','widgets.*'=>'in:events,incidents,active,errors,chart'])['widgets'];
+    DB::table('users')->where('id',auth()->id())->update(['dashboard'=>json_encode(array_values(array_unique($widgets)))]);
+    return back()->with('toast',__('Saved'));
+})->middleware('auth');

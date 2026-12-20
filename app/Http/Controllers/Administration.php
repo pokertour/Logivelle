@@ -35,12 +35,12 @@ class Administration
 
         Security::record('invitation.created');
         $link = rtrim(config('app.url'), '/').'/invite/'.$token;
-        if (in_array(config('mail.default'), ['log', 'array'])) {
+        if (! \App\Instance::mailEnabled()) {
             return back()->with('invitation', encrypt($link))->with('toast', __('Invitation created'));
         }
 
         try {
-            Mail::raw(__('Choose your Logivelle password within 48 hours.')."\n".$link,
+            \App\Instance::raw(__('Choose your Logivelle password within 48 hours.')."\n".$link,
                 fn ($message) => $message->to($email)->subject(__('Logivelle invitation')));
         } catch (\Throwable) {
             DB::table('invitations')->where('digest', $digest)->delete();

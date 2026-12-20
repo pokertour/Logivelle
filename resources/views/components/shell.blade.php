@@ -11,19 +11,21 @@
 <div class="line"><x-link class="nav project grow min-w-0"  href="/{{ $p->id }}"><span class="avatar tone{{ $p->id%4 }}">{{ mb_strtoupper(mb_substr($p->name,0,1)) }}</span><span class="truncate">{{ $p->name }}</span></x-link>
 <button class="fold" @click="expanded=!expanded" :aria-expanded="expanded" aria-label="{{ $p->name }}"><flux:icon.chevron-down class="size-4"/></button></div>
 <nav x-cloak x-show="expanded" x-transition.opacity class="branch">
-@foreach(['incidents'=>'Incidents','ops/tail'=>'Live','ops/monitors'=>'Monitors & rules','ops/releases'=>'Deployments','ops/volume'=>'Storage volume','pipeline'=>'Parsing & storage','diagnostics'=>'Ingestion diagnostics','settings'=>'Settings'] as $path=>$label)
+@foreach(['incidents'=>'Incidents','ops/tail'=>'Live','ops/monitors'=>'Monitors & rules','ops/releases'=>'Deployments','ops/volume'=>'Storage volume','pipeline'=>'Parsing & storage','data'=>'Exports and API','diagnostics'=>'Ingestion diagnostics','settings'=>'Settings'] as $path=>$label)
 <x-link class="nav" href="/{{ $p->id }}/{{ $path }}">{{ __($label) }}</x-link>
 @endforeach
 </nav></section>
 @endforeach
 @if(auth()->user()->admin)
+@php($latest=\App\Instance::get("updates")["tag"]??null)
+@if($latest && version_compare(substr($latest,1),config("app.version"),">"))<x-link class="nav" href="/admin/tools">{{ __("Update available") }} · {{ $latest }}</x-link>@endif
 <livewire:account/>
 <h3>Instance</h3>
 <section x-data="{expanded:@js(request()->is('admin','admin/*'))}">
 <div class="line"><x-link class="nav grow" href="/admin"><flux:icon.shield-check class="size-5"/>Administration</x-link>
 <button class="fold" @click="expanded=!expanded" :aria-expanded="expanded" aria-label="Administration"><flux:icon.chevron-down class="size-4"/></button></div>
 <nav x-cloak x-show="expanded" x-transition.opacity class="branch">
-@foreach(['applications'=>'Applications','health'=>'Instance health','storage'=>'Archive storage','security'=>'Security','sso'=>'SSO','tickets'=>'Tickets'] as $path=>$label)
+@foreach(['applications'=>'Applications','health'=>'Instance health','tools'=>'Maintenance','storage'=>'Archive storage','security'=>'Security','sso'=>'SSO','tickets'=>'Tickets'] as $path=>$label)
 <x-link class="nav" href="/admin/{{ $path }}">{{ __($label) }}</x-link>
 @endforeach
 </nav></section>

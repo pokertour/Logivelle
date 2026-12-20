@@ -21,9 +21,19 @@ These screenshots use fictional data. Switch between English and French in the h
 | --- | --- | --- |
 | [![Inbox](docs/images/inbox.png)](docs/images/inbox.png) | [![Diagnostics](docs/images/diagnostics.png)](docs/images/diagnostics.png) | [![Health](docs/images/health.png)](docs/images/health.png) |
 
+## Operations and data access
+
+[Logivelle Agent](https://github.com/pokertour/Logivelle-Agent) forwards new lines from files, systemd units, Docker containers, stdin and UDP syslog. Use one stream key per source.
+
+Read the [operations guide](docs/maintenance.md) for portable SQLite backups, restoration, SMTP, release checks, dashboard preferences, account deletion, exports, scoped read tokens and offline editions.
+
+| Maintenance | Exports and API | Dashboard widgets |
+| --- | --- | --- |
+| [![Instance tools](docs/images/maintenance.png)](docs/images/maintenance.png) | [![Exports](docs/images/exports.png)](docs/images/exports.png) | [![Profile widgets](docs/images/widgets.png)](docs/images/widgets.png) |
+
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to the first release, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.1.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.2.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.2.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 

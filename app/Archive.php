@@ -64,7 +64,7 @@ class Archive
         }
     }
 
-    private static function read($block): string
+    public static function read($block): string
     {
         $data = $block->destination_id ? self::remote($block)->get($block->path) : $block->body;
         if (is_resource($data)) {

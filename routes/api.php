@@ -9,3 +9,6 @@ Route::prefix('v1')->group(function () {
         Route::post($path, Ingest::class)->middleware('throttle:300,1');
     }
 });
+
+Route::get('v1/read/{resource}', [\App\Http\Controllers\ReadData::class,'api'])
+    ->whereIn('resource',['events','metadata','incidents'])->middleware('throttle:60,1,read');

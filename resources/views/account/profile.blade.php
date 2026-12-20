@@ -3,5 +3,12 @@
 <div class="min-w-0 break-all"><h2>{{ auth()->user()->name }}</h2><p class="muted">{{ auth()->user()->email }}</p></div>
 <span class="state">{{ auth()->user()->admin?__('Administrator'):__('Member') }}</span>
 </section>
+<form class="card space-y-3" action="/profile/dashboard" method="post">@csrf
+<h2>{{ __('Dashboard widgets') }}</h2>
+<div class="flex flex-wrap gap-4">
+@foreach(['events'=>'Events','incidents'=>'Incidents','active'=>'Active incidents','errors'=>'Errors','chart'=>'Hourly activity'] as $key=>$label)
+<label><input name="widgets[]" type="checkbox" value="{{ $key }}" @checked(!auth()->user()->dashboard||in_array($key,json_decode(auth()->user()->dashboard,true)))> {{ __($label) }}</label>
+@endforeach
+</div><button class="btn">{{ __('Save') }}</button></form>
 <livewire:account :profile="true"/>
 </x-preferences>

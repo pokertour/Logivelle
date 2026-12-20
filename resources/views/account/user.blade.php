@@ -14,6 +14,9 @@
 <x-confirm :message="__($label).' · '.$person->email.' ?'">{{ __($label) }}</x-confirm>
 </form>
 @endforeach
+<form method="post">@csrf<input type="hidden" name="action" value="delete">
+<x-confirm :phrase="$person->email" :message="__('Delete this account permanently? Type :email', ['email'=>$person->email])"><span class="text-red-500">{{ __('Delete account') }}</span></x-confirm>
+</form>
 </div>
 @endif
 </section>

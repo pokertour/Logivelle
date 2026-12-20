@@ -12,3 +12,8 @@ auth.json
 tests
 docs
 *.log
+
+*.pem
+*.key
+*.sqlite
+scripts/issue-license.php
