@@ -76,6 +76,9 @@ class Console extends Component
     public function mount(?int $project = null)
     {
         $this->project = $project;
+        if (request()->routeIs('project.incidents')) {
+            $this->mode = 'issues';
+        }
         $this->showSettings = request()->routeIs('project.settings');
         if ($project) {
             $p = $this->projects()->find($project);
@@ -222,6 +225,9 @@ class Console extends Component
         $name = $user === null ? null : ($this->candidates()->find($user) ?? abort(403))->name;
         DB::table('issues')->where('id', $id)->update(['assignee' => $user]);
         Incidents::history($id, 'assigned', $name ?? '—', auth()->id());
+        if ($user) {
+            \App\Notices::publish($this->project, 'Assigned to you', $id, $user);
+        }
         $this->dispatch('toast', message: __('Saved'));
     }
 

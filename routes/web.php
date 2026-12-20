@@ -74,3 +74,10 @@ Route::middleware(['auth', 'password.confirm'])->prefix('admin/tickets')->contro
     Route::post('/', 'save')->middleware('throttle:10,1');
     Route::delete('/{id}', 'remove');
 });
+
+Route::middleware('auth')->group(function () {
+    Route::view('/inbox', 'inbox');
+    Route::get('/admin/health', [App\Http\Controllers\Observability::class, 'health']);
+    Route::get('/{project}/diagnostics', [App\Http\Controllers\Observability::class, 'diagnostics'])->whereNumber('project');
+    Route::view('/{project}/incidents', 'home')->whereNumber('project')->name('project.incidents');
+});

@@ -19,6 +19,7 @@ class Ingest
     {
         abort_if(strlen($request->getContent()) > 524288, 413);
         $stream = DB::table('streams')->where('digest', hash('sha256', (string) $request->bearerToken()))->first();
+        $request->attributes->set('ingest_stream', $stream?->id);
         abort_unless($stream && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString()), 401);
         if ($request->is('*/heartbeat')) {
             DB::table('streams')->where('id', $stream->id)->update(['heartbeat' => now()]);

@@ -71,6 +71,7 @@ class Operations
                         if (! DB::table('monitors')->where('id', $m->id)->where('firing', ! $firing)->update(['firing' => $firing, 'changed_at' => now()])) {
                             return;
                         }
+                        Notices::publish($m->project_id, $firing ? 'Monitor triggered' : 'Monitor recovered', monitor: $m->name);
                         $critical = $m->kind !== 'count' || in_array($m->level, ['critical', 'alert', 'emergency']);
                         $subs = DB::table('subscriptions')->where('project_id', $m->project_id)->where('monitor_alerts', true)->when(! $critical, fn ($q) => $q->where('critical', false));
                         foreach ($subs->pluck('id') as $id) {

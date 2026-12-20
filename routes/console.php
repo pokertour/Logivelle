@@ -38,3 +38,9 @@ Schedule::call(fn () => \App\Operations::deliver())->name('monitor-delivery')->e
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('deployments')->where('created_at','<',now()->subDays(90))->delete())->name('deployment-history')->daily();
 
 Schedule::call(fn () => \App\Incidents::maintain())->name('incident-maintenance')->everyMinute()->withoutOverlapping(10);
+
+Schedule::call(fn () => cache()->put('scheduler.last', now()->timestamp, 86400))->name('scheduler-heartbeat')->everyMinute();
+Schedule::call(function () {
+    \Illuminate\Support\Facades\DB::table('notices')->where('created_at', '<', now()->subDays(30))->delete();
+    \Illuminate\Support\Facades\DB::table('ingest_counts')->where('hour', '<', now()->subDay())->delete();
+})->name('observability-cleanup')->hourly();

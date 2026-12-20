@@ -9,13 +9,17 @@ Logivelle receives JSON events, groups repeated errors and lets each team invest
 
 ## Screenshots
 
-These screenshots use fictional data. Switch between English and French from the sidebar. [French dashboard](docs/images/dashboard.png)
+These screenshots use fictional data. Switch between English and French in the header. [French dashboard](docs/images/dashboard.png)
 
 | Investigate an exception | Manage streams, members and retention |
 | --- | --- |
 | [![Error details and stack trace](docs/images/erreur.png)](docs/images/erreur.png) | [![Application settings](docs/images/reglages.png)](docs/images/reglages.png) |
 
 [Sign-in screen](docs/images/connexion.png) · [Mobile dashboard](docs/images/mobile.png)
+
+| Personal inbox | Ingestion diagnostics | Instance health |
+| --- | --- | --- |
+| [![Inbox](docs/images/inbox.png)](docs/images/inbox.png) | [![Diagnostics](docs/images/diagnostics.png)](docs/images/diagnostics.png) | [![Health](docs/images/health.png)](docs/images/health.png) |
 
 ## Quick start with Docker
 
@@ -202,6 +206,23 @@ php artisan serve
 The installer migrates the database and prompts for the first administrator. Open [localhost:8000](http://localhost:8000) and adjust the example API port accordingly. Schedule `php artisan schedule:run` every minute in the application directory. For development, run `composer install` with dev dependencies and then `php artisan test`. Tests use in-memory SQLite.
 
 ## Operations
+
+### Inbox and diagnostics
+
+Expand an application in the sidebar for incidents, live events, monitors, deployments, storage and ingestion diagnostics. The **Inbox** refreshes every 30 seconds. It shows new incidents, regressions, reopenings, assignments to you and monitor state changes. Read status is personal. Losing access hides the application's notifications. Scheduled cleanup removes entries after 30 days and deleting an incident removes its entries immediately.
+
+**Administration → Instance health** shows database latency, scheduler heartbeat, disk space, host load, memory, pending deliveries, archive failures and requests without an identified stream. Keep the scheduler and web service on a shared cache. Missing cgroup metrics appear as a dash.
+
+**Ingestion diagnostics** counts requests by status over 24 hourly buckets including the current hour. Compression and parsing counts cover retained events. A batch counts as one request. A proxy rejection before Laravel never appears here.
+
+Run the included Python 3 check from the sending server. The first command checks DNS, TLS and the public JSON response. The second prompts for a stream key unless LOGIVELLE_KEY is set, then submits one real info event. Search for the returned request ID to verify receipt.
+
+    export LOGIVELLE_URL=https://logs.example.org
+    python3 integrations/diagnose.py
+    python3 integrations/diagnose.py --send
+
+The check refuses redirects and requires HTTPS except on loopback. A login page or unexpected 401 can indicate a reverse proxy access policy. Check the proxy logs before rotating keys.
+
 
 **Deployment.** Set APP_URL to the external URL, keep APP_DEBUG=false, configure HTTPS and secure cookies, and only expose the public directory. Set a 512 KiB request body limit at the proxy. For source installations, grant PHP write access to storage, bootstrap/cache and the SQLite file and directory. Back up the database and APP_KEY securely. The Docker volume stores SQLite under /data.
 

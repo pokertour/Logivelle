@@ -48,6 +48,10 @@ class Incidents
         }
         DB::table('issues')->where('id', $issue->id)->update($data);
 
+        if ($trigger) {
+            Notices::publish($project->id, $created ? 'New incident' : (($data['regression'] ?? false) ? 'Regression' : 'Incident reopened'), $issue->id);
+        }
+
         return $trigger;
     }
 
