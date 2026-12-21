@@ -1,0 +1,21 @@
+#!/command/with-contenv sh
+set -eu
+cd /app
+case "$1" in
+    redis)
+        exec su-exec redis:www-data redis-server --port 0 \
+            --unixsocket /run/logivelle/redis.sock --unixsocketperm 660 \
+            --dir /var/lib/redis --appendonly yes --maxmemory-policy noeviction
+        ;;
+esac
+if [ "${REDIS_ENABLED:-false}" = true ]; then
+    until su-exec www-data redis-cli -s /run/logivelle/redis.sock ping 2>/dev/null | grep -qx PONG; do
+        sleep 1
+    done
+fi
+case "$1" in
+    web) exec su-exec www-data php artisan octane:frankenphp --host=0.0.0.0 --port=8000 --workers="${OCTANE_WORKERS:-1}" --max-requests=500 ;;
+    scheduler) exec su-exec www-data php artisan schedule:work ;;
+    worker) exec su-exec www-data php artisan queue:work --sleep=3 --tries=3 --timeout=60 --max-time=3600 ;;
+    *) exit 64 ;;
+esac

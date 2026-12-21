@@ -1,92 +1,42 @@
 name: logivelle-postgres
 
-x-logivelle: &logivelle
-  image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:v0.17.0}
-  restart: unless-stopped
-  env_file: .env
-  environment:
-    APP_ENV: production
-    APP_DEBUG: "false"
-    APP_KEY: ${APP_KEY:?Set APP_KEY}
-    APP_URL: ${APP_URL:?Set APP_URL}
-    DB_ADMIN_PASSWORD: ""
-    DB_CONNECTION: pgsql
-    DB_HOST: db
-    DB_PORT: "5432"
-    DB_DATABASE: logivelle
-    DB_USERNAME: logivelle
-    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
-    REDIS_CLIENT: phpredis
-    REDIS_HOST: redis
-    REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-    CACHE_STORE: redis
-    SESSION_DRIVER: database
-    QUEUE_CONNECTION: redis
-  volumes:
-    - data:/data
-  networks: [default, backend]
-  security_opt: ["no-new-privileges:true"]
-
-x-ready: &ready
-  app:
-    condition: service_healthy
-  db:
-    condition: service_healthy
-  redis:
-    condition: service_healthy
-
 services:
   app:
-    <<: *logivelle
+    image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:v0.18.0}
+    command: ["standalone"]
+    restart: unless-stopped
+    stop_grace_period: 75s
+    security_opt: ["no-new-privileges:true"]
+    env_file: .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Set APP_KEY}
+      APP_URL: ${APP_URL:?Set APP_URL}
+      DB_ADMIN_PASSWORD: ""
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: logivelle
+      DB_USERNAME: logivelle
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      REDIS_ENABLED: ${REDIS_ENABLED:-false}
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: /run/logivelle/redis.sock
+      REDIS_PORT: "0"
+      REDIS_PASSWORD: ""
     ports:
       - "127.0.0.1:${LOGIVELLE_PORT:-8080}:8000"
+    volumes:
+      - data:/data
+      - queue:/var/lib/redis
+    networks: [default, backend]
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  scheduler:
-    <<: *logivelle
-    command: ["php", "artisan", "schedule:work"]
-    depends_on: *ready
-    healthcheck:
-      test: ["CMD-SHELL", "grep -aq schedule:work /proc/1/cmdline"]
-      interval: 10s
-      timeout: 5s
-
-  worker:
-    <<: *logivelle
-    command: ["php", "artisan", "queue:work", "redis", "--sleep=2", "--tries=3", "--timeout=60", "--max-time=3600"]
-    stop_grace_period: 75s
-    depends_on: *ready
-    healthcheck:
-      test: ["CMD-SHELL", "grep -aq queue:work /proc/1/cmdline"]
-      interval: 10s
-      timeout: 5s
-
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    networks: [backend]
-    environment:
-      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-    command:
-      - sh
-      - -ec
-      - |
-        exec docker-entrypoint.sh redis-server - <<CONF
-        requirepass $$REDISCLI_AUTH
-        appendonly yes
-        maxmemory-policy noeviction
-        CONF
-    volumes:
-      - queue:/data
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
 
   db:
     restart: unless-stopped

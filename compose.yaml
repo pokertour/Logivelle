@@ -1,27 +1,32 @@
-x-logivelle: &logivelle
-  image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:latest}
-  restart: unless-stopped
-  env_file: .env
-  volumes:
-    - data:/data
-
 services:
   app:
-    <<: *logivelle
+    image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:v0.18.0}
+    command: ["standalone"]
+    restart: unless-stopped
+    stop_grace_period: 75s
+    security_opt: ["no-new-privileges:true"]
+    env_file: .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Set APP_KEY}
+      APP_URL: ${APP_URL:?Set APP_URL}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      REDIS_ENABLED: ${REDIS_ENABLED:-false}
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: /run/logivelle/redis.sock
+      REDIS_PORT: "0"
+      REDIS_PASSWORD: ""
     ports:
       - "127.0.0.1:${LOGIVELLE_PORT:-8080}:8000"
-
-  scheduler:
-    <<: *logivelle
-    command: ["php", "artisan", "schedule:work"]
-    healthcheck:
-      test: ["CMD-SHELL", "tr '\\000' ' ' < /proc/1/cmdline | grep -q schedule:work"]
-      interval: 10s
-      timeout: 5s
-    depends_on:
-      app:
-        condition: service_healthy
+    volumes:
+      - data:/data
+      - queue:/var/lib/redis
 
 volumes:
   data:
     name: logivelle-data
+  queue:
+    name: logivelle-queue

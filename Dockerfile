@@ -25,6 +25,7 @@ COPY --from=backend /app/vendor ./vendor
 RUN npm run build
 
 FROM base
+RUN apk add --no-cache s6-overlay redis && test -x /init && id redis
 ENV APP_ENV=production APP_DEBUG=false APP_NAME=Logivelle DB_CONNECTION=sqlite DB_DATABASE=/data/logivelle.sqlite LOG_CHANNEL=stderr
 COPY --from=backend /app/ ./
 COPY --from=assets /app/public/build ./public/build
@@ -35,6 +36,6 @@ ARG REVISION
 ENV LOGIVELLE_REVISION=$REVISION
 VOLUME /data
 EXPOSE 8000
-HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 CMD curl -fsS http://127.0.0.1:8000/api/v1/health || exit 1
+HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 CMD ["sh", "/app/docker/health.sh"]
 ENTRYPOINT ["sh", "/app/docker/start.sh"]
 CMD ["web"]
