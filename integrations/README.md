@@ -4,6 +4,8 @@ Use **Your first log** on an empty application or **Streams and settings** to cr
 
 ![Stream setup and test receipt](../docs/images/integrations.png)
 
+> **Choose the sender before copying code.** The examples below use standard Bearer authentication. If even one destination requires signatures, skip to [signed and hybrid setup](#signed-hybrid-and-strict-streams). Changing the stream policy alone will cause unsigned requests to fail. For agent-only streams, use [Logivelle Agent](https://github.com/pokertour/Logivelle-Agent#hybrid-enrollment).
+
 Set LOGIVELLE_URL to the Logivelle origin reachable from the sender (for example https://logs.example.org), without /api/v1. Set LOGIVELLE_KEY to the stream key. For a terminal test in Bash:
 
 ```bash
@@ -38,6 +40,8 @@ LOGIVELLE_KEY_SECURITY=REPLACE_ME
 An explicit destination without a key fails locally. No other stream receives the message. Single-stream clients can still use LOGIVELLE_KEY. For Laravel, replace the previous listener and config together to avoid duplicate sends. Laravel's config maps arbitrary environment variable names to aliases.
 
 ## Laravel
+
+For standard streams only. To upgrade an existing listener, follow [Laravel with hybrid signatures](#laravel-with-hybrid-signatures) instead.
 
 1. Copy [Logivelle.php](Logivelle.php) to app/Support/Logivelle.php. Enable PHP cURL.
 2. Set the URL and stream keys in the sender's .env. Paste [laravel.config](laravel.config) inside the array returned by config/services.php.
@@ -86,3 +90,20 @@ The standalone examples above target standard direct streams. For any signed des
 Use a Linux sender with Bash, cURL and OpenSSL 3.5+. Save send.sh beside the adapter (app/Support in Laravel). Enable proc_open for PHP. The adapter sends the token, HTTPS origin and serialized JSON over stdin. The script runs synchronously, creates private temporary files, signs the exact body, refuses redirects and checks HTTP 201. For high-volume or latency-sensitive workloads use a queue or managed agent.
 
 Under /etc/logivelle/senders/<stream-id>/ protect private files with mode 0600. Reuse existing keys or use the UI generation step and register only the public keys in Streams and settings. Signed and strict use ed.pem. Hybrid modes use both ed.pem and ml.pem. Strict modes additionally need client.crt and client.key. See [ingestion security](../docs/ingestion-security.md) for certificate pins and proxy limits. Verify each test in the event drawer. Never post credentials or private keys in an AI prompt.
+
+### Laravel with hybrid signatures
+
+For example, keep `app` standard and sign `security` with Ed25519 and ML-DSA-65. Both streams still need their own Bearer tokens. The generated script selects the policy by alias. Signatures authenticate the request body. HTTPS protects it in transit.
+
+1. In the **sending application's runtime** (inside its container if applicable), check Bash, cURL, PHP `proc_open` and `openssl list -signature-algorithms | grep -i ML-DSA-65`. Check the Logivelle server too. Keep clocks synchronized.
+2. In **Streams and settings**, configure the hybrid stream and register the sender's public keys. Use **Integrations → Prepare signing keys** for new keys. Keep private keys outside the repository and readable only by the sending account. For containers, persist them across deployments. Coordinate the switch with the sender deployment because unsigned requests will fail once enforcement starts.
+3. Open **Integrations** with `app` as the default. Select both streams and **Laravel**. Use the generated environment variable names and supply the real tokens privately. Replace the Logivelle entry in `config/services.php` and the existing listener in `AppServiceProvider::boot()`. Keep a single listener. The generated listener passes `$stream` to `Logivelle::send()`, which the standard listener omits.
+4. Save the generated `app/Support/Logivelle.php` and `app/Support/send.sh` together. Do not copy the unresolved templates from GitHub. Refresh configuration with `php artisan config:cache` if using cached configuration. Restart long-running processes, including queue workers and Octane where applicable.
+5. Run the generated test for each destination. For these aliases, use Artisan Tinker:
+
+~~~php
+Log::info('Logivelle connection test', ['logivelle_stream' => 'app']);
+Log::info('Logivelle connection test', ['logivelle_stream' => 'security']);
+~~~
+
+Confirm both receipts in the intended streams. Local log output alone does not confirm delivery. If only the hybrid test fails, check the selected alias, key directory, clock and [proxy header limits](../docs/ingestion-security.md#hybrid-signatures). Regenerate the examples after changing a stream policy.
