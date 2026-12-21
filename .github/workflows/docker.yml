@@ -70,6 +70,7 @@ jobs:
           curl -fsS "$base/login" | grep -q '<h1>Connexion</h1>'
           PYTHONPATH=benchmarks python3 .github/octane-reconnect.py
           python3 .github/octane-memory.py
+          bash .github/recovery-guide.sh sqlite
       - name: Verify process supervision and optional Redis
         run: |
           cmp compose.yaml compose.standalone.yaml
@@ -127,6 +128,7 @@ jobs:
                 echo $driver, " ", $store, PHP_EOL;'
               docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
             done
+            bash .github/recovery-guide.sh "$engine"
             bash .github/restore-drill.sh
             docker compose down
             trap - EXIT

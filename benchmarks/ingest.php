@@ -1,5 +1,6 @@
 <?php
 
+use App\Archive;
 use App\Http\Controllers\Ingest;
 use App\Operations;
 use Illuminate\Contracts\Console\Kernel;
@@ -20,7 +21,7 @@ $start = microtime(true);
 $controller = new Ingest;
 $total = (int) ($argv[1] ?? 1000000);
 if ($total < 50 || $total % 50 !== 0 || $total > 1000000) {
-    throw new InvalidArgumentException("Expected 50 to 1000000 events in multiples of 50");
+    throw new InvalidArgumentException('Expected 50 to 1000000 events in multiples of 50');
 }
 for ($n = 0; $n < $total; $n += 50) {
     $events = [];
@@ -51,4 +52,14 @@ for ($n = 0; $n < $total; $n += 50) {
         echo "$s $hits ".round((microtime(true) - $t) * 1000, 1)."ms\n";
     }
     $start = microtime(true) - $elapsed;
+}
+
+if (($argv[2] ?? '') === '--compact') {
+    $time = microtime(true);
+    if (Archive::compact($total) || Archive::stats(1)->pending) {
+        throw new RuntimeException('Compaction incomplete');
+    }
+    $stats = Archive::stats(1);
+    printf("Compaction %.1f s, %d payload bytes to %d gzip bytes (%.1f%% saved)\n",
+        microtime(true) - $time, $stats->packed, $stats->compressed, 100 * (1 - $stats->compressed / $stats->packed));
 }
