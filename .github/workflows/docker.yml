@@ -68,6 +68,36 @@ jobs:
           docker compose up -d --wait --wait-timeout 120
           docker compose top app | grep 'schedule:work'
           curl -fsS http://127.0.0.1:8080/api/v1/health | grep '"ok":true'
+      - name: Verify PostgreSQL and MariaDB stacks with Redis
+        run: |
+          export LOGIVELLE_IMAGE="$IMAGE:sha-$GITHUB_SHA"
+          export DB_PASSWORD=$(openssl rand -hex 32)
+          export DB_ADMIN_PASSWORD=$(openssl rand -hex 32)
+          export REDIS_PASSWORD=$(openssl rand -hex 32)
+          for engine in postgres mariadb; do
+            export COMPOSE_FILE="compose.$engine.yaml"
+            trap 'docker compose logs --tail=50; docker compose down' EXIT
+            docker compose config -q
+            docker compose up -d --wait --wait-timeout 180
+            curl -fsS http://127.0.0.1:8080/api/v1/health | grep '"ok":true'
+            curl -fsS http://127.0.0.1:8080/login > /dev/null
+            docker compose exec -T -u www-data app php -r '
+              require "vendor/autoload.php";
+              $app = require "bootstrap/app.php";
+              $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+              $driver = DB::getDriverName();
+              if (!in_array($driver, ["pgsql","mariadb"], true) || !Schema::hasTable("agents")) exit(1);
+              if (config("cache.default") !== "redis" || config("queue.default") !== "redis") exit(2);
+              Cache::put("compose-smoke", "ready", 60);
+              echo $driver, PHP_EOL;'
+            docker compose exec -T -u www-data worker php -r '
+              require "vendor/autoload.php";
+              $app = require "bootstrap/app.php";
+              $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+              if (Cache::pull("compose-smoke") !== "ready") exit(3);'
+            docker compose down
+            trap - EXIT
+          done
       - name: Scan runtime image with Trivy
         run: |
           cd "$RUNNER_TEMP"

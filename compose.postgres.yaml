@@ -1,0 +1,125 @@
+name: logivelle-postgres
+
+x-logivelle: &logivelle
+  image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:v0.17.0}
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Set APP_KEY}
+    APP_URL: ${APP_URL:?Set APP_URL}
+    DB_ADMIN_PASSWORD: ""
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_DATABASE: logivelle
+    DB_USERNAME: logivelle
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    CACHE_STORE: redis
+    SESSION_DRIVER: database
+    QUEUE_CONNECTION: redis
+  volumes:
+    - data:/data
+  networks: [default, backend]
+  security_opt: ["no-new-privileges:true"]
+
+x-ready: &ready
+  app:
+    condition: service_healthy
+  db:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+services:
+  app:
+    <<: *logivelle
+    ports:
+      - "127.0.0.1:${LOGIVELLE_PORT:-8080}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  scheduler:
+    <<: *logivelle
+    command: ["php", "artisan", "schedule:work"]
+    depends_on: *ready
+    healthcheck:
+      test: ["CMD-SHELL", "grep -aq schedule:work /proc/1/cmdline"]
+      interval: 10s
+      timeout: 5s
+
+  worker:
+    <<: *logivelle
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=2", "--tries=3", "--timeout=60", "--max-time=3600"]
+    stop_grace_period: 75s
+    depends_on: *ready
+    healthcheck:
+      test: ["CMD-SHELL", "grep -aq queue:work /proc/1/cmdline"]
+      interval: 10s
+      timeout: 5s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [backend]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command:
+      - sh
+      - -ec
+      - |
+        exec docker-entrypoint.sh redis-server - <<CONF
+        requirepass $$REDISCLI_AUTH
+        appendonly yes
+        maxmemory-policy noeviction
+        CONF
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  db:
+    restart: unless-stopped
+    networks: [backend]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: logivelle
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Set DB_ADMIN_PASSWORD}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    configs:
+      - source: create-role
+        target: /docker-entrypoint-initdb.d/10-logivelle.sql
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$APP_DB_PASSWORD psql -h 127.0.0.1 -U logivelle -d logivelle -c 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+
+networks:
+  backend:
+    internal: true
+
+volumes:
+  data:
+  database:
+  queue:
+
+configs:
+  create-role:
+    content: |
+      \getenv app_password APP_DB_PASSWORD
+      CREATE ROLE logivelle LOGIN PASSWORD :'app_password';
+      GRANT USAGE, CREATE ON SCHEMA public TO logivelle;

@@ -201,7 +201,9 @@ class Archive
         }
         $body = gzencode($json, 6);
         $path = 'logivelle/'.$project->id.'/'.$stream->id.'/'.Str::uuid().'.json.gz';
-        $id = DB::table('log_blocks')->insertGetId(['stream_id' => $stream->id, 'destination_id' => $project->destination_id, 'path' => $path, 'checksum' => hash('sha256', $body), 'body' => $project->destination_id ? null : $body, 'bytes' => strlen($body), 'created_at' => now()]);
+        // PDO sends strings as text. Use PostgreSQL's hex bytea input for gzip bytes.
+        $stored = $project->destination_id ? null : (DB::getDriverName() === 'pgsql' ? '\x'.bin2hex($body) : $body);
+        $id = DB::table('log_blocks')->insertGetId(['stream_id' => $stream->id, 'destination_id' => $project->destination_id, 'path' => $path, 'checksum' => hash('sha256', $body), 'body' => $stored, 'bytes' => strlen($body), 'created_at' => now()]);
         if (! $project->destination_id && DB::getDriverName() === 'sqlite') {
             DB::table('log_blocks')->where('id', $id)->update(['body' => DB::raw('CAST(body AS BLOB)')]);
         }

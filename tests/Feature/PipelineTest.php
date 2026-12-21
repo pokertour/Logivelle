@@ -103,11 +103,12 @@ class PipelineTest extends TestCase
         Livewire::test(Pipeline::class, ['project'=>1])->set('parser','laravel')->call('assign');
         $line = '[2026-03-15 14:32:18] production.ERROR: Failed token=never-show';
         $this->logs(implode("\n", array_fill(0, 50, $line)))->assertCreated();
-        $check = fn () => Livewire::test(Console::class, ['project'=>1])->set('detail',1)
+        $eventId = DB::table('events')->min('id');
+        $check = fn () => Livewire::test(Console::class, ['project'=>1])->set('detail',$eventId)
             ->assertSee('log-drawer')->assertSee('production.ERROR: Failed')->assertDontSee('never-show');
         $check();
         Archive::compact();
-        $this->assertNotNull(DB::table('events')->where('id',1)->value('block_id'));
+        $this->assertNotNull(DB::table('events')->where('id',$eventId)->value('block_id'));
         $check();
         $result = LogParser::parse('user|do-not-leak|failure', ['kind'=>'regex','pattern'=>'^user\|(?<password>[^|]+)\|(?<message>.+)$','raw'=>true]);
         $this->assertStringNotContainsString('do-not-leak',json_encode($result));
@@ -119,12 +120,14 @@ class PipelineTest extends TestCase
     {
         $this->logs(implode("\n",array_fill(0,25,'sample')))->assertCreated();
         $this->withToken('key2')->postJson('/api/v1/events', ['level'=>'info','message'=>'other project log'])->assertCreated();
+        $eventId = DB::table('events')->min('id');
+        $otherId = DB::table('events')->max('id');
         Livewire::test(Console::class,['project'=>1])->set('search','sample')->call('gotoPage',2)
-            ->set('detail',1)->assertSee('log-drawer')->set('detail',null)
+            ->set('detail',$eventId)->assertSee('log-drawer')->set('detail',null)
             ->assertSet('paginators.page',2)->assertSet('search','sample')
-            ->set('detail',26)->assertDontSee('other project log');
+            ->set('detail',$otherId)->assertDontSee('other project log');
         Livewire::test(\App\Livewire\Workspace::class,['project'=>1,'tab'=>'tail'])
-            ->set('detail',26)->assertDontSee('other project log')->set('detail',1)->assertSee('log-drawer');
+            ->set('detail',$otherId)->assertDontSee('other project log')->set('detail',$eventId)->assertSee('log-drawer');
     }
 
     public function test_scoped_multi_stream_integration(): void
@@ -283,15 +286,17 @@ class PipelineTest extends TestCase
 
     public function test_reuse_versions_and_search()
     {
-        DB::table('streams')->insert(['project_id' => 1, 'name' => 'worker', 'digest' => hash('sha256', 'key3')]);
-        $ui = Livewire::test(Pipeline::class, ['project' => 1])->set('name', 'shared')->set('definition.kind', 'json')->set('definition.message_path', 'data.msg')->set('definition.level_path', 'data.lvl')->call('saveParser')->assertHasNoErrors()->set('parser', 1)->call('assign')->set('stream', 3)->set('parser', 1)->call('assign')->call('edit', 1)->set('definition.mask', 'private')->call('saveParser')->assertHasNoErrors();
+        DB::table('streams')->insert(['id'=>3,'project_id' => 1, 'name' => 'worker', 'digest' => hash('sha256', 'key3')]);
+        $ui = Livewire::test(Pipeline::class, ['project' => 1])->set('name', 'shared')->set('definition.kind', 'json')->set('definition.message_path', 'data.msg')->set('definition.level_path', 'data.lvl')->call('saveParser')->assertHasNoErrors();
+        $parserId = DB::table('parsers')->value('id');
+        $ui->set('parser', $parserId)->call('assign')->set('stream', 3)->set('parser', $parserId)->call('assign')->call('edit', $parserId)->set('definition.mask', 'private')->call('saveParser')->assertHasNoErrors();
         $this->assertDatabaseCount('parser_versions', 2);
-        $this->assertSame(2, DB::table('streams')->where('parser_id', 1)->count());
+        $this->assertSame(2, DB::table('streams')->where('parser_id', $parserId)->count());
         $this->logs('{"data":{"msg":"private example","lvl":"WARN"}}')->assertCreated();
         $this->assertSame(0,Archive::compact());
         $this->assertDatabaseHas('events',['message' => '', 'level' => 'warning']);
-        Livewire::test(Console::class,['project' => 1])->set('search','example')->assertSee('[redacted] example')->set('detail',1)->assertSee('[redacted] example');
-        $ui->call('edit',1,1)->assertSet('definition.mask','');
+        Livewire::test(Console::class,['project' => 1])->set('search','example')->assertSee('[redacted] example')->set('detail',DB::table('events')->value('id'))->assertSee('[redacted] example');
+        $ui->call('edit',$parserId,DB::table('parser_versions')->min('id'))->assertSet('definition.mask','');
     }
 
     public function test_integration_adapts_to_hybrid_and_agent_only_streams(): void

@@ -3,7 +3,7 @@ WORKDIR /app
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
     && apk add --no-cache su-exec curl openssl \
     && openssl list -signature-algorithms | grep -q ML-DSA-65 \
-    && install-php-extensions pcntl ftp opcache sodium \
+    && install-php-extensions pcntl ftp opcache sodium pdo_pgsql pdo_mysql redis \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 FROM base AS backend

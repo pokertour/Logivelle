@@ -172,6 +172,31 @@ Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2F
 
 **Upgrading from Apache** — Back up SQLite and any local archives, stop the old container and remove the old host cron entry. Reuse its APP_KEY and logivelle-data volume. Copy any archives stored inside the old container into /data/archives with the same relative paths and grant the new www-data user access. The internal HTTP port is now 8000.
 
+### PostgreSQL or MariaDB with Redis
+
+For a **new installation**, choose one self-contained file. [PostgreSQL 17](compose.postgres.yaml) and [MariaDB 11.8](compose.mariadb.yaml) each run the web app, scheduler, Laravel queue worker, SQL database and Redis 7. Use Docker Compose v2.23.1 or later. Each stack has its own persistent volumes and Compose project name. The default HTTP port is 8080 on loopback. The database and Redis have no published ports.
+
+Download the chosen file and [.env.sql.example](.env.sql.example) to an empty directory. Generate a private .env once and replace the example URL with your public HTTPS origin. Use independent random hex passwords. Keep the same Compose file and project name for subsequent commands.
+
+```bash
+export COMPOSE_FILE=compose.postgres.yaml  # or compose.mariadb.yaml
+(umask 077; set -eC
+  sed -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
+      -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 32)/" \
+      -e "s/^DB_ADMIN_PASSWORD=.*/DB_ADMIN_PASSWORD=$(openssl rand -hex 32)/" \
+      -e "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=$(openssl rand -hex 32)/" \
+      .env.sql.example > .env)
+# Edit APP_URL in .env before starting
+docker compose config -q
+docker compose pull
+docker compose up -d --wait --wait-timeout 180
+docker compose exec -u www-data app php artisan logivelle:user --admin
+```
+
+Redis stores cache and queued jobs with append-only persistence. Sessions remain in SQL for session revocation. The scheduler still handles scheduled maintenance. Database credentials are initialized on first boot. Editing .env alone does not rotate existing SQL passwords.
+
+**Switching files does not copy an existing SQLite installation.** Back up the SQL database using pg_dump or mariadb-dump, the data volume (OAuth keys and local archives), any external archives, the queue volume and .env. Stop writers for a consistent backup. Test restores separately. Never use `down -v` on a live deployment. The built-in SQLite snapshot is specific to SQLite.
+
 ### First application
 
 From the empty overview, name your application. In **Your first log**, create a stream such as api-production, generate a key and save it securely. Run the provided Bash command on the sending server and paste the key at the hidden prompt. Choose **View log** once the event arrives. Application administrators can resume setup by reopening an empty application.
