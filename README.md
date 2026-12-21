@@ -21,6 +21,8 @@ These screenshots use fictional data. Switch between English and French in the h
 | --- | --- | --- |
 | [![Inbox](docs/images/inbox.png)](docs/images/inbox.png) | [![Diagnostics](docs/images/diagnostics.png)](docs/images/diagnostics.png) | [![Health](docs/images/health.png)](docs/images/health.png) |
 
+[View storage volumes and compression by stream](docs/images/volumes.png)
+
 ## Ingestion security
 
 Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) require Ed25519 and ML-DSA-65 on each batch. Use Agent 0.6+ and OpenSSL 3.5+ on both hosts. Enroll with Hybrid selected before enforcing it per stream. Existing modes remain unchanged.

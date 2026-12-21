@@ -739,5 +739,10 @@
   "source": "source",
   "sources": "sources",
   "queued log": "log en attente",
-  "queued logs": "logs en attente"
+  "queued logs": "logs en attente",
+  "Traffic share": "Part du trafic",
+  "Archived payloads only, excluding SQL indexes.": "Données archivées uniquement, hors index SQL.",
+  "HTTP errors": "Erreurs HTTP",
+  "Forbidden": "Accès refusé",
+  "Conflict": "Conflit"
 }

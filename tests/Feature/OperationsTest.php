@@ -115,7 +115,7 @@ class OperationsTest extends TestCase
         $this->event('Payment error');
         $this->get('/1/ops/releases')->assertOk()->assertSee('1.2')->assertSee('100%');
         $this->get('/2/ops/releases')->assertOk()->assertDontSee('100%');
-        $this->get('/1/ops/volume')->assertOk()->assertSee('Backend API');
+        $this->get('/1/ops/volume')->assertOk()->assertSee('Backend API')->assertDontSee('<meter', false)->assertSee('100 %');
         $this->get('/1?detail=1')->assertOk()->assertSee('request_id%3Acheckout-101');
         $this->get('/1/ops/monitors')->assertOk();
     }
