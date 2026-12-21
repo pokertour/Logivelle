@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Validate release version
         run: |
           version=$(cat VERSION)
@@ -36,6 +37,7 @@ jobs:
           php artisan key:generate --force
           vendor/bin/phpunit
           node --test tests/js/catalog.test.js
+          bash .github/upgrade.sh
       - name: Audit locked dependencies
         run: |
           composer audit --locked
@@ -66,6 +68,8 @@ jobs:
           curl -fsS -b /tmp/session -c /tmp/session -d "_token=$token" "$base/language/en"
           curl -fsS -b /tmp/session "$base/login" | grep -q '<h1>Sign in</h1>'
           curl -fsS "$base/login" | grep -q '<h1>Connexion</h1>'
+          PYTHONPATH=benchmarks python3 .github/octane-reconnect.py
+          python3 .github/octane-memory.py
       - name: Verify process supervision and optional Redis
         run: |
           cmp compose.yaml compose.standalone.yaml

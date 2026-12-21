@@ -22,8 +22,24 @@
 </div>@endif
 </section>
 <section class="card space-y-2"><h2><flux:icon.circle-stack class="cue purple"/>{{ __('Backup and restore') }}</h2>
-<p>{{ __('Stop ingestion and the scheduler before taking a snapshot. Keep APP_KEY separately.') }}</p>
-<x-snippet label="SQLite" code="php artisan logivelle:backup /data/backup.sqlite&#10;php artisan logivelle:restore /data/backup.sqlite /data/restored.sqlite"/>
+@php
+$engine=DB::getDriverName();
+$guide=\App\RecoveryGuide::commands($engine);
+$blocks=DB::table('log_blocks')->where('ready',true);
+$failed=(clone $blocks)->where('check_failed',true)->count();
+@endphp
+<div class="line flex-wrap"><b>{{ __('Archive integrity') }}</b>
+<span @class(['state','open'=>$failed,'ignored'=>!$failed])>{{ __('Failed checks') }} · {{ $failed }}</span></div>
+<p class="muted">{{ __('Last check') }} · {{ $blocks->max('checked_at') ?? '—' }} UTC</p>
+@if($failed)<p role="alert">{{ __('Check storage access and block IDs in the server logs before restoring.') }}</p>@endif
+<details class="space-y-3" wire:ignore.self>
+<summary>{{ __('Recovery assistant') }} · {{ $engine }} · v{{ config('app.version') }}</summary>
+<p>{{ __('Run these commands from the standard Compose folder. Backup stops the application temporarily. Keep APP_KEY, volumes and external archives separately.') }}</p>
+<x-snippet :label="__('1. Create a backup')" :code="$guide['backup']"/>
+<p class="muted">{{ __('Store the dump and checksum securely off the host. Use a fresh destination and the same release for each restore test.') }}</p>
+<x-snippet :label="__('2. Verify and restore a separate copy')" :code="$guide['restore']"/>
+<p>{{ __('The active database is unchanged. Check the restored data before switching.') }}</p>
+</details>
 <a href="https://github.com/pokertour/Logivelle/blob/main/docs/maintenance.md" target="_blank" rel="noopener noreferrer">{{ __('Documentation') }} ↗</a>
 </section>
 </div>

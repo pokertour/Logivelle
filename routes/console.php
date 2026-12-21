@@ -101,3 +101,10 @@ Schedule::call(function () {
     $expired = DB::table('delivery_receipts')->where('created_at', '<', now()->subDays(7));
     $expired->delete();
 })->name('prune-delivery-receipts')->hourly()->withoutOverlapping(30);
+
+Artisan::command('logivelle:verify-archives {--limit=20} {--due}', function () {
+    $result = Archive::verify((int) $this->option('limit'), $this->option('due'));
+    $this->info(json_encode($result));
+    return $result['failed'] ? 1 : 0;
+});
+Schedule::command('logivelle:verify-archives --due')->everyFiveMinutes()->withoutOverlapping(60);

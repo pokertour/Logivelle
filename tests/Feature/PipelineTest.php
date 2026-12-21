@@ -140,6 +140,22 @@ class PipelineTest extends TestCase
         $ui->call('$refresh')->assertViewHas('receipts',fn($items)=>$items->keys()->all()===[3]);
     }
 
+    public function test_archive_sweep_detects_damage_and_recovery(): void
+    {
+        $this->logs('check')->assertCreated();
+        Archive::compact();
+        $row = DB::table('log_blocks')->first();
+        $this->assertSame(['checked'=>1,'failed'=>0], Archive::verify(1));
+        $this->assertSame(0, Archive::verify(1)['checked']);
+        DB::table('log_blocks')->where('id',$row->id)->update(['checksum'=>str_repeat('0',64)]);
+        $this->travel(25)->hours();
+        $this->artisan('logivelle:verify-archives --due')->assertFailed();
+        $this->assertDatabaseHas('log_blocks',['id'=>$row->id,'check_failed'=>true]);
+        DB::table('log_blocks')->where('id',$row->id)->update(['checksum'=>$row->checksum]);
+        $this->artisan('logivelle:verify-archives')->assertSuccessful();
+        $this->assertDatabaseHas('log_blocks',['id'=>$row->id,'check_failed'=>false]);
+    }
+
     public function test_parser_and_storage()
     {
         $this->get('/1/pipeline')->assertOk()->assertSee('gzip');

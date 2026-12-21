@@ -894,5 +894,16 @@
     "Requires journalctl and permission to read the journal.": "Nécessite journalctl et un accès en lecture au journal.",
     "Local UDP listener on port 5514 in central mode.": "Écoute UDP locale sur le port 5514 en mode central.",
     "After sync, associate discovered sources with streams to start collecting.": "Après synchronisation, associez les sources découvertes à des flux pour démarrer la collecte.",
-    "Folder not allowed on this agent.": "Dossier non autorisé sur cet agent."
+    "Folder not allowed on this agent.": "Dossier non autorisé sur cet agent.",
+    "Agent dropped logs": "L’agent a perdu des logs",
+    "Archive integrity": "Intégrité des archives",
+    "Failed checks": "Échecs de vérification",
+    "Last check": "Dernière vérification",
+    "Check storage access and block IDs in the server logs before restoring.": "Vérifiez les accès au stockage et les identifiants de blocs dans les journaux du serveur avant toute restauration.",
+    "Recovery assistant": "Assistant de sauvegarde et de restauration",
+    "Run these commands from the standard Compose folder. Backup stops the application temporarily. Keep APP_KEY, volumes and external archives separately.": "Exécutez ces commandes depuis le dossier Compose standard. La sauvegarde arrête temporairement l’application. Conservez séparément APP_KEY, les volumes et les archives externes.",
+    "1. Create a backup": "1. Créer une sauvegarde",
+    "Store the dump and checksum securely off the host. Use a fresh destination and the same release for each restore test.": "Conservez la sauvegarde et son empreinte en lieu sûr hors du serveur. Utilisez une destination vierge et la même version pour chaque test de restauration.",
+    "2. Verify and restore a separate copy": "2. Vérifier et restaurer une copie séparée",
+    "The active database is unchanged. Check the restored data before switching.": "La base active reste intacte. Vérifiez les données restaurées avant de basculer."
 }

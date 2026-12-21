@@ -54,3 +54,5 @@ The compact Compose layout and embedded Redis do not change the read-only MCP in
 Delivery receipts and restoration checks are internal operational data. No additional MCP tool or scope is required. Existing read tools recheck application membership on each call and expose neither delivery IDs nor receipt digests.
 
 File patterns and Docker discovery (0.22) use the existing read-only `list_sources(agent_id)` inventory for instance administrators. The schema is unchanged. Folder grants, pattern checks and configuration changes remain in the admin panel.
+
+The 0.23 reliability changes reuse existing application-scoped event searches and agent status. Benchmarks and upgrade drills run outside the API. Archive failures, recovery commands and host-wide drop counters stay in instance administration. No backup, restore or host diagnostics tool is added to MCP.

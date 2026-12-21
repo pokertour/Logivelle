@@ -16,3 +16,4 @@ docs
 *.pem
 *.key
 *.sqlite
+benchmarks

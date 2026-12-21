@@ -193,6 +193,23 @@ class FleetTest extends TestCase
         Http::assertSentCount(8);
     }
 
+    public function test_agent_loss_and_backlog_only_alert_admins_once(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(['ok'=>true])]);
+        $other = User::factory()->create(['admin'=>false]);
+        DB::table('members')->insert(['user_id'=>$other->id, 'project_id'=>1, 'role'=>'admin']);
+        foreach ([auth()->id(), $other->id] as $uid) {
+            DB::table('subscriptions')->insert(['project_id'=>1, 'user_id'=>$uid, 'monitor_alerts'=>true, 'critical'=>false, 'channel'=>'telegram', 'settings'=>encrypt(['password'=>'fake','chat'=>'123'])]);
+        }
+        $this->sync(['dropped'=>4, 'queued'=>3, 'diagnostics'=>['oldest'=>now()->subMinutes(6)->timestamp,'events'=>[], 'lost'=>4,'total'=>4]])->assertOk();
+        CollectorDiagnostics::check();
+        CollectorDiagnostics::check();
+        Http::assertSentCount(2);
+        $this->sync(['dropped'=>4, 'queued'=>0])->assertOk();
+        CollectorDiagnostics::check();
+        Http::assertSentCount(3);
+    }
+
     public function test_file_patterns_require_admin_and_local_grants(): void
     {
         $base = AgentSettings::DEFAULTS;

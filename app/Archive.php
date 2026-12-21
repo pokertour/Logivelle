@@ -77,6 +77,45 @@ class Archive
         return $data;
     }
 
+    // Read one body at a time. Never modify archive contents during verification.
+    public static function verify(int $limit, bool $dueOnly = true): array
+    {
+        $ids = DB::table('log_blocks')->where('ready', true)
+            ->whereExists(fn ($q) => $q->from('events')->whereColumn('events.block_id', 'log_blocks.id'))
+            ->when($dueOnly, fn ($q) => $q->where(fn ($w) => $w->whereNull('checked_at')->orWhere('checked_at', '<', now()->subDay())))
+            ->orderByRaw('case when checked_at is null then 0 else 1 end')->orderBy('checked_at')->orderBy('id')
+            ->limit(max(1, min(1000, $limit)))->pluck('id');
+        $failed = $checked = 0;
+        foreach ($ids as $id) {
+            $block = DB::table('log_blocks')->find($id);
+            if (!$block) {
+                continue;
+            }
+            try {
+                $data = gzdecode(self::read($block), 8388608);
+                $items = json_decode($data, true, 512, JSON_THROW_ON_ERROR);
+                $bad = !is_array($items) || !$items;
+                foreach (DB::table('events')->where('block_id', $id)->pluck('id') as $event) {
+                    if (!is_string($items[$event] ?? null) || !json_validate($items[$event])) {
+                        $bad = true;
+                        break;
+                    }
+                }
+            } catch (\Throwable) {
+                $bad = true;
+            }
+            if (DB::table('log_blocks')->where('id', $id)->update(['checked_at'=>now(), 'check_failed'=>$bad])) {
+                $checked++;
+                if ($bad) {
+                    $failed++;
+                    logger()->error('Archive verification failed', ['block_id'=>$id]);
+                }
+            }
+        }
+
+        return compact('checked', 'failed');
+    }
+
     public static function payload($event): string
     {
         if (! $event->block_id) {

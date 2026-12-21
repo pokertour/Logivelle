@@ -145,20 +145,40 @@ class Ingest
         $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
             $alerts = 0;
             $rules = !$logs && $stream->native_rules ? json_decode($stream->native_rules, true, flags: JSON_THROW_ON_ERROR) : null;
+            $prepared = [];
             foreach ($events as $position => $raw) {
                 $e = LogParser::clean($raw, 0, $fields);
                 $columns = $rules ? \App\NativeRules::apply($e, $rules) : [];
                 $env = $e['environment'] ?? 'production';
                 $ex = $e['exception'] ?? [];
                 $hash = hash('sha256', json_encode([$env, $e['level'], $e['message'], $ex['class'] ?? null, $ex['file'] ?? null, $ex['line'] ?? null]));
-                $key = ['stream_id' => $stream->id, 'fingerprint' => $hash];
-                $created = DB::table('issues')->insertOrIgnore($key);
-                $issue = DB::table('issues')->where($key)->lockForUpdate()->first();
+                $prepared[] = [$hash, $e, $columns, $env];
+            }
+            // Lock existing fingerprints in a consistent order, once per batch.
+            $known = DB::table('issues')->where('stream_id', $stream->id)
+                ->whereIn('fingerprint', array_unique(array_column($prepared, 0)))
+                ->orderBy('fingerprint')->lockForUpdate()->get()->keyBy('fingerprint');
+            $rows = [];
+            foreach ($prepared as $position => [$hash, $e, $columns, $env]) {
+                $issue = $known->get($hash);
+                $created = false;
+                if (!$issue) {
+                    $key = ['stream_id' => $stream->id, 'fingerprint' => $hash];
+                    $created = DB::table('issues')->insertOrIgnore($key);
+                    $issue = DB::table('issues')->where($key)->lockForUpdate()->first();
+                }
                 if (Incidents::receive($issue, $project, $e, (bool) $created)) {
                     $alerts = max($alerts, in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
                 }
+                // A repeated event must see updated incident state.
+                $known->forget($hash);
                 $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                DB::table('events')->insert($identity + $columns + Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]);
+                $rows[] = $identity + $columns + Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]
+                    + ['field_ip'=>null, 'field_user'=>null, 'field_category'=>null, 'original_level'=>null];
+            }
+
+            foreach (array_chunk($rows, 25) as $chunk) {
+                DB::table('events')->insert($chunk);
             }
 
             return $alerts;

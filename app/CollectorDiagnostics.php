@@ -65,7 +65,18 @@ final class CollectorDiagnostics
                 $report = json_decode($agent->reported_config ?? '{}', true);
                 $percent = 100 * ($report['used'] ?? 0) / max(1, ($report['ceiling'] ?? 1) * ($report['values']['buffer_percent'] ?? 100) / 100);
                 $state = $offline ? 'offline' : ($percent >= 90 ? 'critical' : ($percent >= 75 ? 'warning' : 'ok'));
-                self::notify($agent, null, $state, $routes->pluck('project_id')->unique()->all(), $now);
+                $projects = $routes->pluck('project_id')->unique()->all();
+                if ($agent->dropped != $agent->reported_drops) {
+                    if ($agent->dropped > $agent->reported_drops) {
+                        self::dispatch($agent, null, 'loss', 'ok', $projects, 'Agent dropped logs');
+                    }
+                    DB::table('agents')->where('id', $agent->id)->update(['reported_drops'=>$agent->dropped]);
+                }
+                $oldest = json_decode($agent->diagnostics ?? '{}', true)['oldest'] ?? null;
+                if ($state === 'ok' && $agent->queued && $oldest && $now - $oldest >= 300) {
+                    $state = 'delayed';
+                }
+                self::notify($agent, null, $state, $projects, $now);
                 if ($offline) {
                     continue;
                 }
@@ -105,6 +116,12 @@ final class CollectorDiagnostics
             return;
         }
         $label = $state === 'ok' ? 'Agent recovered' : self::LABELS[$state];
+        self::dispatch($agent, $route, $state, $sent, $projects, $label);
+        $query->update(['diagnostic_alert' => $state === 'ok' ? null : json_encode(['sent' => $state, 'since' => $now])]);
+    }
+
+    private static function dispatch(object $agent, ?object $route, string $state, string $sent, array $projects, string $label): void
+    {
         $subs = DB::table('subscriptions as s')->join('users as u', 'u.id', 's.user_id')
             ->whereIn('s.project_id', $projects)->where('s.monitor_alerts', true)
             ->when($state === 'warning' || ($state === 'ok' && $sent === 'warning'), fn ($q) => $q->where('s.critical', false))
@@ -118,6 +135,5 @@ final class CollectorDiagnostics
         foreach ($subs as $sub) {
             Alerts::send($sub, false, $label, $agent->name.($route ? ' / '.$route->stream : ''), true);
         }
-        $query->update(['diagnostic_alert' => $state === 'ok' ? null : json_encode(['sent' => $state, 'since' => $now])]);
     }
 }

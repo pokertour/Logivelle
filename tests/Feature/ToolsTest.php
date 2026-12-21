@@ -24,6 +24,17 @@ class ToolsTest extends TestCase
         }
     }
 
+    public function test_recovery_assistant_selects_an_isolated_destination(): void
+    {
+        $this->get('/admin/tools')->assertOk()->assertSee('logivelle:restore')->assertSee('restored.sqlite')->assertDontSee('pg_dump');
+        foreach (['pgsql'=>'pg_dump', 'mariadb'=>'mariadb-dump'] as $driver=>$command) {
+            $guide = \App\RecoveryGuide::commands($driver);
+            $this->assertStringContainsString($command, $guide['backup']);
+            $this->assertStringContainsString('logivelle_drill', $guide['restore']);
+            $this->assertStringContainsString('sha256sum -c', $guide['restore']);
+        }
+    }
+
     public function test_failed_check_flashes_an_update_error(): void
     {
         Http::fake(['*' => Http::response([], 403)]);

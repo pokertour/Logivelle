@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Exercise historical migrations with today's dependencies on throwaway databases.
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export APP_ENV=testing DB_CONNECTION=sqlite DB_URL='' APP_CONFIG_CACHE="$tmp/cache.php"
+for version in v0.19.0 v0.20.0 v0.22.0; do
+    echo "Upgrading $version schema"
+    export DB_DATABASE="$tmp/$version.sqlite"
+    touch "$DB_DATABASE"
+    mkdir "$tmp/$version"
+    git archive "$version" database/migrations | tar -xf - -C "$tmp/$version"
+    php artisan migrate --realpath --path="$tmp/$version/database/migrations" --force >/dev/null
+    php -r '
+        $db=new PDO("sqlite:".getenv("DB_DATABASE"));
+        $db->exec("INSERT INTO projects(name) VALUES (\x27upgrade\x27)");
+        $db->exec("INSERT INTO streams(name,project_id) VALUES (\x27live\x27,1)");
+        $db->exec("INSERT INTO issues(stream_id,fingerprint) VALUES (1,\x27demo\x27)");
+        $db->exec("INSERT INTO events(issue_id,level,environment,message,payload,received) VALUES(1,\x27info\x27,\x27prod\x27,\x27marker\x27,\x27{}\x27,CURRENT_TIMESTAMP)");'
+    php artisan migrate --force
+    php -r '
+        $db=new PDO("sqlite:".getenv("DB_DATABASE"));
+        if ($db->query("SELECT message FROM events INDEXED BY events_status_window")->fetchColumn() !== "marker"
+            || $db->query("PRAGMA foreign_key_check")->fetch() || $db->query("PRAGMA integrity_check")->fetchColumn() !== "ok") exit(1);'
+done
