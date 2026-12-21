@@ -1,7 +1,7 @@
 <p align="center"><img src="public/logivelle.png" width="88" alt="Logivelle logo"></p>
 <h1 align="center">Logivelle</h1>
 <p align="center">Self-hosted log collection and error tracking for teams running multiple applications.</p>
-<p align="center"><a href="#quick-start-with-docker">Quick start</a> · <a href="#screenshots">Screenshots</a> · <a href="#send-your-first-event">Send an event</a> · <a href="#operations">Operations</a></p>
+<p align="center"><a href="#quick-start-with-docker">Quick start</a> · <a href="#create-the-first-administrator">First login</a> · <a href="#screenshots">Screenshots</a> · <a href="#send-your-first-event">Send an event</a> · <a href="#operations">Operations</a></p>
 
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
@@ -150,6 +150,9 @@ The sidebar shows the installed version and links to its [English release notes]
 
 ## Quick start with Docker
 
+> [!IMPORTANT]
+> **Logivelle has no default account or password.** After the containers start, [create the first administrator](#create-the-first-administrator) before signing in.
+
 The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Octane. Install Docker with Compose v2 and OpenSSL. For a private package, sign in with `docker login ghcr.io` using a token with `read:packages`.
 
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
@@ -159,7 +162,6 @@ base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.20.1
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
-docker compose exec -u www-data app php artisan logivelle:user --admin
 ```
 
 For SQLite download `compose.yaml` and run `sh setup.sh sqlite https://logs.example.org`. For MariaDB use `compose.mariadb.yaml` and `sh setup.sh mariadb https://logs.example.org`. A checkout already includes all three files.
@@ -167,6 +169,26 @@ For SQLite download `compose.yaml` and run `sh setup.sh sqlite https://logs.exam
 The helper writes a private .env once with COMPOSE_FILE, APP_URL, APP_KEY and two independent SQL passwords when needed. It refuses to overwrite an existing .env. Keep a secure backup. Terminate TLS at your reverse proxy and preserve the Host header. Manual templates remain available for [SQLite](.env.production.example) and [SQL](.env.sql.example).
 
 **Existing installation** — Keep your .env, Compose project name, database and volumes. Back up first. Replace only the matching Compose file, retaining any custom mounts and networks. If you use a named file, put its actual name in .env (for example `COMPOSE_FILE=compose.postgres.yaml`). Remove obsolete LOGIVELLE_IMAGE entries. Check `docker compose config --images` and run `docker compose pull app && docker compose up -d --wait`. The image now starts all app services by default. Explicit `web` starts the web process alone.
+
+### Create the first administrator
+
+For SQLite, PostgreSQL and MariaDB, run this once from the directory containing your Compose file, after the app is healthy.
+
+```bash
+docker compose exec -u www-data app php artisan logivelle:user --admin
+```
+
+If you manage the stack outside Compose, use the running app container name from `docker ps` in place of `logivelle-app-1` below. Run only one of these commands.
+
+```bash
+docker exec -it -u www-data logivelle-app-1 php artisan logivelle:user --admin
+```
+
+1. Enter your email address and choose a password. The terminal hides the password as you type.
+2. Wait for `Compte créé.` (account created).
+3. Open the URL configured in `APP_URL`, sign in with those credentials and set up two-factor authentication if prompted.
+
+The account persists in the database across restarts and upgrades.
 
 ### Container layout
 
@@ -185,8 +207,6 @@ A [CI smoke test](https://github.com/pokertour/Logivelle/actions/runs/5082133107
 ### Upgrading from a split deployment
 
 Back up the database, data and queue volumes, any external archives, and .env. Keep the existing APP_KEY, volume names and Compose project name. Stop incoming traffic and let jobs drain. Use the **old** Compose file to run `docker compose down` without `-v`. Replace the file with the new one for the same database. Remove any older LOGIVELLE_IMAGE pin. For v0.17 SQL deployments, set `REDIS_ENABLED=true` to reuse the existing queue volume. The old Redis password is no longer needed. Run `docker compose pull && docker compose up -d --wait` and check `docker compose ps`. Do not run a second scheduler or mount the same Redis data in two servers. Keep a backup before opening a Redis 7 volume with the newer bundled Redis.
-
-Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2FA enrollment when prompted, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
 **Upgrading from Apache** — Back up SQLite and any local archives, stop the old container and remove the old host cron entry. Reuse its APP_KEY and logivelle-data volume. Copy any archives stored inside the old container into /data/archives with the same relative paths and grant the new www-data user access. The internal HTTP port is now 8000.
 
