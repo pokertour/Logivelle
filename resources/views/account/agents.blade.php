@@ -14,6 +14,7 @@
 @if(session('agent_key'))<x-snippet :label="__('Single-use enrollment token. Copy now and start the agent within one hour.')" :code="decrypt(session('agent_key'))"/>@endif
 @include('account.agent-install')
 </section>
+@include('account.automation')
 <div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }}</button></div>
 <details wire:ignore.self class="card"><summary>{{ __('Agent updates') }} · {{ $release['version']??'—' }}</summary>
 @include('account.fleet')
@@ -62,6 +63,7 @@ $rules=$routes->get($agent->id,collect());
 @php($health=json_decode($rule->health??'{}',true))
 <div wire:key="route-{{ $rule->id }}" class="person line flex-wrap gap-2">
 <div class="grow min-w-0 break-all"><b>{{ $rule->source }}</b> → {{ $destination?->project }} / {{ $destination?->name }}
+@if($rule->automated)<small class="muted"> · {{ __('Automatic association') }}</small>@endif
 <p class="muted">{{ !$rule->enabled?__('Paused'):(in_array($rule->source,$inventory,true)?__('Detected'):__('Awaiting source')) }} · {{ __($health['status']??'Unknown') }}
 @if(($health['probe']??0)<$rule->probe) · <span @if($online && $rule->enabled) wire:poll.5s @endif>{{ __('Diagnostic pending') }}</span> @endif</p></div>
 <form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
@@ -69,7 +71,7 @@ $rules=$routes->get($agent->id,collect());
 <form data-panel-form method="post" class="flex flex-wrap gap-2">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
 <input type="hidden" name="action" value="remove">
-<x-confirm :message="__('Remove this route and discard its queued logs?')">{{ __('Remove') }}</x-confirm>
+<x-confirm :message="__('Remove this route and discard its queued logs? Sources covered by automation will be ignored.')">{{ __('Remove') }}</x-confirm>
 </form>
 <form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
 <button class="btn" name="action" value="{{ $rule->enabled?'pause':'resume' }}">{{ $rule->enabled?__('Pause'):__('Resume') }}</button></form>

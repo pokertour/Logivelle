@@ -24,7 +24,8 @@
         @php($day = null)
         @forelse($items as $item)
             @php($date = \Carbon\CarbonImmutable::parse($item->created_at, 'UTC')->locale(app()->getLocale()))
-            @php($agent = $item->source==='agent')
+            @php($discovery = $item->source==='discovery')
+            @php($agent = $discovery || $item->source==='agent')
             @php($done = $item->kind==='Monitor recovered' || ($agent && $item->description==='success'))
             @php($url = $agent ? '/admin/agents' : '/'.$item->project_id.($item->issue_id?'?incident='.$item->issue_id:($item->kind==='Ingestion authentication alert'?'/pipeline':'/ops/monitors')))
             @if($day !== $date->toDateString())
@@ -40,15 +41,15 @@
                         @else<flux:icon.signal class="size-5"/>@endif
                     </span>
                     <span class="mail-copy">
-                        <span class="mail-title"><strong>{{ $agent ? ($item->kind==='update'?__('Agent update'):__('Agent restart')) : __($item->kind) }}</strong>
+                        <span class="mail-title"><strong>{{ $agent && !$discovery ? ($item->kind==='update'?__('Agent update'):__('Agent restart')) : __($item->kind) }}</strong>
                             @if($item->issue_id)<code>#{{ $item->issue_id }}</code>@endif
                         </span>
-                        <span class="mail-context"><b>{{ $item->name }}</b>@if($item->description) · {{ $agent?__($item->description):$item->description }}@endif</span>
+                        <span class="mail-context"><b>{{ $item->name }}</b>@if($item->description) · {{ $agent && !$discovery?__($item->description):$item->description }}@endif</span>
                     </span>
                     <time datetime="{{ $date->toIso8601String() }}" title="{{ $item->created_at }} UTC">{{ $date->format('H:i') }}</time>
                 </x-link>
                 <button class="mail-toggle" type="button" wire:loading.attr="disabled"
-                    wire:click="read({{ $item->id }}, {{ $agent?'true':'false' }}, {{ $item->read_at?'false':'true' }})"
+                    wire:click="read({{ $item->id }}, {{ $agent?'true':'false' }}, {{ $item->read_at?'false':'true' }}, {{ $discovery?'true':'false' }})"
                     title="{{ $item->read_at?__('Mark as unread'):__('Mark as read') }}" aria-label="{{ $item->read_at?__('Mark as unread'):__('Mark as read') }}">
                     @if($item->read_at)<flux:icon.envelope class="size-4"/>@else<flux:icon.envelope-open class="size-4"/>@endif
                 </button>

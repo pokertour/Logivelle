@@ -82,6 +82,18 @@ For Linux, install python3-yaml and python3-cryptography, then [download install
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
+### Fleet automation
+
+Open **Administration → Agents → Fleet automation** as an instance administrator. Select up to 50 hosts, choose an action and preview the changes before confirming. If a configuration changes during review, refresh the preview. All actions are opt-in.
+
+- **Reuse settings.** Save a template from one agent's desired settings. It excludes credentials, routes and update policies. Compare changes per host before applying. Each host keeps its own revision history and rollback. Templates cannot grant filesystem or Docker access.
+- **Route discovered sources.** Choose a type, a case-sensitive pattern and one destination stream. For example, route Docker names matching `shop-*` to the shop application. For files try `/var/log/nginx/*.log`, or for journald try `ssh*.service`. The wildcard never crosses a directory boundary. The preview covers current inventory. Future matching sources will also send logs, so use narrow patterns on trusted hosts.
+- **Watch Docker.** The current inventory becomes the baseline. Newly discovered containers appear in the instance administrators' inbox. Watching alone does not collect logs.
+
+The scheduler checks recently connected hosts every minute and creates up to 100 routes per host per pass. It skips ignored, already assigned and ambiguous sources. Deleting a rule leaves existing routes in place. Removing an automated route ignores its source to prevent immediate reassignment. Restore it from the ignored list to make it eligible again.
+
+[Preview a Docker rule (French UI)](docs/images/automation-fr.png)
+
 ### Managed source inventory
 
 ![Collector settings with Docker access guidance and file discovery](docs/images/collector-fr.png)
@@ -210,7 +222,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.24.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.25.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

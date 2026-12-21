@@ -19,7 +19,7 @@ class Agents
     public function index()
     {
         abort_unless(auth()->user()->admin, 403);
-        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'catalog', 'diagnostics', 'ignored', 'desired_config', 'reported_config', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to', 'signing_key', 'enroll_until', 'pq_key']);
+        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'catalog', 'docker_watch', 'diagnostics', 'ignored', 'desired_config', 'reported_config', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to', 'signing_key', 'enroll_until', 'pq_key']);
         $routes = DB::table('agent_routes')->get()->groupBy('agent_id');
         $streams = DB::table('streams as s')->join('projects as p', 'p.id', 's.project_id')->where('s.deleting', false)->where('s.api_only', false)->orderBy('p.name')->orderBy('s.name')->get(['s.id', 's.name', 'p.name as project'])->keyBy('id');
 
@@ -28,7 +28,9 @@ class Agents
         $busy = DB::table('agent_jobs')->whereIn('state', ['queued', 'running'])->pluck('agent_id');
         $history = DB::table('agent_jobs as j')->join('agents as a', 'a.id', 'j.agent_id')->latest('j.id')->limit(30)->get(['a.name', 'j.*']);
 
-        return view('account.agents', compact('busy', 'agents', 'routes', 'streams', 'projects', 'release', 'history'));
+        $templates=DB::table('collector_templates')->orderBy('name')->get();
+        $automation=DB::table('collector_rules')->orderBy('id')->get();
+        return view('account.agents', compact('templates','automation','busy', 'agents', 'routes', 'streams', 'projects', 'release', 'history'));
     }
 
     public function save(Request $request)
@@ -95,7 +97,16 @@ class Agents
                 if ($action === 'diagnose') {
                     $route->increment('probe');
                 } elseif ($action === 'remove') {
-                    $route->delete();
+                    DB::transaction(function()use($route,$id){
+                        $host=DB::table('agents')->lockForUpdate()->find($id)??abort(404);
+                        $removed=$route->first()??abort(404);
+                        $source=$removed->source;
+                        $route->delete();
+                        if($removed->automated || isset(\App\CollectorAutomation::matches($host)[$source])){
+                            $ignored=json_decode($host->ignored??'[]',true);
+                            DB::table('agents')->where('id',$id)->update(['ignored'=>json_encode([...$ignored,$source])]);
+                        }
+                    });
                 } else {
                     $route->update(['enabled' => $action === 'resume']);
                 }

@@ -108,3 +108,5 @@ Artisan::command('logivelle:verify-archives {--limit=20} {--due}', function () {
     return $result['failed'] ? 1 : 0;
 });
 Schedule::command('logivelle:verify-archives --due')->everyFiveMinutes()->withoutOverlapping(60);
+
+Schedule::call(fn () => \App\CollectorAutomation::run())->name('collector-automation')->everyMinute()->withoutOverlapping(10);

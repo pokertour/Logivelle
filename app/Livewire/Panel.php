@@ -9,7 +9,7 @@ use Livewire\Component;
 
 class Panel extends Component
 {
-    use ToastErrors;
+    use ToastErrors, FleetTools;
 
     #[Locked]
     public string $screen;

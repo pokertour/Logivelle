@@ -14,6 +14,11 @@ $kinds=['docker'=>'Docker','journald'=>'Journald','file'=>__('Files'),'syslog'=>
 <div class="space-y-4 p-4" wire:key="edit-{{ $agent->id }}-{{ $desired['revision'] }}">
 <p class="muted">{{ __('Last reported') }} · v{{ $report['revision'] }} · {{ $agent->seen }} UTC
 <br>{{ __('Sync interval') }} {{ $report['values']['interval'] }} s · {{ __('Batch size') }} {{ $report['values']['batch'] }} · {{ __('Buffer') }} {{ round($report['used']/1048576,2) }} / {{ round($report['ceiling']*$report['values']['buffer_percent']/104857600,2) }} MiB</p>
+@if($state!=='Applied')
+<details><summary>{{ __('Reported → desired') }}</summary>
+@include('account.settings-diff',['changes'=>\App\AgentSettings::diff($report['values'],$settings)])
+</details>
+@endif
 @if($state==='Rejected')<p role="alert">{{ __('Agent rejected these settings. Check local permissions or restore defaults.') }}</p>@endif
 <form data-panel-form method="post" action="/admin/agents/{{ $agent->id }}/settings" class="space-y-4">@csrf
 <input type="hidden" name="revision" value="{{ $desired['revision'] }}">
@@ -85,6 +90,9 @@ $dockerHelp=match($discovery['docker']??''){
 <button class="btn" formnovalidate name="operation" value="reset">{{ __('Restore server defaults') }}</button>
 </div>
 @if(!empty($desired['history']))
+<details><summary>{{ __("Previous → desired") }}</summary>
+@include("account.settings-diff",["changes"=>\App\AgentSettings::diff($desired["history"][0]["values"],$settings)])
+</details>
 <details class="space-y-2"><summary>{{ __('Version history') }}</summary>
 <label>{{ __('Restore a server revision') }}
 <select class="ctrl w-full" name="target">

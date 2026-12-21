@@ -42,19 +42,27 @@ class Inbox extends Component
         return DB::table('agent_alerts')->where('agent_alerts.user_id', auth()->id());
     }
 
+    private function discoveries()
+    {
+        return DB::table('discovery_alerts')->where('discovery_alerts.user_id',auth()->id());
+    }
+
     private function includeJobs(): bool
     {
         return auth()->user()->admin && in_array($this->scope, ['', 'agents'], true);
     }
 
-    public function read(?int $id = null, bool $agent = false, bool $read = true): void
+    public function read(?int $id = null, bool $agent = false, bool $read = true, bool $discovery = false): void
     {
         abort_if($id === null && ! $read, 422);
         $changes = ['read_at' => $read ? now() : null];
-        if (! $agent) {
+        if (! $agent && !$discovery) {
             $this->notices()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
         }
-        if ($this->includeJobs() && ($agent || $id === null)) {
+        if ($this->includeJobs() && ($discovery || $id === null)) {
+            $this->discoveries()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
+        }
+        if ($this->includeJobs() && ((!$discovery && $agent) || $id === null)) {
             $this->jobs()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
         }
         if ($id === null && $this->unread) {
@@ -71,6 +79,8 @@ class Inbox extends Component
             ->leftJoin('issues as i', 'i.id', 'notices.issue_id')
             ->selectRaw("notices.id, notices.project_id, notices.issue_id, notices.kind, notices.created_at, notices.read_at, p.name, coalesce(notices.monitor,i.summary) as description, 'notice' as source");
         if ($this->includeJobs()) {
+            $feed->unionAll($this->discoveries()->join('agents as a','a.id','discovery_alerts.agent_id')
+                ->selectRaw("discovery_alerts.id, null, null, 'New Docker containers', discovery_alerts.created_at, discovery_alerts.read_at, a.name, discovery_alerts.summary, 'discovery'"));
             $feed->unionAll($this->jobs()->join('agent_jobs as j', 'j.id', 'agent_alerts.job_id')->join('agents as a', 'a.id', 'j.agent_id')
                 ->selectRaw("agent_alerts.id, null, null, j.kind, j.updated_at, agent_alerts.read_at, a.name, j.state, 'agent'"));
         }

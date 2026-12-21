@@ -109,27 +109,60 @@ final class AgentSettings
                 'rollback' => $previous['previous'] ?? abort(409),
                 default => self::values($request->all()),
             };
-            abort_if(array_diff($values['inventories'], $local['standby']), 422);
-            foreach ($values['paths'] ?? [] as $pattern) {
-                if (! collect($local['discovery']['roots'] ?? [])->contains(fn ($root) => str_starts_with($pattern, $root.'/'))) {
-                    throw ValidationException::withMessages(['file_patterns' => __('Folder not allowed on this agent.')]);
-                }
-            }
-            if ($values == $previous['values']) {
-                return;
-            }
-            array_unshift($history, array_intersect_key($previous, array_flip(['revision', 'values', 'updated'])));
-            if ($request->filled('file_patterns')) {
-                $patterns = $request->validate(['file_patterns' => 'string|max:2100'])['file_patterns'];
-                $request->merge(['paths' => preg_split('/\s*\R\s*/', trim($patterns), -1, PREG_SPLIT_NO_EMPTY)]);
-            }
-            $history = array_slice($history, 0, 20);
-            $revision = $previous['revision'] + 1;
-            $desired = compact('revision', 'values', 'history') + ['previous' => $previous['values'], 'updated' => now()->toDateTimeString()];
-            DB::table('agents')->where('id', $agent)->update(['desired_config' => json_encode($desired, JSON_THROW_ON_ERROR)]);
-            Security::record('agent.settings.'.$request->input('operation'), 'agent:'.$agent.'/revision:'.$revision);
+            self::publish($row, $values, $request->input('operation'));
         });
 
         return back()->with('toast', __('Saved for the next sync'));
+    }
+
+    public static function compatible(object $agent, array $values): bool
+    {
+        $local = json_decode($agent->reported_config ?? 'null', true);
+        if (! $local || array_diff($values['inventories'], $local['standby'])) {
+            return false;
+        }
+        foreach ($values['paths'] ?? [] as $pattern) {
+            if (! collect($local['discovery']['roots'] ?? [])->contains(fn ($root) => str_starts_with($pattern, $root.'/'))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Call with the agent row locked, including for multi-host rollouts.
+    public static function publish(object $row, array $input, string $operation): void
+    {
+        $values = self::values($input);
+        $local = json_decode($row->reported_config ?? 'null', true);
+        abort_if(! $local || array_diff($values['inventories'], $local['standby']), 422);
+        if (! self::compatible($row, $values)) {
+            throw ValidationException::withMessages(['file_patterns' => __('Folder not allowed on this agent.')]);
+        }
+        $previous = self::current($row);
+        if ($values == $previous['values']) {
+            return;
+        }
+        $history = $previous['history'] ?? [];
+        array_unshift($history, array_intersect_key($previous, array_flip(['revision', 'values', 'updated'])));
+        $history = array_slice($history, 0, 20);
+        $revision = $previous['revision'] + 1;
+        $desired = compact('revision', 'values', 'history') + ['previous' => $previous['values'], 'updated' => now()->toDateTimeString()];
+        DB::table('agents')->where('id', $row->id)->update(['desired_config' => json_encode($desired, JSON_THROW_ON_ERROR)]);
+        Security::record('agent.settings.'.$operation, 'agent:'.$row->id.'/revision:'.$revision);
+    }
+
+    public static function diff(array $from, array $to): array
+    {
+        $diff = [];
+        foreach (array_unique([...array_keys($from), ...array_keys($to)]) as $name) {
+            $old = $from[$name] ?? [];
+            $new = $to[$name] ?? [];
+            if ($old !== $new) {
+                $diff[$name] = [is_array($old) ? implode(', ', $old) : $old, is_array($new) ? implode(', ',$new) : $new];
+            }
+        }
+
+        return $diff;
     }
 }
