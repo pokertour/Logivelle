@@ -40,3 +40,5 @@ For every new feature, evaluate whether it belongs in an existing tool or warran
 For instance administrators, `list_sources` with integer `agent_id` also returns `configuration` with `status`, `desired` (including the previous values when available) and `reported` (nullable). Compare revisions to diagnose pending or rejected changes. Without an ID the tool still returns only the agent directory. No credentials or local configuration file are returned. Changing collection affects all applications on the host, so writes and rollback remain exclusively in the instance admin panel.
 
 In central mode, `reported.central` is true. The same instance-admin-only tool includes up to 20 prior server revisions in `desired.history`. Compare revision and values against the last report and check the host's last contact before assuming that an offline machine is current. Installation commands and enrollment secrets are deliberately excluded.
+
+Reader checkpoints remain private to the managed agent. They contain host identifiers and internal positions with no new server-side action or query, so the existing MCP schema and permissions are unchanged.
