@@ -17,6 +17,8 @@ final class AgentSettings
             'batch' => 'required|integer|between:1,50',
             'buffer_percent' => 'required|integer|between:10,100',
             'environment' => ['nullable', 'string', 'regex:/^[A-Za-z0-9._-]{1,80}$/D'],
+            'paths' => 'sometimes|array|list|max:16',
+            'paths.*' => ['string', 'distinct', 'max:128', 'regex:~^(/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)+/([a-zA-Z0-9_*-][a-zA-Z0-9_.*-]*\.log|syslog|messages|secure)$~D'],
             'disabled' => 'sometimes|array|list|max:4',
             'disabled.*' => 'string|distinct|in:docker,journald,file,syslog',
             'inventories' => 'sometimes|array|list|max:4',
@@ -47,6 +49,20 @@ final class AgentSettings
             'report.rejected' => 'nullable|integer|min:0',
         ])->validate()['report'];
         $data['values'] = self::values($data['values']);
+
+        if ($request->has('discovery')) {
+            $data['discovery'] = $request->validate([
+                'discovery' => 'array:roots,docker,checks',
+                'discovery.roots' => 'present|array|list|max:16',
+                'discovery.roots.*' => 'string|max:110',
+                'discovery.docker' => 'required|in:cli,socket,ready,failed,local',
+                'discovery.checks' => 'present|array|list|max:16',
+                'discovery.checks.*' => 'array:path,count,status',
+                'discovery.checks.*.path' => 'required|string|max:128',
+                'discovery.checks.*.count' => 'required|integer|between:0,10000',
+                'discovery.checks.*.status' => 'required|in:ok,denied,limited,missing,empty',
+            ])['discovery'];
+        }
 
         return json_encode($data, JSON_THROW_ON_ERROR);
     }
@@ -82,6 +98,10 @@ final class AgentSettings
             if ($previous['revision'] !== $request->integer('revision')) {
                 throw ValidationException::withMessages(['revision' => __('Settings changed. Refresh before editing.')]);
             }
+            if ($request->filled('file_patterns')) {
+                $patterns = $request->validate(['file_patterns' => 'string|max:2100'])['file_patterns'];
+                $request->merge(['paths' => preg_split('/\s*\R\s*/', trim($patterns), -1, PREG_SPLIT_NO_EMPTY)]);
+            }
             $history = $previous['history'] ?? [];
             $values = match ($request->input('operation')) {
                 'restore' => collect($history)->firstWhere('revision', $request->integer('target'))['values'] ?? abort(409),
@@ -90,10 +110,19 @@ final class AgentSettings
                 default => self::values($request->all()),
             };
             abort_if(array_diff($values['inventories'], $local['standby']), 422);
+            foreach ($values['paths'] ?? [] as $pattern) {
+                if (! collect($local['discovery']['roots'] ?? [])->contains(fn ($root) => str_starts_with($pattern, $root.'/'))) {
+                    throw ValidationException::withMessages(['file_patterns' => __('Folder not allowed on this agent.')]);
+                }
+            }
             if ($values == $previous['values']) {
                 return;
             }
             array_unshift($history, array_intersect_key($previous, array_flip(['revision', 'values', 'updated'])));
+            if ($request->filled('file_patterns')) {
+                $patterns = $request->validate(['file_patterns' => 'string|max:2100'])['file_patterns'];
+                $request->merge(['paths' => preg_split('/\s*\R\s*/', trim($patterns), -1, PREG_SPLIT_NO_EMPTY)]);
+            }
             $history = array_slice($history, 0, 20);
             $revision = $previous['revision'] + 1;
             $desired = compact('revision', 'values', 'history') + ['previous' => $previous['values'], 'updated' => now()->toDateTimeString()];

@@ -52,3 +52,5 @@ PostgreSQL and MariaDB deployments use the existing read-only tools and authoriz
 The compact Compose layout and embedded Redis do not change the read-only MCP interface or authorization model. Supervision, process control and Redis access remain local deployment operations.
 
 Delivery receipts and restoration checks are internal operational data. No additional MCP tool or scope is required. Existing read tools recheck application membership on each call and expose neither delivery IDs nor receipt digests.
+
+File patterns and Docker discovery (0.22) use the existing read-only `list_sources(agent_id)` inventory for instance administrators. The schema is unchanged. Folder grants, pattern checks and configuration changes remain in the admin panel.

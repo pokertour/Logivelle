@@ -193,6 +193,22 @@ class FleetTest extends TestCase
         Http::assertSentCount(8);
     }
 
+    public function test_file_patterns_require_admin_and_local_grants(): void
+    {
+        $base = AgentSettings::DEFAULTS;
+        $report = ['revision' => 0, 'values' => $base, 'standby' => ['file'], 'central' => true, 'ceiling' => 100, 'used' => 0];
+        $sync = fn () => $this->sync(['runtime_settings' => $report, 'discovery' => ['roots' => ['/var/log'], 'docker' => 'socket', 'checks' => []]])->assertOk();
+        $sync();
+        $this->get('/admin/agents')->assertOk()->assertSee('file_patterns')->assertSee('DOCKER_HOST');
+        $path = '/admin/agents/1/settings';
+        $edit = ['operation' => 'save', 'revision' => 0, 'inventories' => ['file']] + $base;
+        $this->post($path, ['file_patterns' => '/var/log/../x.log'] + $edit)->assertSessionHasErrors('paths.0');
+        $this->post($path, ['file_patterns' => '/var/logs/x.log'] + $edit)->assertSessionHasErrors('file_patterns');
+        $this->post($path, ['file_patterns' => "/var/log/*.log\n/var/log/nginx/access.log"] + $edit)->assertRedirect();
+        $sync()->assertJsonPath('runtime_settings.values.paths.1', '/var/log/nginx/access.log');
+        $this->actingAs(User::factory()->create(['admin' => false]))->post($path, $edit)->assertForbidden();
+    }
+
     public function test_admin_config_is_scoped_validated_and_acknowledged(): void
     {
         $path = '/admin/agents/1/settings';
@@ -216,7 +232,7 @@ class FleetTest extends TestCase
         $this->assertSame('Applied', AgentSettings::status($agent()));
         $this->post($path, ['operation' => 'rollback', 'revision' => 1])->assertRedirect();
         $sync($report)->assertJsonPath('runtime_settings.revision', 2)->assertJsonPath('runtime_settings.values.interval', 15);
-        $this->get('/admin/agents')->assertOk()->assertSee('v0.12.0')->assertSee('DOCKER_GID')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
+        $this->get('/admin/agents')->assertOk()->assertSee('v0.13.0')->assertSee('DOCKER_GID')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
         $this->post($path, ['operation' => 'restore', 'revision' => 2, 'target' => 1])->assertRedirect();
         $this->assertSame(3, AgentSettings::current($agent())['revision']);
         $this->assertSame('staging', AgentSettings::current($agent())['values']['environment']);

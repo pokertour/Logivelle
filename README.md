@@ -69,11 +69,17 @@ Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) requi
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.12.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.13.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
 ### Managed source inventory
+
+![Collector settings with Docker access guidance and file discovery](docs/images/collector-fr.png)
+
+With Agent 0.13+ in central mode, open **Administration → Agents → Collector settings**. Enable **Files** and enter one path per line, for example `/var/log/*.log` or `/var/log/nginx/access.log`. Use a specific directory for each pattern. Only directories authorized by the host are available. See [file permissions and Docker mounts](https://github.com/pokertour/Logivelle-Agent#file-discovery).
+
+Enable **Docker** to discover containers. If unavailable, check the [Docker CLI and private proxy](https://github.com/pokertour/Logivelle-Agent#docker-access). Apply the revision, check the reported matches after sync, then associate individual sources with streams. Only instance administrators can configure discovery.
 
 ![Discovered sources on a host with 121 entries](docs/images/discovery-fr.png)
 
@@ -95,9 +101,9 @@ Upgrade Logivelle to 0.15.0 first, then upgrade the managed agent to 0.9.0 or la
 
 - Set the sync interval (10–30 seconds), batch size (1–50 events), default environment for sources without an explicit value and queue budget (10–100% of local capacity).
 - Disable collection by type (Docker, journald, files or syslog). Queued events continue to drain. Reducing the budget preserves queued events but new entries may be dropped while full.
-- For a new host, copy the systemd or Docker Compose command from the registration panel and enter the key at the hidden prompt. Enable inputs in Logivelle. To grant file access, set `allowed_files: ["/var/log/nginx/*.log"]` on the host. Existing sources-based installations stay in legacy mode until explicitly migrated. Only locally approved paths and permitted services are accessible. Associate discovered sources with streams separately.
+- For a new host, copy the systemd or Docker Compose command from the registration panel and enter the key at the hidden prompt. Enable inputs in Logivelle. For file patterns use Agent 0.13+ as described above. Existing sources-based installations stay in legacy mode until explicitly migrated. Only locally approved paths and permitted services are accessible. Associate discovered sources with streams separately.
 
-Remote settings apply live and persist in the queue database without editing config.yml. Credentials, TLS, paths, units, permissions and listening ports stay local. Invalid changes are rejected and the last valid settings remain in effect.
+Remote settings apply live and persist in the queue database without editing config.yml. Credentials, TLS, directory grants, units, permissions and listening ports stay local. Invalid changes are rejected and the last valid settings remain in effect.
 
 [Panel screenshot](docs/images/agent-settings-fr.png) · [Local configuration](https://github.com/pokertour/Logivelle-Agent#central-collector-settings)
 
@@ -162,7 +168,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.21.1
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.22.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

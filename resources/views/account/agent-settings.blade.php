@@ -33,11 +33,47 @@ $kinds=['docker'=>'Docker','journald'=>'Journald','file'=>__('Files'),'syslog'=>
 </div></fieldset>
 @endif
 <fieldset><legend>{{ __('Enable inputs and discovery') }}</legend>
-<div class="flex flex-wrap gap-4 mt-2">
-@forelse($report['standby'] as $kind)
-<label class="flex gap-2 items-center"><input type="checkbox" name="inventories[]" value="{{ $kind }}" @checked(in_array($kind,$settings['inventories']))>{{ $kinds[$kind] }}</label>
-@empty<small class="muted">{{ __('No optional inputs reported. Check host permissions.') }}</small>@endforelse
+<div class="grid gap-3 mt-2 sm:grid-cols-2">
+@php
+$discovery=$report['discovery']??[];
+$roots=$discovery['roots']??[];
+$dockerHelp=match($discovery['docker']??''){
+    'cli'=>__('Install the Docker CLI on the agent and restart it.'),
+    'socket'=>__('Configure DOCKER_HOST with a restricted proxy and restart the agent.'),
+    'failed'=>__('Docker did not respond. Check the proxy and permissions.'),
+    default=>__('Use the Docker CLI and a restricted proxy on the host.'),
+};
+@endphp
+@foreach($kinds as $kind=>$label)
+@php($available=in_array($kind,$report['standby']))
+<div class="rounded-md border border-current/15 p-3 space-y-2 min-w-0">
+<label class="flex items-center gap-2"><input type="checkbox" name="inventories[]" value="{{ $kind }}" @disabled(!$available) @checked($available && in_array($kind,$settings['inventories']))>
+<b>{{ $label }}</b>
+@if(!$available)<small class="muted">{{ __('Unavailable') }}</small>@endif
+</label>
+@if($kind==='docker')
+<small class="block muted">{{ !$available || ($discovery['docker']??'')==='failed' ? $dockerHelp : __('Discover containers by name, image and Compose project.') }}</small>
+<a class="text-teal-500" href="https://github.com/pokertour/Logivelle-Agent#docker-access" target="_blank" rel="noopener">{{ __('Docker setup') }} ↗</a>
+@elseif($kind==='file')
+@if($roots)
+<small class="block muted break-all">{{ __('Allowed folders') }} · {{ implode(', ',$roots) }}</small>
+<label>{{ __('One file or pattern per line') }}
+<textarea name="file_patterns" rows="3" maxlength="2100" class="ctrl w-full font-mono" placeholder="/var/log/nginx/access.log">{{ implode("\n",$settings['paths']??(!in_array('file',$settings['inventories']) && in_array('/var/log',$roots)?['/var/log/*.log']:[])) }}</textarea></label>
+<small class="block muted">{{ __('Use *.log in a specific folder, or select syslog, messages or secure.') }}</small>
+@foreach($discovery['checks'] as $check)
+<div class="break-all text-xs"><code>{{ $check['path'] }}</code> · {{ $check['count'] }} · {{ match($check['status']){'ok'=>__('Readable'),'missing'=>__('Folder missing'),'denied'=>__('Check read permissions'),'limited'=>__('Scan limit reached'),default=>__('No matching files')} }}</div>
+@endforeach
+@else
+<small class="muted">{{ __('For custom paths use agent 0.13+ in central mode with file_roots enabled.') }}</small>
+@endif
+@else
+<small class="muted">{{ $kind==='journald' ? __('Requires journalctl and permission to read the journal.') : __('Local UDP listener on port 5514 in central mode.') }}</small>
+@endif
+</div>
+@endforeach
 </div></fieldset>
+<small class="muted">{{ __('After sync, associate discovered sources with streams to start collecting.') }}</small>
+
 <div class="flex flex-wrap gap-2">
 <button class="btn primary" name="operation" value="save">{{ __('Apply at next sync') }}</button>
 @if(isset($desired['previous']))
