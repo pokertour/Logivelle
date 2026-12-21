@@ -146,25 +146,27 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin the app image to release 0.20.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.20.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. Each Compose file pins the matching release directly. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
 The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Octane. Install Docker with Compose v2 and OpenSSL. For a private package, sign in with `docker login ghcr.io` using a token with `read:packages`.
 
-From a fresh checkout, or a directory containing [compose.yaml](compose.yaml) and [.env.production.example](.env.production.example), generate the production environment file once.
+For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-(umask 077; set -C; sed "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.production.example > .env)
-```
-
-Only APP_KEY and APP_URL are required for SQLite. Keep **APP_KEY** private and back it up. Set **APP_URL** to the public origin before starting. The default is http://localhost:8080. For production, terminate TLS at a reverse proxy, preserve the original Host header and set an HTTPS URL to enable secure cookies and HTTPS links. The image defaults to production mode with debug output disabled.
-
-```bash
-docker compose pull
-docker compose up -d --wait
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.20.1
+wget "$base/setup.sh" "$base/compose.postgres.yaml"
+sh setup.sh postgres https://logs.example.org
+docker compose up -d --wait --wait-timeout 180
 docker compose exec -u www-data app php artisan logivelle:user --admin
 ```
+
+For SQLite download `compose.yaml` and run `sh setup.sh sqlite https://logs.example.org`. For MariaDB use `compose.mariadb.yaml` and `sh setup.sh mariadb https://logs.example.org`. A checkout already includes all three files.
+
+The helper writes a private .env once with COMPOSE_FILE, APP_URL, APP_KEY and two independent SQL passwords when needed. It refuses to overwrite an existing .env. Keep a secure backup. Terminate TLS at your reverse proxy and preserve the Host header. Manual templates remain available for [SQLite](.env.production.example) and [SQL](.env.sql.example).
+
+**Existing installation** — Keep your .env, Compose project name, database and volumes. Back up first. Replace only the matching Compose file, retaining any custom mounts and networks. If you use a named file, put its actual name in .env (for example `COMPOSE_FILE=compose.postgres.yaml`). Remove obsolete LOGIVELLE_IMAGE entries. Check `docker compose config --images` and run `docker compose pull app && docker compose up -d --wait`. The image now starts all app services by default. Explicit `web` starts the web process alone.
 
 ### Container layout
 
@@ -182,7 +184,7 @@ A [CI smoke test](https://github.com/pokertour/Logivelle/actions/runs/5082133107
 
 ### Upgrading from a split deployment
 
-Back up the database, data and queue volumes, any external archives, and .env. Keep the existing APP_KEY, volume names and Compose project name. Stop incoming traffic and let jobs drain. Use the **old** Compose file to run `docker compose down` without `-v`. Replace the file with the new one for the same database. Remove any older LOGIVELLE_IMAGE pin or set it to the matching release. For v0.17 SQL deployments, set `REDIS_ENABLED=true` to reuse the existing queue volume. The old Redis password is no longer needed. Run `docker compose pull && docker compose up -d --wait` and check `docker compose ps`. Do not run a second scheduler or mount the same Redis data in two servers. Keep a backup before opening a Redis 7 volume with the newer bundled Redis.
+Back up the database, data and queue volumes, any external archives, and .env. Keep the existing APP_KEY, volume names and Compose project name. Stop incoming traffic and let jobs drain. Use the **old** Compose file to run `docker compose down` without `-v`. Replace the file with the new one for the same database. Remove any older LOGIVELLE_IMAGE pin. For v0.17 SQL deployments, set `REDIS_ENABLED=true` to reuse the existing queue volume. The old Redis password is no longer needed. Run `docker compose pull && docker compose up -d --wait` and check `docker compose ps`. Do not run a second scheduler or mount the same Redis data in two servers. Keep a backup before opening a Redis 7 volume with the newer bundled Redis.
 
 Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2FA enrollment when prompted, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
@@ -192,21 +194,7 @@ Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2F
 
 For a **new installation**, choose one self-contained file. [PostgreSQL 17](compose.postgres.yaml) and [MariaDB 11.8](compose.mariadb.yaml) each run the app and one private database service. Use Docker Compose v2.23.1 or later. Each stack has its own persistent volumes and Compose project name. The default HTTP port is 8080 on loopback. The database has no published port.
 
-Download the chosen file and [.env.sql.example](.env.sql.example) to an empty directory. Generate a private .env once and replace the example URL with your public HTTPS origin. Use independent random hex passwords. Keep the same Compose file and project name for subsequent commands.
-
-```bash
-export COMPOSE_FILE=compose.postgres.yaml  # or compose.mariadb.yaml
-(umask 077; set -eC
-  sed -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
-      -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 32)/" \
-      -e "s/^DB_ADMIN_PASSWORD=.*/DB_ADMIN_PASSWORD=$(openssl rand -hex 32)/" \
-      .env.sql.example > .env)
-# Edit APP_URL in .env before starting
-docker compose config -q
-docker compose pull
-docker compose up -d --wait --wait-timeout 180
-docker compose exec -u www-data app php artisan logivelle:user --admin
-```
+Use the [quick start](#quick-start-with-docker) to generate credentials. To diagnose an older image, run `docker compose config --images` and `docker compose run --rm --no-deps --entrypoint php app -m`. PostgreSQL requires pdo_pgsql and MariaDB requires pdo_mysql.
 
 Database credentials are initialized on first boot. Editing .env alone does not rotate existing SQL passwords.
 

@@ -10,7 +10,7 @@ if [[ -f "docs/releases/$version.md" ]]; then
 fi
 printf '\n### Container image\n\n[Open the GHCR package](https://github.com/users/pokertour/packages/container/package/logivelle)\n\n'
 printf '~~~sh\ndocker pull %s:%s\n~~~\n\n' "$IMAGE" "$version"
-printf 'Pin both Compose services in .env with LOGIVELLE_IMAGE=%s:%s\n\n' "$IMAGE" "$version"
+printf 'Use the Compose file from this release for your database engine. Keep your existing .env and volumes.\n\n'
 if [[ -n "$previous" ]]; then
   range="$previous..$GITHUB_SHA"
   printf '### Commits since [%s](%s/compare/%s...%s)\n\n' "$previous" "$repo" "$previous" "$version"

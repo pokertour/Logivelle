@@ -29,6 +29,7 @@ RUN apk add --no-cache s6-overlay redis && test -x /init && id redis
 ENV APP_ENV=production APP_DEBUG=false APP_NAME=Logivelle DB_CONNECTION=sqlite DB_DATABASE=/data/logivelle.sqlite LOG_CHANNEL=stderr
 COPY --from=backend /app/ ./
 COPY --from=assets /app/public/build ./public/build
+ENV REDIS_CLIENT=phpredis REDIS_HOST=/run/logivelle/redis.sock REDIS_PORT=0
 ENV OCTANE_SERVER=frankenphp LOGIVELLE_ARCHIVE_ROOT=/data/archives XDG_CONFIG_HOME=/tmp/config XDG_DATA_HOME=/tmp/data
 RUN cp vendor/laravel/octane/src/Commands/stubs/frankenphp-worker.php public/ \
     && mkdir -p /data && chmod -R a+rX . && chown -R www-data:www-data storage bootstrap/cache /data
@@ -38,4 +39,4 @@ VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 CMD ["sh", "/app/docker/health.sh"]
 ENTRYPOINT ["sh", "/app/docker/start.sh"]
-CMD ["web"]
+CMD ["standalone"]

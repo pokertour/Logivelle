@@ -47,8 +47,13 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - name: Verify Compose, scheduler and isolated Octane sessions
         run: |
-          export LOGIVELLE_IMAGE="$IMAGE:sha-$GITHUB_SHA"
-          sed "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.production.example > .env
+          for file in compose*.yaml; do
+            grep -Fxq "    image: $IMAGE:v$(cat VERSION)" "$file"
+            sed -i "s|^    image: $IMAGE:v.*|    image: $IMAGE:sha-$GITHUB_SHA|" "$file"
+          done
+          mv .env .env.testing
+          sh setup.sh sqlite http://localhost:8080
+          if sh setup.sh sqlite http://localhost:8080; then exit 1; fi
           trap 'docker compose logs --tail=60; docker compose down' EXIT
           docker compose up -d --wait --wait-timeout 120
           docker compose exec -T -u www-data app php artisan schedule:list | grep logivelle:compact
@@ -62,7 +67,6 @@ jobs:
           curl -fsS "$base/login" | grep -q '<h1>Connexion</h1>'
       - name: Verify process supervision and optional Redis
         run: |
-          export LOGIVELLE_IMAGE="$IMAGE:sha-$GITHUB_SHA"
           cmp compose.yaml compose.standalone.yaml
           trap 'docker compose logs --tail=80; docker compose down' EXIT
           test "$(docker compose config --services)" = app
@@ -94,7 +98,6 @@ jobs:
           docker compose exec -T -u www-data app redis-cli -s /run/logivelle/redis.sock GET restart-test | grep -qx retained
       - name: Verify two-container PostgreSQL and MariaDB deployments
         run: |
-          export LOGIVELLE_IMAGE="$IMAGE:sha-$GITHUB_SHA"
           export DB_PASSWORD=$(openssl rand -hex 32)
           export DB_ADMIN_PASSWORD=$(openssl rand -hex 32)
           for engine in postgres mariadb; do

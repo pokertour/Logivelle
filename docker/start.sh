@@ -4,8 +4,26 @@ set -eu
 case "${APP_URL:-}" in
     https://*) export OCTANE_HTTPS=true SESSION_SECURE_COOKIE=true ;;
 esac
-mode=$1
+mode=${1:-standalone}
+if [ "$mode" = standalone ]; then
+    # Ignore obsolete settings left by split worker and Redis deployments.
+    export SESSION_DRIVER=database CACHE_STORE=database QUEUE_CONNECTION=database
+    if [ "${REDIS_ENABLED:-false}" = true ]; then
+        unset REDIS_URL REDIS_USERNAME REDIS_PASSWORD
+        export REDIS_CLIENT=phpredis REDIS_HOST=/run/logivelle/redis.sock REDIS_PORT=0
+    fi
+fi
 if [ "$mode" = web ] || [ "$mode" = standalone ]; then
+    case "$DB_CONNECTION" in
+        sqlite) driver=sqlite ;;
+        pgsql) driver=pgsql ;;
+        mariadb|mysql) driver=mysql ;;
+        *) echo "Logivelle: unsupported DB_CONNECTION. Choose sqlite, pgsql or mariadb." >&2; exit 64 ;;
+    esac
+    if ! php -r 'exit(in_array($argv[1], PDO::getAvailableDrivers(), true) ? 0 : 1);' "$driver"; then
+        echo "Logivelle: PHP driver pdo_$driver missing. Pull the matching GHCR image and recreate app." >&2
+        exit 78
+    fi
     mkdir -p /data/archives
     chown www-data:www-data /data /data/archives
     if [ "$DB_CONNECTION" = sqlite ]; then
