@@ -12,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
-class User extends Authenticatable
+class User extends Authenticatable implements \Laravel\Passport\Contracts\OAuthenticatable
 {
     protected static function booted(): void
     {
@@ -21,7 +21,7 @@ class User extends Authenticatable
     }
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory, \Laravel\Fortify\TwoFactorAuthenticatable, Notifiable;
+    use \Laravel\Passport\HasApiTokens, HasFactory, \Laravel\Fortify\TwoFactorAuthenticatable, Notifiable;
 
     /**
      * Get the attributes that should be cast.

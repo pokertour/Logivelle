@@ -29,6 +29,10 @@ final class Security
 
     public static function revokeOthers(int $user): void
     {
+        $tokens = DB::table('oauth_access_tokens')->where('user_id', $user);
+        DB::table('oauth_refresh_tokens')->whereIn('access_token_id', (clone $tokens)->select('id'))->update(['revoked' => true]);
+        $tokens->update(['revoked' => true]);
+        DB::table('oauth_auth_codes')->where('user_id', $user)->update(['revoked' => true]);
         // Revoke persistent logins even when sessions are not stored in SQL.
         DB::table('users')->where('id', $user)->update(['remember_token' => null]);
         if (config('session.driver') === 'database') {

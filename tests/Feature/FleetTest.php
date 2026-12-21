@@ -58,7 +58,7 @@ class FleetTest extends TestCase
         DB::table('members')->update(['role' => 'admin']);
         $post('pause', 2)->assertForbidden();
         $post('move')->assertForbidden();
-        $post('pause')->assertRedirect();
+        $post('pause')->assertForbidden();
         $post('restart')->assertForbidden();
         $this->post('/admin/agents/deploy', ['action' => 'deploy', 'ids' => [1]])->assertForbidden();
         DB::table('agent_routes')->where('id', 2)->delete();
@@ -106,5 +106,21 @@ class FleetTest extends TestCase
         $this->sync()->assertJsonPath('job', null);
         Instance::put('agent_release', ['version' => '0.5.2', 'bundle' => 'a', 'attestation' => 'b']);
         $this->sync()->assertJsonPath('job.target','0.5.2');
+    }
+    public function test_discovered_source_can_create_a_stream_only_by_admin():void
+    {
+        $source='compose:shop/web/1';
+        $this->sync(['sources'=>[$source],'catalog'=>[['source'=>$source,'kind'=>'docker','name'=>'shop-web','image'=>'web:1','project'=>'shop','state'=>'running']]])->assertOk();
+        $this->get('/admin/agents')->assertOk()->assertSee('shop-web');
+        $rule=['action'=>'route','source'=>$source,'agent'=>1,'stream_id'=>'new','project'=>1,'stream_name'=>'web','preset'=>'laravel','channel'=>'stderr','history'=>3600];
+        $this->post('/admin/agents',$rule)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('streams',['name'=>'web','preset'=>'laravel','agents_only'=>true]);
+        $this->assertDatabaseHas('agent_routes',['source'=>$source,'channel'=>'stderr','history'=>3600]);
+        $this->post('/admin/agents',$rule)->assertSessionHasErrors('source');
+        $member=User::factory()->create();
+        DB::table('members')->insert(['project_id'=>1,'user_id'=>$member->id,'role'=>'admin']);
+        $this->actingAs($member)->post('/admin/agents',$rule)->assertForbidden();
+        $this->get('/admin/agents')->assertForbidden();
+        $this->post('/1/agents',['agent'=>1,'action'=>'move','route'=>1,'stream'=>1])->assertForbidden();
     }
 }

@@ -15,6 +15,11 @@ if [ "$mode" = web ] || [ "$mode" = standalone ]; then
         done
     fi
     su-exec www-data php artisan migrate --force
+    export LOGIVELLE_OAUTH_KEYS=/data/oauth
+    mkdir -p "$LOGIVELLE_OAUTH_KEYS"
+    chown www-data:www-data "$LOGIVELLE_OAUTH_KEYS"
+    chmod 700 "$LOGIVELLE_OAUTH_KEYS"
+    if [ ! -e /data/oauth/oauth-private.key ]; then su-exec www-data php artisan passport:keys --length=3072; fi
     set -- php artisan octane:frankenphp --host=0.0.0.0 --port=8000 --workers="${OCTANE_WORKERS:-1}" --max-requests=500
 fi
 if [ "$mode" = standalone ]; then

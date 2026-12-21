@@ -93,3 +93,4 @@ Artisan::command('logivelle:index-fields {--limit=10000}', function () {
     $this->info("Indexed $indexed, failed $failed");
     return $failed ? 1 : 0;
 });
+Schedule::command('passport:purge --hours=768')->daily();

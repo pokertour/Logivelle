@@ -113,3 +113,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/{project}/agents', [App\Http\Controllers\AgentControl::class,'control'])->middleware('password.confirm')->whereNumber('project')->middleware('throttle:60,1,collectors');
 });
 Route::view('/{project}/agents', 'panel', ['screen'=>'project-agents'])->whereNumber('project')->middleware('auth');
+
+Route::middleware(['auth','throttle:20,1,mcp-ui'])->controller(\App\Http\Controllers\McpClients::class)->group(function () {
+    Route::post('/admin/security/mcp','create');
+    Route::post('/admin/security/mcp/{client}','revoke')->whereUuid('client')->name('mcp.disable');
+    Route::post('/profile/mcp/{client}','revoke')->whereUuid('client')->name('mcp.revoke');
+});

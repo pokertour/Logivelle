@@ -1,4 +1,5 @@
 <div class="space-y-4" data-panel>
+@include('account.mcp',['global'=>true])
 <form data-panel-form method="post" action="/admin/security" class="card space-y-5">
 @csrf
 <div class="line"><h2><flux:icon.shield-check class="cue purple"/>{{ __('Access policy') }}</h2>

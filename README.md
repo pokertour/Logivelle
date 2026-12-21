@@ -25,6 +25,10 @@ On a trusted device, select **Remember me for 30 days** at password sign-in. Com
 
 [View storage volumes and compression by stream](docs/images/volumes.png)
 
+## AI log analysis with MCP
+
+Connect a trusted MCP client to **https://your-logivelle-host/mcp**. Register the exact OAuth callback under **Administration → Security**, then authorize from your own account. The eight read-only tools use your current permissions. See the [OAuth setup, tool reference and example prompt](docs/mcp.md).
+
 ## Log explorer and dashboards
 
 [![Log explorer with stream and severity widgets](docs/images/explorer.png)](docs/images/explorer.png)
@@ -65,9 +69,17 @@ Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) requi
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.6.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.7.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
+
+### Managed source inventory
+
+[View the association dialog](docs/images/catalog-fr.png)
+
+Upgrade Logivelle first, then [install Agent 0.7.0 or later](https://github.com/pokertour/Logivelle-Agent#docker-discovery). Use the private proxy override for Docker or enable local inventory for approved inputs. Existing label-based entries remain supported. No CPU, RAM or host metrics are collected.
+
+Open **Administration → Agents**, expand a machine, search by Compose project, name or image and choose **Associate**. Select an existing stream or create an agent-only stream with a parser and optional retention. Docker can follow stdout, stderr or both and optionally read the last 5 minutes, hour or day on first attachment. New events only is the default. Ignore and restore choices persist across syncs. A missing mapped source keeps its association. Reusing the same Compose project, service and replica number, or standalone container name, reuses the authorization.
 
 Refresh the page after the first heartbeat. Search by machine, routed source or application and expand the matching row. Map a detected alias such as Infrastructure/redis to a destination stream. The agent polls for rules every 15 seconds. Only an instance administrator can grant routes. A heartbeat older than 90 seconds is shown as offline. The page displays a snapshot, including queued and discarded counts. A detected source only confirms discovery.
 
@@ -83,8 +95,8 @@ Open **Application → Agents** to see only associated collectors. A shared host
 | --- | --- |
 | Reader | See assigned agents, connectivity, source names and versions |
 | Developer | Inspect route health, request diagnostics and restart individual collectors |
-| Application administrator | Pause and resume, change the destination within the same application, restart a dedicated worker |
-| Instance administrator | Register and revoke agents, grant new sources, explicitly dedicate hosts and manage deployments |
+| Application administrator | Restart a dedicated worker, in addition to developer controls |
+| Instance administrator | Register and revoke agents, grant, pause and reroute sources, explicitly dedicate hosts and manage deployments |
 
 Shared is the default even when only one application uses an agent. To permit a worker restart, select **Dedicated to** in Administration → Agents. All routes must belong to that application. Changing the destination moves queued and future events. An individual restart does not restart readers for other routes.
 

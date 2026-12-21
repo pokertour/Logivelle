@@ -7,7 +7,7 @@
 <details wire:ignore.self><summary>{{ __('Linux installation') }}</summary>
 <x-snippet label="Bash" :code="'mkdir -m 700 logivelle-install && cd logivelle-install
 sudo apt-get install python3-yaml python3-cryptography openssl wget
-wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.6.0/install.sh
+wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.7.0/install.sh
 sh install.sh --prepare'"/>
 <p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
 <p class="muted">{{ __('To remove an old Linux service while keeping settings and queued logs, run') }} <code>sudo sh install.sh --cleanup</code></p>
@@ -36,7 +36,7 @@ $online=$agent->seen && $agent->seen>=now()->subSeconds(90)->toDateTimeString();
 $rules=$routes->get($agent->id,collect());
 @endphp
 <details wire:key="agent-{{ $agent->id }}" class="card agent-row space-y-3" name="agent-inspector"
- data-filter="{{ $agent->name.' '.$rules->pluck('source')->join(' ').' '.$streams->only($rules->pluck('stream_id')->all())->pluck('project')->join(' ') }}"
+ data-filter="{{ $agent->name.' '.implode(' ',$inventory).' '.$rules->pluck('source')->join(' ').' '.$streams->only($rules->pluck('stream_id')->all())->pluck('project')->join(' ') }}"
  data-state="{{ $online?'online':($agent->seen?'offline':'pending') }}" data-queued="{{ (int)$agent->queued }}"
  x-show="revision >= 0 && $el.dataset.filter.toLowerCase().includes(query.trim().toLowerCase()) && (!state || (state==='queue' ? Number($el.dataset.queued)>0 : state===$el.dataset.state))">
 <summary class="line flex-wrap gap-2"><b class="break-all grow">{{ $agent->name }}</b>
@@ -53,6 +53,7 @@ $rules=$routes->get($agent->id,collect());
 @endforeach
 </div>
 @include('account.agent-policy')
+@include('account.catalog')
 @foreach($rules as $rule)
 @php($destination=$streams->get($rule->stream_id))
 <div wire:key="route-{{ $rule->id }}" class="person line flex-wrap gap-2">
@@ -67,7 +68,8 @@ $rules=$routes->get($agent->id,collect());
 <button class="btn" name="action" value="{{ $rule->enabled?'pause':'resume' }}">{{ $rule->enabled?__('Pause'):__('Resume') }}</button></form>
 </div>
 @endforeach
-<form data-panel-form data-clear class="agent-route" method="post">@csrf
+<details><summary>{{ __('Manual route') }}</summary>
+<form data-panel-form data-clear class="agent-route"  method="post">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="route">
 <input class="ctrl grow min-w-0" list="sources-{{ $agent->id }}" name="source" placeholder="{{ __('Source alias') }}" aria-label="{{ __('Source alias') }}" required maxlength="120">
 <datalist id="sources-{{ $agent->id }}">@foreach($inventory as $alias)<option value="{{ $alias }}"></option>@endforeach</datalist>
@@ -77,6 +79,7 @@ $rules=$routes->get($agent->id,collect());
 </select>
 <button class="btn primary">{{ __('Allow source') }}</button>
 </form>
+</details>
 <div class="agent-credentials">
 <form data-panel-form class="agent-rotate" method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="action" value="rotate">
 <x-hybrid-toggle :enabled="$agent->pq_key !== null"/>

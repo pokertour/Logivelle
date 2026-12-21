@@ -24,14 +24,14 @@
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
 <button name="action" value="diagnose" class="btn">{{ __('Run diagnostic') }}</button>
 <button name="action" value="reload" class="btn">{{ __('Restart collector') }}</button>
-@if($role==='admin')
+@if(auth()->user()->admin)
 <button name="action" class="btn" value="{{ $rule->enabled?'pause':'resume' }}">{{ $rule->enabled?__('Pause'):__('Resume') }}</button>
 @endif
 </form>
 @else
 <p class="muted">{{ __('Install Agent 0.3.0 or later for diagnostics and restarts.') }}</p>
 @endif
-@if($role==='admin')
+@if(auth()->user()->admin)
 <form data-panel-form method="post" class="flex flex-wrap gap-2">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}"><input type="hidden" name="action" value="move">
 <select class="ctrl" name="stream" aria-label="{{ __('Destination stream') }}">

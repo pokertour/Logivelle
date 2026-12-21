@@ -3,6 +3,7 @@
 use App\Models\User;
 
 return [
+    'oauth_keys' => env('LOGIVELLE_OAUTH_KEYS', storage_path()),
 
     /*
     |--------------------------------------------------------------------------
@@ -38,6 +39,7 @@ return [
     */
 
     'guards' => [
+        'mcp' => ['driver'=>'passport','provider'=>'users'],
         'web' => [
             'driver' => 'session',
             'remember' => 60 * 24 * 30,

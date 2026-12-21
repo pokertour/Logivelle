@@ -1,0 +1,70 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class McpTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_oauth_consent_pkce_scope_and_revocation(): void
+    {
+        $this->withoutVite();
+        $key = openssl_pkey_new(['private_key_bits' => 2048]);
+        openssl_pkey_export($key, $private);
+        config(['passport.private_key' => $private, 'passport.public_key' => openssl_pkey_get_details($key)['key']]);
+        $this->getJson('/.well-known/oauth-protected-resource/mcp')->assertOk()->assertJsonPath('scopes_supported.0', 'mcp:use');
+        $list = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => []];
+        $this->postJson('/mcp', $list)->assertUnauthorized()->assertHeader('WWW-Authenticate');
+        $admin = User::factory()->create(['admin' => true]);
+        $user = User::factory()->create();
+        $uri = 'https://client.example/callback';
+        $this->actingAs($admin)->post('/admin/security/mcp', ['name' => 'AI', 'redirect' => $uri])->assertRedirect();
+        $id = DB::table('oauth_clients')->value('id');
+        $this->postJson('/oauth/register', ['redirect_uris' => [$uri]])->assertCreated()->assertJsonPath('client_id', $id);
+        $this->postJson('/oauth/register', ['redirect_uris' => ['https://other.example/']])->assertStatus(400);
+        $this->actingAs($user)->post('/admin/security/mcp', ['name' => 'Bad', 'redirect' => $uri])->assertForbidden();
+        foreach ([1, 2] as $i) {
+            DB::table('projects')->insert(['id' => $i, 'name' => 'App'.$i]);
+            DB::table('streams')->insert(['id' => $i, 'name' => 'Stream'.$i, 'project_id' => $i, 'digest' => hash('sha256', 'key'.$i)]);
+            $this->postJson('/api/v1/events', ['message' => 'Event'.$i, 'level' => 'error'], ['Authorization' => 'Bearer key'.$i])->assertCreated();
+        }
+        DB::table('members')->insert(['user_id' => $user->id, 'project_id' => 1, 'role' => 'reader']);
+        $verifier = bin2hex(random_bytes(32));
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+        $query = ['client_id' => $id, 'redirect_uri' => $uri, 'response_type' => 'code', 'scope' => 'mcp:use', 'state' => 'xyz', 'code_challenge' => $challenge, 'code_challenge_method' => 'S256'];
+        $this->get('/oauth/authorize?'.http_build_query(['code_challenge_method' => 'plain'] + $query))->assertStatus(400);
+        $this->get('/oauth/authorize?'.http_build_query(['resource' => 'https://other.example/mcp'] + $query))->assertStatus(400);
+        $this->get('/oauth/authorize?'.http_build_query($query))->assertOk()->assertSee('AI');
+        $location = $this->post('/oauth/authorize', ['auth_token' => session('authToken')])->assertRedirect()->headers->get('Location');
+        parse_str(parse_url($location, PHP_URL_QUERY), $args);
+        $token = $this->post('/oauth/token', ['client_id' => $id, 'redirect_uri' => $uri, 'code' => $args['code'], 'grant_type' => 'authorization_code', 'code_verifier' => $verifier])->assertOk()->json('access_token');
+        $headers = ['Authorization' => 'Bearer '.$token];
+        $this->postJson('/mcp', $list, $headers)->assertOk()->assertSee('search_logs')->assertDontSee('list_sources');
+        $call = fn ($name, $arguments, $status = 200) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => compact('name', 'arguments')], $headers)->assertStatus($status);
+        $call('search_logs', ['application_id' => 1, 'query' => 'level:error'])->assertSee('Event1')->assertDontSee('Event2');
+        $call('get_event', ['application_id' => 1, 'event_id' => 2])->assertDontSee('Event2')->assertSee('Event unavailable');
+        $call('log_statistics', ['application_id' => 2])->assertSee('Application unavailable');
+        $call('list_streams', ['application_id' => 1])->assertSee('Stream1')->assertDontSee('Stream2');
+        $call('list_incidents', ['application_id' => 2])->assertSee('Application unavailable');
+        $call('list_dashboards', ['application_id' => 2])->assertSee('Application unavailable');
+        $call('get_event', ['application_id' => 1, 'event_id' => 1])->assertSee('Event1');
+        $call('log_statistics', ['application_id' => 1])->assertSee('error');
+        DB::table('agents')->insert(['name' => 'sensitive-machine', 'digest' => hash('sha256', 'agent-key')]);
+        $call('list_sources', [], 400)->assertDontSee('sensitive-machine');
+        DB::table('users')->where('id', $user->id)->update(['admin' => true]);
+        auth()->forgetGuards();
+        $call('list_sources', [])->assertSee('sensitive-machine');
+        DB::table('users')->where('id', $user->id)->update(['admin' => false]);
+        auth()->forgetGuards();
+        DB::table('members')->delete();
+        $call('search_logs', ['application_id' => 1])->assertSee('Application unavailable');
+        $this->actingAs($user, 'web')->post('/profile/mcp/'.$id)->assertRedirect();
+        auth()->forgetGuards();
+        $this->postJson('/mcp',$list,$headers)->assertUnauthorized();
+    }
+}

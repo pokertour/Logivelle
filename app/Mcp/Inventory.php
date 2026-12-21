@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Mcp;
+
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
+
+#[IsReadOnly]
+final class Inventory extends Tool
+{
+    protected string $name = 'list_sources';
+
+    protected string $description = 'Instance admins only. List discovered sources on one enrolled agent, or list agent IDs when agent_id is omitted.';
+
+    public function shouldRegister(): bool
+    {
+        return (bool) auth()->user()?->admin;
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return ['agent_id' => $schema->integer()];
+    }
+
+    public function handle(Request $request): Response
+    {
+        if (! $request->user()->admin) {
+            return Response::error('Forbidden');
+        }
+        $args = $request->validate(['agent_id' => 'sometimes|integer|min:1']);
+        $agents = DB::table('agents');
+        if (! isset($args['agent_id'])) {
+            return Response::json($agents->get(['id', 'name', 'seen']));
+        }
+        $agent = $agents->find($args['agent_id'], ['catalog', 'inventory']);
+        if (! $agent) {
+            return Response::error('Agent unavailable');
+        }
+
+        return Response::json(['inventory' => json_decode($agent->inventory ?? '[]'), 'sources' => json_decode($agent->catalog ?? '[]')]);
+    }
+}

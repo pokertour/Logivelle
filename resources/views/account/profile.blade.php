@@ -10,5 +10,6 @@
 <label><input name="widgets[]" type="checkbox" value="{{ $key }}" @checked(!auth()->user()->dashboard||in_array($key,json_decode(auth()->user()->dashboard,true)))> {{ __($label) }}</label>
 @endforeach
 </div><button class="btn">{{ __('Save') }}</button></form>
+@include('account.mcp',['global'=>false])
 <livewire:account :profile="true"/>
 </div>

@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Mcp;
+
+use App\Alerts;
+use App\EventDetails;
+use App\Explorer;
+use App\LogParser;
+use App\Operations;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Tool;
+
+abstract class ScopedTool extends Tool
+{
+    public function schema(JsonSchema $schema): array
+    {
+        $fields = ['application_id' => $schema->integer()->required()];
+        if ($this instanceof Event) {
+            $fields['event_id'] = $schema->integer()->required();
+        }
+        if ($this instanceof SearchLogs || $this instanceof Statistics) {
+            $fields['query'] = $schema->string()->description('Logivelle expression. For example level:error AND status:>=500 -env:local OR tags.method:POST. Empty matches all.');
+            $fields['hours'] = $schema->integer()->description('Rolling UTC window, 1 to 2160 hours, default 24.');
+            $fields['stream_id'] = $schema->integer();
+        }
+        if ($this instanceof SearchLogs) {
+            $fields['before_id'] = $schema->integer()->description('Exclusive cursor for the next page, descending IDs.');
+        }
+        if ($this instanceof Statistics) {
+            $fields['group_by'] = $schema->string()->description('level, stream, env, status, release or indexed JSON field.');
+        }
+
+        return $fields;
+    }
+
+    public function handle(Request $request): Response
+    {
+        $args = $request->validate(['application_id' => 'required|integer|min:1', 'query' => 'sometimes|string|max:500', 'stream_id' => 'sometimes|integer|min:1', 'event_id' => ($this instanceof Event ? 'required' : 'sometimes').'|integer|min:1', 'hours' => 'sometimes|integer|min:1|max:2160', 'group_by' => 'sometimes|string|max:100', 'before_id' => 'sometimes|integer|min:1']);
+        $user = $request->user();
+        $project = (int) $args['application_id'];
+        if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
+            return Response::error('Application unavailable');
+        }
+        $events = Operations::events($project)->where('s.deleting', false);
+        if ($this instanceof Streams) {
+            return Response::json(DB::table('streams')->where('project_id', $project)->where('deleting', false)->orderBy('name')->get(['id', 'name', 'preset']));
+        }
+        if ($this instanceof Dashboards) {
+            return Response::json(DB::table('explorer_views')->where('project_id', $project)->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('shared', true))->limit(50)->get(['id', 'name', 'shared', 'settings']));
+        }
+        if ($this instanceof Incidents) {
+            return Response::json(DB::table('issues as i')->join('streams as s', 's.id', 'i.stream_id')->join('projects as p', 'p.id', 's.project_id')
+                ->where('p.id', $project)->where('s.deleting', false)->whereColumn('i.severity', '>=', 'p.incident_rank')
+                ->whereIn('i.status', ['open', 'working', 'waiting'])->orderByDesc('i.id')->limit(50)->get(['i.id', 's.name as stream', 'i.status', 'i.severity', 'i.summary']));
+        }
+        if ($this instanceof Event) {
+            $event = EventDetails::load($events->join('projects as p', 'p.id', 's.project_id'), (int) $args['event_id']);
+            if (! $event) {
+                return Response::error('Event unavailable');
+            }
+            $payload = LogParser::clean(json_decode($event->payload, true));
+            unset($payload['context']['_raw'],$payload['exception']['trace']);
+
+            return Response::json(['id' => $event->id, 'received' => $event->received, 'stream' => $event->stream, 'level' => $event->level, 'data' => mb_strcut(json_encode($payload, JSON_UNESCAPED_UNICODE), 0, 16000)]);
+        }
+        if (! Explorer::valid($args['query'] ?? '')) {
+            return Response::error('Invalid query');
+        }
+        Operations::search($events, $args['query'] ?? '')->where('e.received', '>=', now()->subHours((int) ($args['hours'] ?? 24)));
+        if (isset($args['stream_id'])) {
+            $events->where('s.id', $args['stream_id']);
+        }
+        if ($this instanceof Statistics) {
+            try {
+                $col = Explorer::column($args['group_by'] ?? 'level');
+            } catch (\InvalidArgumentException) {
+                return Response::error('Unknown field');
+            }
+            $total = (clone $events)->count();
+
+            return Response::json(['total' => $total, 'groups' => $events->selectRaw("$col as label, count(*) as hits")->groupByRaw($col)->orderByDesc('hits')->limit(25)->get()]);
+        }
+        if (isset($args['before_id'])) {
+            $events->where('e.id', '<', $args['before_id']);
+        }
+        $rows = $events->orderByDesc('e.id')->limit(50)->get(['e.id', 'e.received', 's.name as stream', 'e.level', 'e.environment', 'e.http_status', 'e.request_id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message')]);
+        foreach ($rows as $row) {
+            $row->message = mb_substr($row->message,0,500);
+        }
+
+        return Response::json($rows);
+    }
+}

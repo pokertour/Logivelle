@@ -40,6 +40,7 @@ class AgentControl
         $role = $this->role($project);
         $action = $request->validate(['action' => 'required|in:diagnose,reload,pause,resume,move,restart'])['action'];
         abort_unless($role === 'admin' || ($role === 'developer' && in_array($action, ['diagnose', 'reload'])), 403);
+        abort_if(in_array($action,['move','pause','resume'],true) && !auth()->user()->admin,403);
         DB::transaction(function () use ($request, $action, $project) {
             $agent = DB::table('agents')->lockForUpdate()->find($request->integer('agent')) ?? abort(404);
             $rules = $this->scoped($project)->where('r.agent_id', $agent->id);

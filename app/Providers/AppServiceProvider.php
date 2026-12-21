@@ -2,11 +2,19 @@
 
 namespace App\Providers;
 
+use App\Security;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Fortify;
+use Laravel\Passport\Passport;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Passport::$deviceCodeGrantEnabled = false;
     }
 
     /**
@@ -23,13 +31,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \Livewire\Livewire::addPersistentMiddleware([\Illuminate\Auth\Middleware\RequirePassword::class]);
-        \Illuminate\Support\Facades\Event::listen(\Laravel\Fortify\Events\TwoFactorAuthenticationChallenged::class, function ($event) {
+        Passport::authorizationView('account.oauth');
+        Passport::defaultScopes(['mcp:use']);
+        Passport::tokensExpireIn(new \DateInterval('PT1H'));
+        Passport::refreshTokensExpireIn(new \DateInterval('P30D'));
+        Passport::loadKeysFrom(config('auth.oauth_keys'));
+        Livewire::addPersistentMiddleware([RequirePassword::class]);
+        Event::listen(TwoFactorAuthenticationChallenged::class, function ($event) {
             if (request()->routeIs('login.store')) {
                 session()->put('local_challenge', [$event->user->getAuthIdentifier(), time()]);
             }
         });
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
+        Event::listen(Login::class, function ($event) {
             session()->put('session_version', (int) $event->user->session_version);
             session()->put('last_seen', now()->timestamp);
             [$id, $at] = session()->pull('local_challenge', [null, 0]);
@@ -38,10 +51,10 @@ class AppServiceProvider extends ServiceProvider
             if ($verified && ! auth()->viaRemember()) {
                 session()->passwordConfirmed();
             }
-            \App\Security::record('login.success', null, $event->user->id);
+            Security::record('login.success', null, $event->user->id);
         });
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class, function ($event) {
-            \App\Security::record('login.failed');
+        Event::listen(Failed::class, function ($event) {
+            Security::record('login.failed');
         });
         Fortify::loginView(fn () => view('login', ['providers' => DB::table('providers')->where('enabled', true)->pluck('driver')]));
         Fortify::twoFactorChallengeView(fn () => view('account.challenge'));

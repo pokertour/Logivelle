@@ -49,7 +49,7 @@ class Snapshot
                     throw new RuntimeException('Use the original release and APP_KEY.');
                 }
                 $copy->exec('DROP TABLE snapshot_proof');
-                foreach (['sessions', 'cache', 'cache_locks', 'password_reset_tokens'] as $table) {
+                foreach (['sessions', 'cache', 'cache_locks', 'password_reset_tokens', 'oauth_auth_codes', 'oauth_refresh_tokens', 'oauth_access_tokens'] as $table) {
                     $copy->exec("DELETE FROM $table");
                 }
                 $copy->exec('UPDATE users SET remember_token=NULL, session_version=session_version+1');
