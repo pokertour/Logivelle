@@ -45,3 +45,15 @@ Create one 30-day bearer token per permission. Copy it immediately. Only its dig
     curl -fsS -H "Authorization: Bearer $LOGIVELLE_READ_TOKEN" "$LOGIVELLE_URL/api/v1/read/metadata?level=error"
 
 Responses contain data and next_before. Pass the cursor as before until null. Pages contain up to 50 rows in descending ID order. Event endpoints accept stream and level filters. The read API allows 60 requests per minute per IP.
+
+## Managed delivery and recovery
+
+Upgrade the server to 0.20 or later first, then the managed agents to 0.12 or later. Preserve the agent data volume. A managed retry uses the same delivery ID and body with fresh authentication. The server stores a digest and counts in the same transaction as the events. Identical lines within a batch remain distinct. A conflicting body returns HTTP 409. Investigate the agent spool before intervening.
+
+Receipts are scoped to a route and pruned hourly after seven days. Removing the route removes its receipts. Replays after that window, source re-reads, direct HTTP submissions and legacy clients can still duplicate events. Allow storage for seven days of batch receipts and indexes. Keep the scheduler running.
+
+## Restore drills
+
+CI restores a portable SQLite backup after taking its external archive directory offline and checks that corrupt blocks prevent publication. For PostgreSQL and MariaDB, CI sends a concurrent managed retry, compacts the event, stops the app, restores a native dump into a second database and checks event counts, receipts and the compressed block checksum. The drill uses disposable Compose databases only.
+
+For production, stop writers and snapshot the database and external objects together. Preserve APP_KEY, OAuth key files, mount configuration and any persistent queue state separately. Restore into an isolated environment with outbound notifications disabled. Verify archived event details, membership restrictions and queue contents before restarting workers. Test your own external storage and recovery time regularly. A SQL dump alone excludes external objects.

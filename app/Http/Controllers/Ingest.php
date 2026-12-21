@@ -34,6 +34,42 @@ class Ingest
         $project = DB::table('projects')->find($stream->project_id);
         abort_if(! $project || $project->paused, 403, 'Ingestion paused');
         $identity = \App\IngestionIdentity::stream($request,$stream,$agent ?? null);
+        $id = $managed ? $request->json('delivery_id') : null;
+        if ($id === null) {
+            return $this->store($request, $stream, $project, $identity, $agent ?? null, $route ?? null);
+        }
+
+        // Authenticate every retry before looking up its receipt. A fresh signature
+        // covers the same body, including the persistent delivery ID.
+        abort_unless(is_string($id) && preg_match('/^[a-f0-9]{32}$/D', $id), 422);
+        $key = ['route_id' => $route->id, 'delivery_id' => $id];
+        $digest = hash('sha256', $request->getContent());
+
+        return DB::transaction(function () use ($key, $digest, $request, $stream, $project, $identity, $agent, $route) {
+            $receipts = DB::table('delivery_receipts');
+            $created = $receipts->insertOrIgnore($key + ['digest' => $digest, 'created_at' => now()]);
+            $receipts->where($key);
+            if (! $created) {
+                $saved = $receipts->lockForUpdate()->first();
+                abort_unless($saved && hash_equals($saved->digest, $digest), 409);
+
+                return response()->json(['accepted' => (int) $saved->accepted, 'excluded' => (int) $saved->excluded], 201);
+            }
+
+            $response = $this->store($request, $stream, $project, $identity, $agent, $route);
+            if ($response->status() === 201) {
+                $receipts->update($response->getData(true));
+            } else {
+                $receipts->delete();
+            }
+
+            return $response;
+        }, 3);
+    }
+
+    private function store($request, $stream, $project, $identity, $agent, $route)
+    {
+        $managed = $agent !== null;
         if ($request->is('*/heartbeat')) {
             DB::table('streams')->where('id', $stream->id)->update(['heartbeat' => now()]);
 
@@ -102,7 +138,7 @@ class Ingest
         ])->validate()['events'];
         $bucket = 'ingest:'.$project->id;
         if (RateLimiter::increment($bucket, 60, count($events)) > $project->quota) {
-            return response()->json(['message' => 'Quota atteint'], 429, ['Retry-After' => RateLimiter::availableIn($bucket)]);
+            return response()->json(['message' => 'Quota atteint'], 429, ['Retry-After' => RateLimiter::availableIn($bucket), 'X-Logivelle-Split' => '1']);
         }
         $bytes = strlen($request->getContent());
         $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
@@ -127,15 +163,22 @@ class Ingest
 
             return $alerts;
         }, 3);
-        if ($count) {
-            Alerts::queue($project->id, $count === 2);
-        }
-        if ($count && $project->alert) {
-            try {
-                RateLimiter::attempt('alert:'.$project->id, 1, fn () => \App\Instance::raw("Nouvelle erreur sur {$project->name} / {$stream->name}. ".url('/'), fn ($m) => $m->to($project->alert)->subject('Logivelle · Nouvelle erreur')), 300);
-            } catch (\Throwable $e) {
-                logger()->warning("Project alert delivery failed");
+        $notify = function () use ($count, $project, $stream) {
+            if ($count) {
+                Alerts::queue($project->id, $count === 2);
             }
+            if ($count && $project->alert) {
+                try {
+                    RateLimiter::attempt('alert:'.$project->id, 1, fn () => \App\Instance::raw("Nouvelle erreur sur {$project->name} / {$stream->name}. ".url('/'), fn ($m) => $m->to($project->alert)->subject('Logivelle · Nouvelle erreur')), 300);
+                } catch (\Throwable $e) {
+                    logger()->warning("Project alert delivery failed");
+                }
+            }
+        };
+        if (DB::transactionLevel() && $managed) {
+            DB::afterCommit($notify);
+        } else {
+            $notify();
         }
 
         return response()->json(['accepted' => count($events), 'excluded' => $excluded], 201);

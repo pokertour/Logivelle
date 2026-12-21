@@ -31,6 +31,15 @@ class SnapshotTest extends TestCase
         $block = $copy->query('SELECT * FROM log_blocks')->fetchObject();
         $this->assertNull($block->destination_id);
         $this->assertStringContainsString('sample data', gzdecode($block->body));
+        $backup = new \PDO('sqlite:'.$dir.'/backup');
+        $backup->exec("UPDATE log_blocks SET body = 'damaged'");
+        try {
+            Snapshot::create($dir.'/invalid', $dir.'/backup');
+            $this->fail('Corrupted backup restored');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Invalid block.', $error->getMessage());
+            $this->assertFileDoesNotExist($dir.'/invalid');
+        }
         DB::table('events')->delete();
         DB::table('log_blocks')->delete();
         $this->expectException(\RuntimeException::class);

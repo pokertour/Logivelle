@@ -119,6 +119,7 @@ jobs:
                 echo $driver, " ", $store, PHP_EOL;'
               docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
             done
+            bash .github/restore-drill.sh
             docker compose down
             trap - EXIT
           done

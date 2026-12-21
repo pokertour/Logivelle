@@ -127,4 +127,23 @@ class ToolsTest extends TestCase
         $this->post('/admin/tools', ['action' => 'license', 'token' => 'old'])->assertSessionHasErrors('action');
         $this->assertDatabaseMissing('instance_options', ['name' => 'license']);
     }
+
+    public function test_livewire_and_api_recheck_application_access(): void
+    {
+        $member = User::factory()->create();
+        DB::table('members')->insert(['user_id'=>$member->id, 'project_id'=>1, 'role'=>'admin']);
+        foreach ([1, 2] as $id) {
+            $this->withToken('key'.$id)->postJson('/api/v1/events', ['message'=>'unique-message-'.$id, 'level'=>'info'])->assertCreated();
+        }
+        $this->actingAs($member)->post('/1/data/tokens', ['scope'=>'events'])->assertRedirect();
+        $key = decrypt(session('read_key'));
+        $this->withToken($key)->getJson('/api/v1/read/events')->assertOk()->assertSee('unique-message-1')->assertDontSee('unique-message-2');
+        $page = \Livewire\Livewire::test(\App\Livewire\Console::class, ['project'=>1])
+            ->set('detail', 2)->assertDontSee('unique-message-2')
+            ->call('rotate', 2)->assertNotDispatched('key-created');
+        $this->assertDatabaseHas('streams', ['id'=>2, 'digest'=>hash('sha256', 'key2')]);
+        DB::table('members')->where('user_id', $member->id)->delete();
+        $page->call('$refresh')->assertForbidden();
+        $this->withToken($key)->getJson('/api/v1/read/events')->assertForbidden();
+    }
 }

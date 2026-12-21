@@ -25,9 +25,12 @@ class AgentsTest extends TestCase
         $this->withToken($key)->postJson('/api/v1/agents/sync', ['version' => '0.2.0', 'sources' => ['Shop/api'], 'queued' => 1, 'dropped' => 0])->assertOk()->assertJsonPath('routes.0.id', 1);
         $page = \Livewire\Livewire::test(\App\Livewire\Console::class, ['project'=>1])
             ->assertDontSee('setup-guide')->assertSee('/1/agents');
-        $payload = ['logs' => ['Hello'], 'environment' => 'test', 'origin' => 'demo'];
+        $payload = ['delivery_id' => str_repeat('a', 32), 'logs' => ['Hello'], 'environment' => 'test', 'origin' => 'demo'];
         $url = '/api/v1/agents/1/logs/batch';
         $this->withToken($key)->postJson($url, $payload)->assertCreated();
+        $this->withToken($key)->postJson($url, $payload)->assertCreated()->assertJsonPath('accepted', 1);
+        $this->withToken($key)->postJson($url, array_replace($payload, ['logs' => ['different']]))->assertConflict();
+        $this->assertDatabaseCount('delivery_receipts', 1);
         $page->call('$refresh')->assertDontSee('setup-guide')->assertSee('Hello');
         $this->assertDatabaseHas('events', ['environment' => 'test', 'message' => 'Hello']);
         $this->withToken($key)->postJson('/api/v1/logs/batch', $payload)->assertUnauthorized();

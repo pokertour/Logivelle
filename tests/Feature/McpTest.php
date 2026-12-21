@@ -71,6 +71,7 @@ class McpTest extends TestCase
         DB::table('users')->where('id', $user->id)->update(['admin' => false]);
         auth()->forgetGuards();
         DB::table('members')->delete();
+        $call('get_event', ['application_id' => 1, 'event_id' => 1])->assertSee('Application unavailable')->assertDontSee('Event1');
         $call('search_logs', ['application_id' => 1])->assertSee('Application unavailable');
         $this->actingAs($user, 'web')->post('/profile/mcp/'.$id)->assertRedirect();
         auth()->forgetGuards();

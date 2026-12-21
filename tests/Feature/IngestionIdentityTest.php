@@ -157,4 +157,23 @@ class IngestionIdentityTest extends TestCase
         $this->withToken('old')->postJson('/api/v1/agents/1/logs/batch',['logs' => ['test']])->assertForbidden();
         $this->assertDatabaseCount('events',0);
     }
+
+    public function test_signed_retry_requires_fresh_authentication_and_is_scoped_to_route(): void
+    {
+        DB::table('agents')->insert(['id'=>1, 'name'=>'edge', 'digest'=>hash('sha256', 'agent'), 'signing_key'=>$this->public]);
+        DB::table('projects')->insert(['id'=>2, 'name'=>'Other']);
+        DB::table('streams')->insert(['id'=>2, 'project_id'=>2, 'name'=>'Worker']);
+        foreach ([1, 2] as $i) {
+            DB::table('agent_routes')->insert(['id'=>$i, 'agent_id'=>1, 'stream_id'=>$i, 'source'=>'source'.$i]);
+            $path = "/api/v1/agents/$i/logs/batch";
+            $body = ['delivery_id'=>str_repeat('b', 32), 'logs'=>['same', 'same']];
+            $headers = $this->headersFor($path, $body, 'agent');
+            $this->postJson($path, $body, $headers)->assertCreated()->assertJsonPath('accepted', 2);
+            $this->postJson($path, $body, $headers)->assertConflict();
+            $this->postJson($path, $body, $this->headersFor($path, $body, 'agent'))->assertCreated();
+            $this->assertDatabaseCount('events', 2 * $i);
+        }
+        DB::table('agent_routes')->where('id', 1)->delete();
+        $this->assertDatabaseCount('delivery_receipts', 1);
+    }
 }

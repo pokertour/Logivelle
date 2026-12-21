@@ -69,7 +69,7 @@ Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) requi
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.11.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.12.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
@@ -100,6 +100,8 @@ Remote settings apply live and persist in the queue database without editing con
 Managed Agent 0.10+ [resumes files, Docker streams and journald](https://github.com/pokertour/Logivelle-Agent#rotation-and-container-replacement) using local SQLite checkpoints. Keep the queue volume across upgrades. Source retention limits replay and lost HTTP acknowledgements can still cause duplicates.
 
 ### Collector diagnostics
+
+For managed retry protection, upgrade the server to 0.20+ first and the agent to 0.12+ next. Keep the spool volume. See [delivery guarantees and restore drills](docs/maintenance.md#managed-delivery-and-recovery).
 
 Use [Agent 0.11+](https://github.com/pokertour/Logivelle-Agent#offline-diagnostics-and-recovery) with Logivelle 0.16+. Open **Administration → Agents** for the last 100 diagnostic transitions per host, buffer usage, estimated time to full, oldest queued log and losses since the last acknowledged sync. Each assigned source retains 30 events. Project administrators and developers can inspect their own sources and request a diagnostic under **Application → Agents**.
 
@@ -144,7 +146,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin the app image to release 0.19.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.19.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin the app image to release 0.20.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.20.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 

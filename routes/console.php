@@ -96,3 +96,8 @@ Artisan::command('logivelle:index-fields {--limit=10000}', function () {
 Schedule::command('passport:purge --hours=768')->daily();
 
 Schedule::call(fn () => \App\CollectorDiagnostics::check())->name('collector-diagnostics')->everyMinute()->withoutOverlapping(10);
+
+Schedule::call(function () {
+    $expired = DB::table('delivery_receipts')->where('created_at', '<', now()->subDays(7));
+    $expired->delete();
+})->name('prune-delivery-receipts')->hourly()->withoutOverlapping(30);

@@ -50,3 +50,5 @@ Reader checkpoints remain private to the managed agent. They contain host identi
 PostgreSQL and MariaDB deployments use the existing read-only tools and authorization checks. Database administration and Redis configuration remain deployment concerns. No connection secrets or additional tools are exposed over MCP.
 
 The compact Compose layout and embedded Redis do not change the read-only MCP interface or authorization model. Supervision, process control and Redis access remain local deployment operations.
+
+Delivery receipts and restoration checks are internal operational data. No additional MCP tool or scope is required. Existing read tools recheck application membership on each call and expose neither delivery IDs nor receipt digests.
