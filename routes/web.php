@@ -119,3 +119,6 @@ Route::middleware(['auth','throttle:20,1,mcp-ui'])->controller(\App\Http\Control
     Route::post('/admin/security/mcp/{client}','revoke')->whereUuid('client')->name('mcp.disable');
     Route::post('/profile/mcp/{client}','revoke')->whereUuid('client')->name('mcp.revoke');
 });
+
+Route::post('/admin/agents/{agent}/settings', [\App\AgentSettings::class, 'save'])
+    ->whereNumber('agent')->middleware(['auth','throttle:30,1,agent-settings']);

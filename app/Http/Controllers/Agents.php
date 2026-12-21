@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\AgentSettings;
 use App\Fleet;
 use App\HybridSignature;
 use App\IngestionIdentity;
@@ -18,7 +19,7 @@ class Agents
     public function index()
     {
         abort_unless(auth()->user()->admin, 403);
-        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'catalog', 'ignored', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to', 'signing_key', 'enroll_until', 'pq_key']);
+        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'catalog', 'ignored', 'desired_config', 'reported_config', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to', 'signing_key', 'enroll_until', 'pq_key']);
         $routes = DB::table('agent_routes')->get()->groupBy('agent_id');
         $streams = DB::table('streams as s')->join('projects as p', 'p.id', 's.project_id')->where('s.deleting', false)->orderBy('p.name')->orderBy('s.name')->get(['s.id', 's.name', 'p.name as project'])->keyBy('id');
 
@@ -50,7 +51,7 @@ class Agents
                 abort_unless($agent->name === $request->input('confirmation'), 422);
                 DB::table('agents')->where('id', $id)->delete();
             } elseif ($action === 'rotate') {
-                DB::table('agents')->where('id', $id)->update(['digest' => $digest, 'seen' => null, 'enroll_until' => now()->addHour(), 'pq_key' => null, 'signing_key' => null, 'updater' => false]);
+                DB::table('agents')->where('id', $id)->update(['digest' => $digest, 'seen' => null, 'reported_config'=>null, 'enroll_until' => now()->addHour(), 'pq_key' => null, 'signing_key' => null, 'updater' => false]);
             } elseif (in_array($action, ['route', 'ignore', 'restore'], true)) {
                 $source = $request->validate(['source' => 'required|string|max:120'])['source'];
                 DB::transaction(function () use ($id, $source, $request, $action) {
@@ -118,7 +119,7 @@ class Agents
         $data = $request->validate(['updater' => 'sometimes|boolean', 'result' => 'nullable|array:id,state', 'result.id' => 'required_with:result|integer', 'result.state' => 'required_with:result|in:success,failed,rollback,rejected',
             'health' => 'sometimes|array|max:200', 'health.*' => 'array:id,queued,status,sent,probe', 'health.*.id' => 'required|integer', 'health.*.queued' => 'required|integer|min:0', 'health.*.status' => 'required|in:running,missing,paused,unavailable,denied,delayed', 'health.*.sent' => 'nullable|integer|min:0|max:4102444800', 'health.*.probe' => 'required|integer|min:0', 'version' => 'required|string|max:32', 'catalog' => 'sometimes|array|list|max:1000', 'catalog.*' => 'array:source,kind,name,image,project,state', 'catalog.*.source' => 'required|string|max:120', 'catalog.*.name' => 'required|string|max:128', 'catalog.*.kind' => 'required|in:docker,journald,file', 'catalog.*.image' => 'nullable|string|max:160', 'catalog.*.state' => 'nullable|string|max:32', 'catalog.*.project' => 'nullable|string|max:100',
             'sources' => 'present|array|list|max:1000', 'sources.*' => 'string|max:120', 'queued' => 'required|integer|min:0', 'dropped' => 'required|integer|min:0']);
-        DB::table('agents')->where('id', $agent->id)->update(['updater' => $data['updater'] ?? false, 'seen' => now(), 'version' => $data['version'], 'catalog' => json_encode($data['catalog'] ?? []), 'inventory' => json_encode($data['sources'], JSON_THROW_ON_ERROR), 'queued' => $data['queued'], 'dropped' => $data['dropped']]);
+        DB::table('agents')->where('id', $agent->id)->update(['reported_config'=>AgentSettings::report($request),'updater' => $data['updater'] ?? false, 'seen' => now(), 'version' => $data['version'], 'catalog' => json_encode($data['catalog'] ?? []), 'inventory' => json_encode($data['sources'], JSON_THROW_ON_ERROR), 'queued' => $data['queued'], 'dropped' => $data['dropped']]);
 
         foreach ($data['health'] ?? [] as $health) {
             DB::table('agent_routes')->where('agent_id', $agent->id)->where('id', $health['id'])->update(['health' => json_encode($health)]);
@@ -131,6 +132,6 @@ class Agents
             }
         }
 
-        return ['job' => $job, 'agent' => $agent->id, 'routes' => DB::table('agent_routes')->where('agent_id', $agent->id)->get(['id', 'source', 'enabled', 'generation', 'probe', 'channel', 'history'])];
+        return ['runtime_settings'=>array_intersect_key(AgentSettings::current($agent),array_flip(['values','revision'])),'job' => $job, 'agent' => $agent->id, 'routes' => DB::table('agent_routes')->where('agent_id', $agent->id)->get(['id', 'source', 'enabled', 'generation', 'probe', 'channel', 'history'])];
     }
 }

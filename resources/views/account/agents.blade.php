@@ -1,4 +1,7 @@
 <div class="space-y-4" data-panel>
+@if($agents->contains(fn($item)=>$item->seen && $item->seen>=now()->subSeconds(90)->toDateTimeString() && \App\AgentSettings::status($item)==='Pending'))
+<span wire:poll.5s class="sr-only">{{ __('Pending') }}</span>
+@endif
 <section class="card space-y-3">
 <div class="line flex-wrap"><h2><flux:icon.server class="cue blue"/>Agents · {{ $agents->count() }}</h2>
 <a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} <flux:icon.arrow-top-right-on-square class="size-4"/></a></div>
@@ -7,7 +10,7 @@
 <details wire:ignore.self><summary>{{ __('Linux installation') }}</summary>
 <x-snippet label="Bash" :code="'mkdir -m 700 logivelle-install && cd logivelle-install
 sudo apt-get install python3-yaml python3-cryptography openssl wget
-wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.7.0/install.sh
+wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.8.0/install.sh
 sh install.sh --prepare'"/>
 <p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
 <p class="muted">{{ __('To remove an old Linux service while keeping settings and queued logs, run') }} <code>sudo sh install.sh --cleanup</code></p>
@@ -52,6 +55,7 @@ $rules=$routes->get($agent->id,collect());
 <div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>
 @endforeach
 </div>
+@include('account.agent-settings')
 @include('account.agent-policy')
 @include('account.catalog')
 @foreach($rules as $rule)

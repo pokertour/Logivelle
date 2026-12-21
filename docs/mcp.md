@@ -34,3 +34,7 @@ Example prompt
 ## Change policy
 
 For every new feature, evaluate whether it belongs in an existing tool or warrants another tool. Document its scope and tests. Discovery is exposed through list_sources. Enrollment, collection controls, OAuth administration and key rotation stay outside the analysis server because they change state or expose privileged data.
+
+### Collector settings
+
+For instance administrators, `list_sources` with integer `agent_id` also returns `configuration` with `status`, `desired` (including the previous values when available) and `reported` (nullable). Compare revisions to diagnose pending or rejected changes. Without an ID the tool still returns only the agent directory. No credentials or local configuration file are returned. Changing collection affects all applications on the host, so writes and rollback remain exclusively in the instance admin panel.

@@ -56,15 +56,17 @@ class McpTest extends TestCase
         $call('log_statistics', ['application_id' => 1])->assertSee('error');
         DB::table('agents')->insert(['name' => 'sensitive-machine', 'digest' => hash('sha256', 'agent-key')]);
         $call('list_sources', [], 400)->assertDontSee('sensitive-machine');
+        $call('list_sources', ['agent_id' => 1], 400)->assertDontSee('buffer_percent');
         DB::table('users')->where('id', $user->id)->update(['admin' => true]);
         auth()->forgetGuards();
         $call('list_sources', [])->assertSee('sensitive-machine');
+        $call('list_sources', ['agent_id' => 1])->assertSee('buffer_percent')->assertDontSee('digest');
         DB::table('users')->where('id', $user->id)->update(['admin' => false]);
         auth()->forgetGuards();
         DB::table('members')->delete();
         $call('search_logs', ['application_id' => 1])->assertSee('Application unavailable');
         $this->actingAs($user, 'web')->post('/profile/mcp/'.$id)->assertRedirect();
         auth()->forgetGuards();
-        $this->postJson('/mcp',$list,$headers)->assertUnauthorized();
+        $this->postJson('/mcp', $list, $headers)->assertUnauthorized();
     }
 }

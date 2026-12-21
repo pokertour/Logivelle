@@ -700,3 +700,8 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .search-line input{flex:1;min-width:0;font:14px var(--mono);color:var(--ink);outline:none}
 .search-line button{font-size:12px}
 @media(max-width:640px){.search-line input{font-size:16px}.studio>.line{gap:7px}.studio>.line .btn{font-size:12px}}
+.agent-options{border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.agent-options>summary{cursor:pointer;padding:12px 16px}
+.agent-options[open]>summary{border-bottom:1px solid var(--line)}
+.agent-options legend{font-weight:600}
+.agent-options label .ctrl{margin-top:5px}

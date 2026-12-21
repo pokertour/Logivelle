@@ -2,6 +2,7 @@
 
 namespace App\Mcp;
 
+use App\AgentSettings;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Request;
@@ -14,7 +15,7 @@ final class Inventory extends Tool
 {
     protected string $name = 'list_sources';
 
-    protected string $description = 'Instance admins only. List discovered sources on one enrolled agent, or list agent IDs when agent_id is omitted.';
+    protected string $description = 'Instance admins only. List runtime settings and discovered sources on one enrolled agent, or list agent IDs when agent_id is omitted.';
 
     public function shouldRegister(): bool
     {
@@ -36,11 +37,11 @@ final class Inventory extends Tool
         if (! isset($args['agent_id'])) {
             return Response::json($agents->get(['id', 'name', 'seen']));
         }
-        $agent = $agents->find($args['agent_id'], ['catalog', 'inventory']);
+        $agent = $agents->find($args['agent_id'], ['catalog', 'inventory', 'desired_config', 'reported_config']);
         if (! $agent) {
             return Response::error('Agent unavailable');
         }
 
-        return Response::json(['inventory' => json_decode($agent->inventory ?? '[]'), 'sources' => json_decode($agent->catalog ?? '[]')]);
+        return Response::json(['configuration' => ['status' => AgentSettings::status($agent), 'desired' => AgentSettings::current($agent), 'reported' => json_decode($agent->reported_config ?? 'null')], 'inventory' => json_decode($agent->inventory ?? '[]'), 'sources' => json_decode($agent->catalog ?? '[]')]);
     }
 }

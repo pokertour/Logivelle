@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\AgentSettings;
 use App\Fleet;
 use App\Instance;
 use App\Models\User;
@@ -84,10 +85,10 @@ class FleetTest extends TestCase
     public function test_legacy_agents_and_legacy_packages_cannot_deploy(): void
     {
         $agent = DB::table('agents')->first();
-        $old = ['version'=>'0.5.1','bundle'=>'a','signature'=>'b'];
+        $old = ['version' => '0.5.1', 'bundle' => 'a', 'signature' => 'b'];
         $this->assertFalse(Fleet::queue($agent, $old, true));
         $agent->version = '0.3.2';
-        $this->assertFalse(Fleet::queue($agent, $old + ['attestation'=>'proof'], true));
+        $this->assertFalse(Fleet::queue($agent, $old + ['attestation' => 'proof'], true));
         $this->assertDatabaseCount('agent_jobs', 0);
     }
 
@@ -105,22 +106,53 @@ class FleetTest extends TestCase
         $this->post($url, ['policy' => 'automatic'] + $config)->assertRedirect();
         $this->sync()->assertJsonPath('job', null);
         Instance::put('agent_release', ['version' => '0.5.2', 'bundle' => 'a', 'attestation' => 'b']);
-        $this->sync()->assertJsonPath('job.target','0.5.2');
+        $this->sync()->assertJsonPath('job.target', '0.5.2');
     }
-    public function test_discovered_source_can_create_a_stream_only_by_admin():void
+
+    public function test_discovered_source_can_create_a_stream_only_by_admin(): void
     {
-        $source='compose:shop/web/1';
-        $this->sync(['sources'=>[$source],'catalog'=>[['source'=>$source,'kind'=>'docker','name'=>'shop-web','image'=>'web:1','project'=>'shop','state'=>'running']]])->assertOk();
+        $source = 'compose:shop/web/1';
+        $this->sync(['sources' => [$source], 'catalog' => [['source' => $source, 'kind' => 'docker', 'name' => 'shop-web', 'image' => 'web:1', 'project' => 'shop', 'state' => 'running']]])->assertOk();
         $this->get('/admin/agents')->assertOk()->assertSee('shop-web');
-        $rule=['action'=>'route','source'=>$source,'agent'=>1,'stream_id'=>'new','project'=>1,'stream_name'=>'web','preset'=>'laravel','channel'=>'stderr','history'=>3600];
-        $this->post('/admin/agents',$rule)->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('streams',['name'=>'web','preset'=>'laravel','agents_only'=>true]);
-        $this->assertDatabaseHas('agent_routes',['source'=>$source,'channel'=>'stderr','history'=>3600]);
-        $this->post('/admin/agents',$rule)->assertSessionHasErrors('source');
-        $member=User::factory()->create();
-        DB::table('members')->insert(['project_id'=>1,'user_id'=>$member->id,'role'=>'admin']);
-        $this->actingAs($member)->post('/admin/agents',$rule)->assertForbidden();
+        $rule = ['action' => 'route', 'source' => $source, 'agent' => 1, 'stream_id' => 'new', 'project' => 1, 'stream_name' => 'web', 'preset' => 'laravel', 'channel' => 'stderr', 'history' => 3600];
+        $this->post('/admin/agents', $rule)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('streams', ['name' => 'web', 'preset' => 'laravel', 'agents_only' => true]);
+        $this->assertDatabaseHas('agent_routes', ['source' => $source, 'channel' => 'stderr', 'history' => 3600]);
+        $this->post('/admin/agents', $rule)->assertSessionHasErrors('source');
+        $member = User::factory()->create();
+        DB::table('members')->insert(['project_id' => 1, 'user_id' => $member->id, 'role' => 'admin']);
+        $this->actingAs($member)->post('/admin/agents', $rule)->assertForbidden();
         $this->get('/admin/agents')->assertForbidden();
-        $this->post('/1/agents',['agent'=>1,'action'=>'move','route'=>1,'stream'=>1])->assertForbidden();
+        $this->post('/1/agents', ['agent' => 1, 'action' => 'move', 'route' => 1, 'stream' => 1])->assertForbidden();
+    }
+
+    public function test_admin_config_is_scoped_validated_and_acknowledged(): void
+    {
+        $path = '/admin/agents/1/settings';
+        $base = AgentSettings::DEFAULTS;
+        $report = ['revision' => 0, 'values' => $base, 'standby' => ['journald'], 'ceiling' => 104857600, 'used' => 0, 'rejected' => null];
+        $sync = fn ($r) => $this->sync(['version' => '0.8.0', 'runtime_settings' => $r])->assertOk();
+        $sync($report)->assertJsonPath('runtime_settings.revision', 0);
+        $this->get('/admin/agents')->assertOk()->assertSee('name="buffer_percent"', false);
+        $values = ['interval' => 20, 'environment' => 'staging', 'inventories' => ['journald'], 'disabled' => ['file']] + $base;
+        $edit = ['operation' => 'save', 'revision' => 0] + $values;
+        $this->post($path, ['interval' => 99] + $edit)->assertSessionHasErrors('interval');
+        $this->post($path, ['inventories' => ['docker']] + $edit)->assertStatus(422);
+        $this->post($path, $edit)->assertRedirect();
+        $this->post($path, $edit)->assertSessionHasErrors('revision');
+        $sync($report)->assertJsonPath('runtime_settings.revision', 1)->assertJsonPath('runtime_settings.values.environment', 'staging');
+        $agent = fn () => DB::table('agents')->find(1);
+        $this->assertSame('Pending', AgentSettings::status($agent()));
+        $sync(['rejected' => 1] + $report);
+        $this->assertSame('Rejected', AgentSettings::status($agent()));
+        $sync(['revision' => 1, 'values' => $values] + $report);
+        $this->assertSame('Applied', AgentSettings::status($agent()));
+        $this->post($path, ['operation' => 'rollback', 'revision' => 1])->assertRedirect();
+        $sync($report)->assertJsonPath('runtime_settings.revision', 2)->assertJsonPath('runtime_settings.values.interval', 15);
+        $this->assertNull(DB::table('agents')->find(2)->desired_config);
+        $member = User::factory()->create();
+        DB::table('members')->insert(['project_id' => 1, 'user_id' => $member->id, 'role' => 'admin']);
+        $this->actingAs($member)->post($path, ['operation' => 'reset', 'revision' => 2])->assertForbidden();
+        $this->get('/1/agents')->assertDontSee('staging')->assertDontSee('buffer_percent');
     }
 }

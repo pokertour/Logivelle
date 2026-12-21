@@ -69,7 +69,7 @@ Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) requi
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.7.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.8.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
@@ -84,6 +84,18 @@ Open **Administration → Agents**, expand a machine, search by Compose project,
 Refresh the page after the first heartbeat. Search by machine, routed source or application and expand the matching row. Map a detected alias such as Infrastructure/redis to a destination stream. The agent polls for rules every 15 seconds. Only an instance administrator can grant routes. A heartbeat older than 90 seconds is shown as offline. The page displays a snapshot, including queued and discarded counts. A detected source only confirms discovery.
 
 Source selection stays local. The server controls routing and pause state. Pausing holds queued logs and stops collection. Removing a route discards its pending logs when the agent syncs. Rotate a key by replacing the local secret and restarting the service. Agent keys authorize only their own routes and are independent of stream keys. Revoke the agent or remove the route to stop that access. Application ingestion pauses apply to both. Existing single-stream clients remain supported.
+
+### Central collector settings
+
+Upgrade Logivelle to 0.14.0 first, then upgrade the managed agent to 0.8.0 or later. Open **Administration → Agents**, expand a host and open **Collector settings**. Only instance administrators can change these settings. Save and wait for the agent to acknowledge the revision. Offline agents catch up on their next sync. You can restore the previous revision or return to local defaults.
+
+- Set the sync interval (10–30 seconds), batch size (1–50 events), default environment for sources without an explicit value and queue budget (10–100% of local capacity).
+- Disable collection by type (Docker, journald, files or syslog). Queued events continue to drain. Reducing the budget preserves queued events but new entries may be dropped while full.
+- For optional discovery, declare sources with `inventory: standby` in config.yml and restart once. Enabling a type activates all its standby entries. Only locally approved paths and permitted services are accessible. Associate discovered sources with streams separately.
+
+Remote settings apply live and persist in the queue database without editing config.yml. Credentials, TLS, paths, units, permissions and listening ports stay local. Invalid changes are rejected and the last valid settings remain in effect.
+
+[Panel screenshot](docs/images/agent-settings-fr.png) · [Local configuration](https://github.com/pokertour/Logivelle-Agent#central-collector-settings)
 
 ### Application-level agent controls
 
