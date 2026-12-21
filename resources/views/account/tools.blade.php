@@ -21,15 +21,6 @@
 <form data-panel-form method="post">@csrf<input type="hidden" name="action" value="reset"><x-confirm :message="__('Reset SMTP settings?')">{{ __('Reset') }}</x-confirm></form>
 </div>@endif
 </section>
-<section class="card space-y-3">
-<h2><flux:icon.key class="cue purple"/>{{ __('License') }} · {{ $license['plan']??'Community' }}</h2>
-@if($license)<p>{{ __('Expires') }} · {{ gmdate('Y-m-d H:i',$license['expires']) }} UTC</p>@endif
-<p>{{ __('Read tokens per user and application') }} · Community 3 / Pro 20 / Enterprise 100</p>
-<form data-panel-form method="post" class="flex gap-2 flex-wrap">@csrf
-<input type="password" class="ctrl grow min-w-0" name="token" autocomplete="off" required placeholder="{{ __('Signed license') }}">
-<button name="action" value="license" class="btn">{{ __('Activate') }}</button></form>
-@if($license)<form data-panel-form method="post">@csrf<input type="hidden" name="action" value="license"><x-confirm message="Community ?">{{ __('Reset') }}</x-confirm></form>@endif
-</section>
 <section class="card space-y-2"><h2><flux:icon.circle-stack class="cue purple"/>{{ __('Backup and restore') }}</h2>
 <p>{{ __('Stop ingestion and the scheduler before taking a snapshot. Keep APP_KEY separately.') }}</p>
 <x-snippet label="SQLite" code="php artisan logivelle:backup /data/backup.sqlite&#10;php artisan logivelle:restore /data/backup.sqlite /data/restored.sqlite"/>

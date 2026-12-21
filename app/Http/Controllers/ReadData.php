@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Alerts;
 use App\Archive;
-use App\Instance;
 use App\Models\User;
 use App\Security;
 use Illuminate\Http\Request;
@@ -37,8 +36,6 @@ class ReadData
         $scope = $request->validate(['scope' => 'required|in:metadata,events,incidents'])['scope'];
         $key = 'lv_read_'.bin2hex(random_bytes(32));
         DB::transaction(function () use ($project, $scope, $key) {
-            DB::table('users')->lockForUpdate()->find(auth()->id());
-            abort_if($this->own($project)->count() >= Instance::limit(), 429);
             $id = DB::table('read_tokens')->insertGetId(['project_id' => $project, 'user_id' => auth()->id(), 'digest' => hash('sha256', $key), 'scope' => $scope, 'expires_at' => now()->addDays(30)]);
             Security::record('read.created', 'token:'.$id.'/'.$scope);
         });

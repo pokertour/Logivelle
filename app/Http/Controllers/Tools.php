@@ -14,15 +14,14 @@ class Tools
         $smtp = Instance::get('smtp');
         unset($smtp['password']);
         $updates = Instance::get('updates');
-        $license = Instance::license(Instance::get('license')['token'] ?? '');
 
-        return view('account.tools', compact('smtp', 'updates', 'license'));
+        return view('account.tools', compact('smtp', 'updates'));
     }
 
     public function save(Request $request)
     {
         abort_unless(auth()->user()->admin, 403);
-        $action = $request->validate(['action' => 'required|in:check,smtp,reset,test,license'])['action'];
+        $action = $request->validate(['action' => 'required|in:check,smtp,reset,test'])['action'];
         switch ($action) {
             case 'check':
                 if (! Instance::check()) {
@@ -43,13 +42,6 @@ class Tools
                 }
                 break;
             case 'reset':Instance::put('smtp', []);
-                break;
-            case 'license':
-                $token = $request->validate(['token' => 'nullable|string|max:8192'])['token'] ?? '';
-                if ($token !== '' && ! Instance::license($token)) {
-                    return back()->withErrors(['token' => __('Invalid or expired license')]);
-                }
-                Instance::put('license', compact('token'));
                 break;
         }
         Security::record('instance.'.$action);

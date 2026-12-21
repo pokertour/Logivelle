@@ -33,36 +33,6 @@ class Instance
         return (bool) $ok;
     }
 
-    public static function license(string $token): array
-    {
-        if (! $token || ! config('instance.public_key')) {
-            return [];
-        }
-
-        return rescue(function () use ($token) {
-            [$payload,$signature] = array_pad(explode('.', $token, 2), 2, '');
-            $key = openssl_pkey_get_public(base64_decode(config('instance.public_key'), true));
-            if (! $key || openssl_verify($payload, base64_decode($signature, true), $key, OPENSSL_ALGO_SHA256) !== 1) {
-                return [];
-            }
-            $data = json_decode(base64_decode($payload, true), true, 8, JSON_THROW_ON_ERROR);
-
-            return in_array($data['plan'] ?? null, ['Pro', 'Enterprise'], true) && ($data['url'] ?? null) === config('app.url') && is_int($data['expires'] ?? null) && $data['expires'] > now()->timestamp ? $data : [];
-        }, [], false);
-    }
-
-    public static function plan(): string
-    {
-        return self::license(self::get('license')['token'] ?? '')['plan'] ?? 'Community';
-    }
-
-    public static function limit(): int
-    {
-        return match (self::plan()) {
-            'Enterprise' => 100,'Pro' => 20,default => 3
-        };
-    }
-
     public static function mailEnabled(): bool
     {
         return self::get('smtp') !== [] || ! in_array(config('mail.default'), ['array', 'log']);

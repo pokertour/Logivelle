@@ -10,7 +10,7 @@
 @foreach(['csv','json','ndjson'] as $format)<button class="btn" formaction="/{{ $app->id }}/data/export/{{ $format }}">{{ strtoupper($format) }} ↓</button>@endforeach
 </form></section>
 <section class="card space-y-4">
-<h2><flux:icon.code-bracket class="cue blue"/>{{ __('Read-only API') }} · {{ $tokens->count() }}/{{ \App\Instance::limit() }}</h2>
+<h2><flux:icon.code-bracket class="cue blue"/>{{ __('Read-only API') }} · {{ $tokens->count() }}</h2>
 <p class="muted">{{ __('One permission per token. Expires in 30 days.') }}</p>
 <form data-panel-form method="post" class="flex flex-wrap gap-3" action="/{{ $app->id }}/data/tokens">@csrf
 <select name="scope" class="ctrl max-w-full" aria-label="{{ __('Permission') }}">

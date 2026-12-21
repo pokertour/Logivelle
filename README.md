@@ -136,7 +136,7 @@ Confirm results in deployment history and the instance administrator inbox. A tr
 
 [Logivelle Agent](https://github.com/pokertour/Logivelle-Agent) forwards new lines from files, systemd units, Docker containers, stdin and UDP syslog. Use a dedicated agent key for managed mode or a stream key for legacy clients.
 
-Read the [operations guide](docs/maintenance.md) for portable SQLite backups, restoration, SMTP, release checks, dashboard preferences, account deletion, exports, scoped read tokens and offline editions.
+Read the [operations guide](docs/maintenance.md) for portable SQLite backups, restoration, SMTP, release checks, dashboard preferences, account deletion, exports and scoped read tokens.
 
 | Maintenance | Exports and API | Dashboard widgets |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin the app image to release 0.18.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.18.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin the app image to release 0.19.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.19.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -438,4 +438,4 @@ The check refuses redirects and requires HTTPS except on loopback. A login page 
 
 **Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds the image and checks Compose startup, the scheduled compactor, health and language isolation between sessions. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. For a release, update `VERSION` to X.Y.Z, add English highlights in `docs/releases/vX.Y.Z.md` and push the matching `vX.Y.Z` tag. After publishing the versioned image, a separate job creates the GitHub release with linked commits since the previous tag, the GHCR package and the exact pull command.
 
-**Current scope.** SQLite is the tested database. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting and Sentry protocol compatibility are future work. [Edition planning notes in French](docs/licences.md) describe tentative options. No license activation is required.
+**Current scope.** SQLite is the default database. PostgreSQL and MariaDB are available through alternative Compose files. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting and Sentry protocol compatibility are future work.

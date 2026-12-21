@@ -2,7 +2,7 @@ name: logivelle-postgres
 
 services:
   app:
-    image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:v0.18.0}
+    image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:v0.19.0}
     command: ["standalone"]
     restart: unless-stopped
     stop_grace_period: 75s

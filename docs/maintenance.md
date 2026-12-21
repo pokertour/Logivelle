@@ -45,19 +45,3 @@ Create one 30-day bearer token per permission. Copy it immediately. Only its dig
     curl -fsS -H "Authorization: Bearer $LOGIVELLE_READ_TOKEN" "$LOGIVELLE_URL/api/v1/read/metadata?level=error"
 
 Responses contain data and next_before. Pass the cursor as before until null. Pages contain up to 50 rows in descending ID order. Event endpoints accept stream and level filters. The read API allows 60 requests per minute per IP.
-
-## Offline editions
-
-Community includes all existing features. The initial limits are 3, 20 and 100 simultaneous read tokens per user per application for Community, Pro and Enterprise respectively. Expiry returns to Community for new issuance. Existing tokens remain usable until expiry or revocation. No billing service is involved.
-
-The operator configures a trusted issuer. On a separate issuer machine generate a signing key once, store it securely and keep it out of the application, repository and build context.
-
-    umask 077
-    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /secure/issuer.pem
-    openssl pkey -in /secure/issuer.pem -pubout | openssl base64 -A
-
-Set LOGIVELLE_LICENSE_PUBLIC_KEY to that base64 public key in the deployment. Recreate the app container. Issue a license using the exact APP_URL and an expiry expressed as Unix seconds. Replace Pro with Enterprise for the higher limit.
-
-    php scripts/issue-license.php /secure/issuer.pem Pro https://logs.example.org 1893456000
-
-Paste the resulting token into Maintenance. Signature, URL and expiration are verified locally. Anyone controlling the deployment can change the trusted key or source code. This is an operator-managed entitlement mechanism.

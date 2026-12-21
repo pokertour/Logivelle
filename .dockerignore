@@ -16,4 +16,3 @@ docs
 *.pem
 *.key
 *.sqlite
-scripts/issue-license.php

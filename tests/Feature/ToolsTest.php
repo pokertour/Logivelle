@@ -67,7 +67,8 @@ class ToolsTest extends TestCase
             }
             $this->withToken($key)->getJson('/api/v1/read/'.($scope === 'events' ? 'metadata' : 'events'))->assertForbidden();
         }
-        $this->post('/1/data/tokens', ['scope' => 'events'])->assertStatus(429);
+        $this->post('/1/data/tokens', ['scope' => 'events'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('read_tokens', 4);
         foreach (['json', 'csv', 'ndjson'] as $format) {
             $text = $this->get('/1/data/export/'.$format)->assertOk()->streamedContent();
             $this->assertStringContainsString('sample1', $text);
@@ -111,20 +112,19 @@ class ToolsTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $member->id]);
     }
 
-    public function test_offline_plan_and_expiry()
+    public function test_upgrade_only_removes_the_activation_setting(): void
     {
-        $key = openssl_pkey_new(['private_key_bits' => 2048]);
-        config(['instance.public_key' => base64_encode(openssl_pkey_get_details($key)['key'])]);
-        $payload = base64_encode(json_encode(['plan' => 'Pro', 'url' => config('app.url'), 'expires' => time() + 60]));
-        openssl_sign($payload, $signature, $key, OPENSSL_ALGO_SHA256);
-        $token = $payload.'.'.base64_encode($signature);
-        $this->post('/admin/tools', ['action' => 'license', 'token' => 'wrong'])->assertSessionHasErrors('token');
-        $this->post('/admin/tools', ['action' => 'license', 'token' => $token])->assertRedirect();
-        $this->assertSame(20, Instance::limit());
-        $this->travel(2)->minutes();
-        $this->assertSame(3, Instance::limit());
-        $this->travelBack();
-        config(['app.url' => 'https://another.example.org']);
-        $this->assertSame(3, Instance::limit());
+        Instance::put('license', ['token' => 'old']);
+        Instance::put('smtp', ['host' => 'mail.example.org']);
+        $migration = require database_path('migrations/2027_01_11_000001_remove_activation_setting.php');
+        $migration->up();
+        $this->assertSame([], Instance::get('license'));
+        $this->assertSame('mail.example.org', Instance::get('smtp')['host']);
+    }
+
+    public function test_retired_activation_action_cannot_write_settings(): void
+    {
+        $this->post('/admin/tools', ['action' => 'license', 'token' => 'old'])->assertSessionHasErrors('action');
+        $this->assertDatabaseMissing('instance_options', ['name' => 'license']);
     }
 }
