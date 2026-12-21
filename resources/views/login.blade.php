@@ -3,7 +3,7 @@
 <main class="access">
 <x-brand/>
 <div class="panel card space-y-5">
-<div class="line"><h1><flux:icon.lock-closed class="cue green"/>{{ __('Sign in') }}</h1><x-language/></div>
+<div class="line"><div class="flex items-center gap-2"><flux:icon.lock-closed class="size-5 text-emerald-500"/><h1>{{ __('Sign in') }}</h1></div><x-language/></div>
 <form action="/login" method="post" class="space-y-5">
 @csrf
 <flux:input name="email" type="email" :label="__('Email address')" autocomplete="username" required autofocus/>
