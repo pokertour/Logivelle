@@ -87,7 +87,7 @@ In **Administration → Archive storage**, choose the application, select **New 
 | S3 | Use AWS or set LOGIVELLE_S3_ENDPOINT for a trusted S3-compatible service with path-style access. | Bucket, region, access key and secret |
 | FTP / FTPS | Set LOGIVELLE_FTP_HOSTS to a comma-separated allowlist and LOGIVELLE_FTP_PORT (default 21). Use a dedicated account. | Host, relative directory, username and password |
 
-For a pre-mounted writable share at /mnt/team-a, create the marker on the share and add this entry under `x-logivelle.volumes` in [compose.yaml](../compose.yaml), alongside the existing data volume. Recreate both services with `docker compose up -d --wait`. Select **NFS** and enter **team-a**.
+For a pre-mounted writable share at /mnt/team-a, create the marker on the share and add this entry under `services.app.volumes` in [compose.yaml](../compose.yaml), alongside the existing data volume. Recreate the app container with `docker compose up -d --wait`. Select **NFS** and enter **team-a**.
 
 ```yaml
 - type: bind

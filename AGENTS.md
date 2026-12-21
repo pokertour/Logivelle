@@ -10,3 +10,7 @@
 
 - For every new feature, evaluate whether it needs a read-only MCP tool or an extension to an existing one. Document the decision, tool schema and permission boundary in docs/mcp.md. Add positive and cross-application denial tests for every new surface.
 - Use the OAuth user's live permissions on every call. Never expose credentials, raw archives, unassigned sources to members or arbitrary commands. Do not introduce write tools without explicit approval.
+
+## Lightweight deployments
+
+- Evaluate the memory, storage and process cost of each feature. Keep the default SQLite installation self-contained. PostgreSQL and MariaDB deployments add only the database container. Keep Redis optional and disabled by default.

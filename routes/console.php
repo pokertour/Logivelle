@@ -55,7 +55,7 @@ Artisan::command('logivelle:backup {file}',function(){
 });
 Artisan::command('logivelle:restore {backup} {destination}',function(){
     \App\Snapshot::create($this->argument('destination'),$this->argument('backup'));
-    $this->info('Verified restored database ready. Switch files only with both services stopped.');
+    $this->info('Verified restored database ready. Switch files only with all writers stopped.');
 });
 
 Schedule::call(fn () => \App\Fleet::check())->name('agent-release-check')->hourly()->withoutOverlapping(10);

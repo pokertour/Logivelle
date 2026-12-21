@@ -144,7 +144,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.16.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.16.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin the app image to release 0.18.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.18.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 
@@ -156,7 +156,7 @@ From a fresh checkout, or a directory containing [compose.yaml](compose.yaml) an
 (umask 077; set -C; sed "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.production.example > .env)
 ```
 
-Only two settings are required. Keep **APP_KEY** private and back it up. Set **APP_URL** to the public origin before starting. The default is http://localhost:8080. For production, terminate TLS at a reverse proxy, preserve the original Host header and set an HTTPS URL to enable secure cookies and HTTPS links. The image defaults to production mode with debug output disabled.
+Only APP_KEY and APP_URL are required for SQLite. Keep **APP_KEY** private and back it up. Set **APP_URL** to the public origin before starting. The default is http://localhost:8080. For production, terminate TLS at a reverse proxy, preserve the original Host header and set an HTTPS URL to enable secure cookies and HTTPS links. The image defaults to production mode with debug output disabled.
 
 ```bash
 docker compose pull
@@ -164,17 +164,31 @@ docker compose up -d --wait
 docker compose exec -u www-data app php artisan logivelle:user --admin
 ```
 
-For **one container** on a small server, use [compose.standalone.yaml](compose.standalone.yaml) instead of compose.yaml. Set `export COMPOSE_FILE=compose.standalone.yaml` before the Compose commands above and for subsequent maintenance. Both processes run as www-data. If either exits the container stops and Docker restarts it. When switching, stop the old stack first with `docker compose down` without removing volumes. Never run two schedulers against the same database.
+### Container layout
 
-The app runs migrations before serving traffic. The default two-service Compose file binds port 8080 to loopback and starts the scheduler after [the health check](http://localhost:8080/api/v1/health) succeeds. The scheduler handles alerts every minute and retention and compression every five minutes. Both containers share SQLite and local archives on the **logivelle-data** volume. One Octane worker handles up to 500 requests before recycling. Set `OCTANE_WORKERS` to increase concurrency if needed.
+| Compose file | Containers | Default cache and jobs |
+| --- | ---: | --- |
+| [compose.yaml](compose.yaml) | 1 | SQLite |
+| [compose.postgres.yaml](compose.postgres.yaml) | 2 | PostgreSQL 17 |
+| [compose.mariadb.yaml](compose.mariadb.yaml) | 2 | MariaDB 11.8 |
+
+The app container runs FrankenPHP, the scheduler and a queue worker as unprivileged processes supervised by s6-overlay. A failed process restarts independently. Migrations run before startup. The [health check](http://localhost:8080/api/v1/health) is available on port 8080 on loopback. The Docker health check also verifies supervised services. The SQLite stack keeps its existing **logivelle-data** volume. [compose.standalone.yaml](compose.standalone.yaml) remains an identical compatibility alias.
+
+A [CI smoke test](https://github.com/pokertour/Logivelle/actions/runs/50821331077) measured about 175 MiB for SQLite, 210 MiB for PostgreSQL and 288 MiB for MariaDB across all containers with Redis disabled. These are single samples after startup and basic HTTP checks. Allow extra memory for traffic, queues, archives and database growth.
+
+**Redis is optional.** With `REDIS_ENABLED=false` (default), no Redis server starts. Set `REDIS_ENABLED=true` in .env and run `docker compose up -d --wait` to use the embedded Redis for cache and jobs. Redis uses a private Unix socket, no TCP listener and append-only storage on the queue volume. Sessions stay in SQL for session revocation. Drain outstanding jobs before changing backends. Switching the flag does not move jobs or cache entries.
+
+### Upgrading from a split deployment
+
+Back up the database, data and queue volumes, any external archives, and .env. Keep the existing APP_KEY, volume names and Compose project name. Stop incoming traffic and let jobs drain. Use the **old** Compose file to run `docker compose down` without `-v`. Replace the file with the new one for the same database. Remove any older LOGIVELLE_IMAGE pin or set it to the matching release. For v0.17 SQL deployments, set `REDIS_ENABLED=true` to reuse the existing queue volume. The old Redis password is no longer needed. Run `docker compose pull && docker compose up -d --wait` and check `docker compose ps`. Do not run a second scheduler or mount the same Redis data in two servers. Keep a backup before opening a Redis 7 volume with the newer bundled Redis.
 
 Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2FA enrollment when prompted, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 
 **Upgrading from Apache** — Back up SQLite and any local archives, stop the old container and remove the old host cron entry. Reuse its APP_KEY and logivelle-data volume. Copy any archives stored inside the old container into /data/archives with the same relative paths and grant the new www-data user access. The internal HTTP port is now 8000.
 
-### PostgreSQL or MariaDB with Redis
+### PostgreSQL or MariaDB with optional Redis
 
-For a **new installation**, choose one self-contained file. [PostgreSQL 17](compose.postgres.yaml) and [MariaDB 11.8](compose.mariadb.yaml) each run the web app, scheduler, Laravel queue worker, SQL database and Redis 7. Use Docker Compose v2.23.1 or later. Each stack has its own persistent volumes and Compose project name. The default HTTP port is 8080 on loopback. The database and Redis have no published ports.
+For a **new installation**, choose one self-contained file. [PostgreSQL 17](compose.postgres.yaml) and [MariaDB 11.8](compose.mariadb.yaml) each run the app and one private database service. Use Docker Compose v2.23.1 or later. Each stack has its own persistent volumes and Compose project name. The default HTTP port is 8080 on loopback. The database has no published port.
 
 Download the chosen file and [.env.sql.example](.env.sql.example) to an empty directory. Generate a private .env once and replace the example URL with your public HTTPS origin. Use independent random hex passwords. Keep the same Compose file and project name for subsequent commands.
 
@@ -184,7 +198,6 @@ export COMPOSE_FILE=compose.postgres.yaml  # or compose.mariadb.yaml
   sed -e "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" \
       -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 32)/" \
       -e "s/^DB_ADMIN_PASSWORD=.*/DB_ADMIN_PASSWORD=$(openssl rand -hex 32)/" \
-      -e "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=$(openssl rand -hex 32)/" \
       .env.sql.example > .env)
 # Edit APP_URL in .env before starting
 docker compose config -q
@@ -193,7 +206,7 @@ docker compose up -d --wait --wait-timeout 180
 docker compose exec -u www-data app php artisan logivelle:user --admin
 ```
 
-Redis stores cache and queued jobs with append-only persistence. Sessions remain in SQL for session revocation. The scheduler still handles scheduled maintenance. Database credentials are initialized on first boot. Editing .env alone does not rotate existing SQL passwords.
+Database credentials are initialized on first boot. Editing .env alone does not rotate existing SQL passwords.
 
 **Switching files does not copy an existing SQLite installation.** Back up the SQL database using pg_dump or mariadb-dump, the data volume (OAuth keys and local archives), any external archives, the queue volume and .env. Stop writers for a consistent backup. Test restores separately. Never use `down -v` on a live deployment. The built-in SQLite snapshot is specific to SQLite.
 
@@ -421,7 +434,7 @@ The check refuses redirects and requires HTTPS except on loopback. A login page 
 
 **Application-wide email.** Set MAIL_MAILER=smtp and configure MAIL_* values, then enter an alert recipient for each application. The default mailer logs locally. New or reopened incidents at the configured threshold trigger at most one email per application every five minutes. Other alerts in that window are suppressed. Delivery is synchronous after storage and has no automatic retry.
 
-**Updates.** Back up first. Run `docker compose pull && docker compose up -d --wait` using the same volume and environment file. Avoid `docker compose down -v`, which deletes the data volume. Inspect both services with `docker compose logs --tail=100`. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
+**Updates.** Back up first. Run `docker compose pull && docker compose up -d --wait` using the same volume and environment file. Avoid `docker compose down -v`, which deletes the data volume. Inspect the deployment with `docker compose logs --tail=100`. For source installs, reinstall locked dependencies, rebuild assets, run `php artisan migrate --force` and clear caches with `php artisan optimize:clear`.
 
 **Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds the image and checks Compose startup, the scheduled compactor, health and language isolation between sessions. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. For a release, update `VERSION` to X.Y.Z, add English highlights in `docs/releases/vX.Y.Z.md` and push the matching `vX.Y.Z` tag. After publishing the versioned image, a separate job creates the GitHub release with linked commits since the previous tag, the GHCR package and the exact pull command.
 

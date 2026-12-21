@@ -48,3 +48,5 @@ Reader checkpoints remain private to the managed agent. They contain host identi
 `agent_diagnostics` takes one required integer `application_id`. Instance admins and current project administrators or developers can inspect up to 50 assigned routes, their last reported health and five recent events per route. Readers and non-members have no diagnostic access. No global queue figures, unrelated sources, command output or credentials are returned. The existing instance-admin-only `list_sources(agent_id)` also includes the host diagnostic history and buffer indicators. Running a probe and changing permissions are not MCP operations.
 
 PostgreSQL and MariaDB deployments use the existing read-only tools and authorization checks. Database administration and Redis configuration remain deployment concerns. No connection secrets or additional tools are exposed over MCP.
+
+The compact Compose layout and embedded Redis do not change the read-only MCP interface or authorization model. Supervision, process control and Redis access remain local deployment operations.
