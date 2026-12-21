@@ -36,3 +36,18 @@ document.addEventListener('pointermove', (event) => {
     row.style.setProperty('--pointer', (event.clientX - row.getBoundingClientRect().left) + 'px');
 }, { passive: true });
 import './parser.js'
+
+window.geoMap = () => {
+    let dispose, removed = false;
+    return {
+        failed: false,
+        async init() {
+            try {
+                const {mount} = await import('./geo-map');
+                if (!removed) dispose = mount(this.$refs.map, this.$el.dataset,
+                    code => this.$dispatch('country', code), () => this.failed = true);
+            } catch { this.failed = true; }
+        },
+        destroy() { removed = true; dispose?.(); }
+    };
+};

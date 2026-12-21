@@ -10,12 +10,12 @@
     $summary = $indexed + array_filter([
         'ip'=>data_get($data,'context.ip'), 'user'=>data_get($data,'context.attempted_email'),
         'category'=>data_get($data,'context.reason'), 'method'=>data_get($data,'tags.method'),
-        'route'=>data_get($data,'tags.route')
+        'route'=>data_get($data,'tags.route'), 'geo.country'=>data_get($data,'geo.country'), 'geo.asn'=>data_get($data,'geo.asn')
     ],'is_scalar');
     $fields = \Illuminate\Support\Arr::dot((array)$data);
     $payload = json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     if ($native && $selected->original_level && isset($data['message'])) $data['level']=$selected->original_level;
-    $original=json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    $original=json_encode(\Illuminate\Support\Arr::except((array)$data,'geo'),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 @endphp
 @php $position=array_search($selected->id,$visibleIds,true); @endphp
 <dialog class="log-drawer" wire:key="log-inspector" wire:ignore.self x-data="{}"

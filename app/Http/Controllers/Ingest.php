@@ -145,10 +145,14 @@ class Ingest
         $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
             $alerts = 0;
             $rules = !$logs && $stream->native_rules ? json_decode($stream->native_rules, true, flags: JSON_THROW_ON_ERROR) : null;
+            $geo = \App\Geo::open($stream->geo_path);
             $prepared = [];
             foreach ($events as $position => $raw) {
                 $e = LogParser::clean($raw, 0, $fields);
                 $columns = $rules ? \App\NativeRules::apply($e, $rules) : [];
+                if ($geo && ($location = $geo->lookup(data_get($e, $stream->geo_path)))) {
+                    $e['geo'] = $location;
+                }
                 $env = $e['environment'] ?? 'production';
                 $ex = $e['exception'] ?? [];
                 $hash = hash('sha256', json_encode([$env, $e['level'], $e['message'], $ex['class'] ?? null, $ex['file'] ?? null, $ex['line'] ?? null]));

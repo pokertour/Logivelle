@@ -5,6 +5,7 @@
 @if(!empty($updates['tag']))<a href="https://github.com/pokertour/Logivelle/releases/tag/{{ $updates['tag'] }}" target="_blank" rel="noopener noreferrer">{{ $updates['tag'] }} ↗</a>@endif
 <p class="muted">{{ $updates['checked']??'—' }} UTC · {{ !empty($updates['ok'])?__('Checked'):__('Private repository? Set LOGIVELLE_GITHUB_TOKEN.') }}</p>
 </section>
+@include('account.geo')
 <section class="card space-y-4"><h2><flux:icon.envelope class="cue blue"/>SMTP</h2>
 <form data-panel-form method="post" class="space-y-3">@csrf
 <div class="grid gap-3 sm:grid-cols-2">

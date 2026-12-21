@@ -21,7 +21,7 @@ final class Explorer
 
     public static function dynamic(string $field): bool
     {
-        return strlen($field) <= 100 && preg_match('/^(context|tags|exception)(\.[a-zA-Z0-9_-]+){1,6}$/D', $field)
+        return strlen($field) <= 100 && preg_match('/^(context|tags|exception|geo)(\.[a-zA-Z0-9_-]+){1,6}$/D', $field)
             && ! str_starts_with($field, 'context._raw') && ! str_starts_with($field, 'exception.trace');
     }
 
@@ -29,12 +29,12 @@ final class Explorer
     public static function facets(array $event): string
     {
         $fields = [];
-        foreach (Arr::dot(Arr::only($event, ['tags', 'context', 'exception'])) as $key => $value) {
+        foreach (Arr::dot(['geo'=>$event['geo'] ?? []] + Arr::only($event, ['tags', 'context', 'exception'])) as $key => $value) {
             if (! self::dynamic($key) || ! is_scalar($value) || strlen((string) $value) > 255) {
                 continue;
             }
             $fields[$key] = is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
-            if (count($fields) >= 32) {
+            if (count($fields) >= 32 + count($event['geo'] ?? [])) {
                 break;
             }
         }

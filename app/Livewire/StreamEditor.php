@@ -18,6 +18,8 @@ trait StreamEditor
 
     public string $inputMode = 'both';
 
+    public string $geoPath = '';
+
     public string $format = 'auto';
 
     public ?int $retention = null;
@@ -32,9 +34,10 @@ trait StreamEditor
     {
         $id ? $this->manage() : $this->edit();
         $this->resetValidation();
-        $this->reset('stream', 'format', 'retention', 'inputMode', 'ingestMode', 'agentsOnly', 'directKey', 'pqKey', 'clientCert', 'sourceNetworks');
+        $this->reset('geoPath', 'stream', 'format', 'retention', 'inputMode', 'ingestMode', 'agentsOnly', 'directKey', 'pqKey', 'clientCert', 'sourceNetworks');
         if ($id) {
             $s = $this->streams()->where('deleting', false)->find($id) ?? abort(404);
+            $this->geoPath = $s->geo_path ?? '';
             $this->stream = $s->name;
             $this->format = (string) ($s->preset ?? $s->parser_id ?? '');
             $this->retention = $s->retention_hours;
@@ -55,6 +58,7 @@ trait StreamEditor
         $this->stream = trim($this->stream);
         $this->validate([
             'stream' => ['required', 'string', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)->ignore($this->editor)],
+            'geoPath' => ['nullable','string','max:100',\App\NativeRules::PATH,'not_regex:/^context\._/'],
             'inputMode' => 'required|in:api,agent,both',
             'retention' => 'nullable|integer|min:1|max:87600',
             'format' => ctype_digit($this->format)
@@ -70,6 +74,7 @@ trait StreamEditor
         }
         $data = $this->validatedPolicy() + [
             'name' => $this->stream,
+            'geo_path' => $this->geoPath ?: null,
             'api_only' => $this->inputMode === 'api',
             'preset' => ctype_digit($this->format) ? null : ($this->format ?: null),
             'parser_id' => ctype_digit($this->format) ? (int) $this->format : null,

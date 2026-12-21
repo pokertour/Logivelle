@@ -811,3 +811,12 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
  .ctrl:is(input,select,textarea),.studio input{font-size:16px}
 }
 @media(max-width:440px){.filters select.ctrl{flex-basis:100%}}
+
+.geo-widget{container-type:inline-size}
+.geo-grid{display:grid;grid-template-columns:minmax(0,1fr) 165px;gap:14px;margin-top:12px}
+.geo-map,.geo-list{height:clamp(270px,calc(57cqw - 96px),720px);border-radius:7px;overflow:hidden}
+.geo-list{overflow-y:auto}
+.geo-list button{padding:10px 6px}
+.geo-list button:focus-visible{outline-offset:-2px}
+.geo-map .maplibregl-popup-content{background:var(--paper);color:var(--ink);font:13px var(--mono);padding:10px}
+@container(max-width:580px){.geo-grid{grid-template-columns:minmax(0,1fr)}.geo-map{height:245px}.geo-list{height:auto;max-height:155px}}

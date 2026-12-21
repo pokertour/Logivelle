@@ -62,3 +62,16 @@ Version 0.24 preserves the read-only `list_dashboards(application_id)` contract.
 Fleet automation (0.25) uses the existing instance-admin-only `list_sources(agent_id)` tool to inspect inventory and compare desired and reported revisions. Application-scoped route diagnostics remain available through `agent_diagnostics`. Templates, rules, private inbox notifications and bulk changes stay outside MCP.
 
 The keyboard and mobile dashboard changes in 0.26 are presentation only. Existing MCP tools, schemas and access checks are unchanged.
+
+## Geographic analysis (0.27)
+
+All four read-only tools require integer `application_id`. Optional inputs are integer `stream_id`, integer `hours` (1–2160, default 24) and string `query` (up to 500 characters, for example `geo.country_code:FR`). They use the OAuth user's current application permissions and exclude deleting streams. No download credentials, database management or IP lookup endpoint is exposed.
+
+| Tool | Result |
+| --- | --- |
+| geo_distribution | Country codes and counts of mapped events |
+| geo_top_countries | Top 25 country codes with counts |
+| geo_top_asn | Top 25 AS numbers with counts |
+| geo_search | Up to 50 enriched log summaries and geo fields, with optional exclusive integer before_id cursor |
+
+McpTest covers successful calls and denial on a second application for every tool.

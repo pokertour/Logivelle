@@ -32,6 +32,8 @@ A checked item has an implementation and a repeatable check. Open items do not h
 
 ## P3 · Product extensions
 
+- [x] P3.0 · Local GeoIP enrichment, maps, country alerts and read-only MCP tools (0.27)
+
 - [ ] Cross-application correlation subject to the user's permissions
 - [ ] Volume anomaly detection and scheduled reports
 - [ ] Additional read-only MCP analysis tools and parser templates

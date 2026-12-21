@@ -7,6 +7,9 @@
 </div>
 <label>{{ __('Stream name') }}<input class="ctrl" wire:model="stream" maxlength="80" required autofocus placeholder="api-production"></label>
 @if($access === 'admin')
+<label>{{ __('GeoIP source field') }}<input class="ctrl" wire:model="geoPath" maxlength="100" placeholder="context.ip"></label>
+<small class="muted">{{ __('Leave blank to disable. Use a trusted context or tags field. Requires instance GeoIP.') }}</small>
+@error('geoPath')<p role="alert">{{ $message }}</p>@enderror
 <div class="grid sm:grid-cols-2 gap-3">
 <label>{{ __('Log source') }}
 <select class="ctrl" wire:model.live="inputMode">

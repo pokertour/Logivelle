@@ -21,12 +21,12 @@ abstract class ScopedTool extends Tool
         if ($this instanceof Event) {
             $fields['event_id'] = $schema->integer()->required();
         }
-        if ($this instanceof SearchLogs || $this instanceof Statistics) {
+        if (str_starts_with($this->name,"geo_") || $this instanceof SearchLogs || $this instanceof Statistics) {
             $fields['query'] = $schema->string()->description('Logivelle expression. For example level:error AND status:>=500 -env:local OR tags.method:POST. Empty matches all.');
             $fields['hours'] = $schema->integer()->description('Rolling UTC window, 1 to 2160 hours, default 24.');
             $fields['stream_id'] = $schema->integer();
         }
-        if ($this instanceof SearchLogs) {
+        if ($this instanceof SearchLogs || $this instanceof GeoSearch) {
             $fields['before_id'] = $schema->integer()->description('Exclusive cursor for the next page, descending IDs.');
         }
         if ($this instanceof Statistics) {
@@ -92,6 +92,16 @@ abstract class ScopedTool extends Tool
         if (isset($args['stream_id'])) {
             $events->where('s.id', $args['stream_id']);
         }
+        if ($this instanceof GeoDistribution) {
+            return Response::json(\App\Geo::distribution($events));
+        }
+        if ($this instanceof GeoTopCountries || $this instanceof GeoTopAsn) {
+            $col = Explorer::column($this instanceof GeoTopAsn ? 'geo.asn' : 'geo.country_code');
+            return Response::json($events->whereRaw("$col is not null")->selectRaw("$col as label,count(*) as hits")->groupByRaw($col)->orderByDesc('hits')->orderBy('label')->limit(25)->get());
+        }
+        if ($this instanceof GeoSearch) {
+            $events->whereRaw(Explorer::column('geo.private').' is not null')->select('e.facets');
+        }
         if ($this instanceof Statistics) {
             try {
                 $col = Explorer::column($args['group_by'] ?? 'level');
@@ -105,8 +115,12 @@ abstract class ScopedTool extends Tool
         if (isset($args['before_id'])) {
             $events->where('e.id', '<', $args['before_id']);
         }
-        $rows = $events->orderByDesc('e.id')->limit(50)->get(['e.id', 'e.received', 's.name as stream', 'e.level', 'e.environment', 'e.http_status', 'e.request_id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message')]);
+        $rows = $events->orderByDesc('e.id')->limit(50)->addSelect(['e.id', 'e.received', 's.name as stream', 'e.level', 'e.environment', 'e.http_status', 'e.request_id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message')])->get();
         foreach ($rows as $row) {
+            if ($this instanceof GeoSearch) {
+                $row->geo = array_filter(json_decode($row->facets,true),fn($key)=>str_starts_with($key,'geo.'),ARRAY_FILTER_USE_KEY);
+                unset($row->facets);
+            }
             $row->message = mb_substr($row->message,0,500);
         }
 

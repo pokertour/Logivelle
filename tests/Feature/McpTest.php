@@ -46,6 +46,11 @@ class McpTest extends TestCase
         $headers = ['Authorization' => 'Bearer '.$token];
         $this->postJson('/mcp', $list, $headers)->assertOk()->assertSee('search_logs')->assertDontSee('list_sources');
         $call = fn ($name, $arguments, $status = 200) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => compact('name', 'arguments')], $headers)->assertStatus($status);
+        DB::table('events')->where('id',1)->update(['facets'=>json_encode(['geo.country_code'=>'SE','geo.asn'=>'AS29518','geo.private'=>'false','context.hidden'=>'privateField'])]);
+        foreach (['geo_distribution'=>'SE','geo_top_countries'=>'SE','geo_top_asn'=>'AS29518','geo_search'=>'Event1'] as $tool=>$expected) {
+            $call($tool,['application_id'=>1,'query'=>'geo.country_code:SE'])->assertSee($expected)->assertDontSee('privateField');
+            $call($tool,['application_id'=>2])->assertSee('Application unavailable');
+        }
         $call('search_logs', ['application_id' => 1, 'query' => 'level:error'])->assertSee('Event1')->assertDontSee('Event2');
         $call('get_event', ['application_id' => 1, 'event_id' => 2])->assertDontSee('Event2')->assertSee('Event unavailable');
         $call('log_statistics', ['application_id' => 2])->assertSee('Application unavailable');

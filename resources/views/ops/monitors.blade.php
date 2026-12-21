@@ -10,7 +10,10 @@
 <label>{{ $kind==='count'?__('Window in minutes'):__('Maximum gap in minutes') }}<input type="number" class="ctrl" min="1" max="43200" required wire:model="minutes"></label>
 @if($kind==='count')
 <label>{{ __('At least this many events') }}<input class="ctrl" type="number" min="1" max="10000000" required wire:model="threshold"></label>
-<label>{{ __('Minimum level') }}<select class="ctrl" wire:model="level">@foreach(['warning','error','critical','alert','emergency'] as $severity)<option>{{ $severity }}</option>@endforeach</select></label>
+<label>{{ __('Minimum level') }}<select class="ctrl" wire:model="level">@foreach(['debug','info','notice','warning','error','critical','alert','emergency'] as $severity)<option>{{ $severity }}</option>@endforeach</select></label>
+<label>{{ __('Advanced search') }}<input class="ctrl" wire:model="geoQuery" maxlength="500" placeholder="-geo.country_code:FR"></label>
+@error('geoQuery')<p role="alert">{{ $message }}</p>@enderror
+<label>{{ __('Count events') }}<select class="ctrl" wire:model="geoGroup"><option value="">{{ __('All events') }}</option><option value="country">{{ __('Per country') }}</option><option value="new">{{ __('Per country unseen in the preceding 30 days') }}</option></select></label>
 <label>{{ __('Environment') }}<input class="ctrl" placeholder="{{ __('All environments') }}" wire:model="environment" maxlength="80"></label>
 @endif
 <button class="btn primary">{{ __('Create') }}</button>
@@ -30,7 +33,7 @@
 <div><b>{{ $m->name }}</b> · {{ $streams[$m->stream_id]->name }}
 <p class="muted">
 @if($m->kind==='count')
-≥ {{ $m->threshold }} · {{ $m->level }}+ · {{ $m->environment ?: '*' }} · {{ $m->minutes }} min
+{{ $m->geo_query }} {{ $m->geo_group==='new'?__('Per country unseen in the preceding 30 days'):($m->geo_group?__('Per country'):'') }} ≥ {{ $m->threshold }} · {{ $m->level }}+ · {{ $m->environment ?: '*' }} · {{ $m->minutes }} min
 @else
 {{ $m->kind==='cron'?'Cron':'Heartbeat' }} · {{ $m->minutes }} min · {{ __('Last signal') }} {{ ($m->kind==='cron'?$m->last_ping:$streams[$m->stream_id]->heartbeat) ?: '—' }}
 @endif

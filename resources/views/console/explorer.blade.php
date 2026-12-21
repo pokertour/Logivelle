@@ -72,17 +72,18 @@
         @endif
         <small class="muted">{{ __('Includes filters, period and widgets. Use a new name to save a copy.') }}</small>
     </form>
-    <form x-cloak x-show="panel==='widget'" wire:submit="addCard" class="studio-controls">
-        <input class="ctrl" wire:model="dimension" list="dimensions" aria-label="{{ __('Field') }}" placeholder="context.route" required>
+    <form x-cloak x-show="panel==='widget'" x-data="{mapMode:false}" wire:submit="addCard" class="studio-controls">
+        <input x-show="!mapMode" :disabled="mapMode" class="ctrl" wire:model="dimension" list="dimensions" aria-label="{{ __('Field') }}" placeholder="context.route" required>
         <datalist id="dimensions">@foreach(array_unique(array_merge(['level','stream','env','status','release','parse_state','category','tags.route','tags.method','context.reason','context.ip'],$fieldHints)) as $field)<option value="{{ $field }}"></option>@endforeach</datalist>
-        <select class="ctrl" aria-label="{{ __('Widget type') }}" wire:model="chartType"><option value="bars">{{ __('Top values') }}</option><option value="table">{{ __('Table') }}</option><option value="count">{{ __('Events with field') }}</option></select>
+        <select class="ctrl" aria-label="{{ __('Widget type') }}" wire:model="chartType" @change="mapMode=['countries','heat','points','security'].includes($el.value)">
+            <option value="bars">{{ __("Top values") }}</option><optgroup label="GeoIP"><option value="countries">{{ __('World map') }}</option><option value="points">{{ __('Clustered locations') }}</option><option value="heat">{{ __('Heatmap') }}</option><option value="security">{{ __('Security map · warning and above') }}</option></optgroup><option value="table">{{ __('Table') }}</option><option value="count">{{ __('Events with field') }}</option></select>
         <label class="flex gap-2 items-center"><input type="checkbox" wire:model="pinFilters">{{ __('Keep current filters and period') }}</label>
         <button class="btn primary" @disabled(count($cards)>=8)>{{ __('Add') }} · {{ count($cards) }}/8</button>
         <small class="muted">{{ __('Drag to reorder. Select a value to filter.') }}</small>
     </form>
     <div x-cloak x-show="panel==='help'" class="studio-controls">
         <span>{{ __('Click an example to try it. Drag on the histogram to zoom.') }}</span>
-        @php($examples=['level:error AND status:>=500','"connection refused" OR timeout','-env:local tags.method:POST','context.duration_ms>500','message~"login" NOT level:info'])
+        @php($examples=['geo.country_code:FR','geo.asn:AS16276','level:error AND status:>=500','"connection refused" OR timeout','-env:local tags.method:POST','context.duration_ms>500','message~"login" NOT level:info'])
 
         @foreach($examples as $ex)<button class="btn font-mono" data-query="{{ $ex }}" @click="$wire.$set('search',$el.dataset.query)">{{ $ex }}</button>@endforeach
         <small class="muted">{{ __('Exact field match with : or =, contains with ~. AND takes priority over OR. Use context.*, tags.* or exception.* for indexed JSON fields.') }}</small>
@@ -104,7 +105,9 @@
                     @if(isset($widget['filters']))
                     <button class="btn max-w-full" wire:click="inspectCard({{ $i }})"><span class="truncate">{{ __('Pinned') }} · {{ $widget['filters']['search'] ?: __('All events') }} · {{ $widget['filters']['since'] }}</span> ↗</button>
                     @endif
-                    @if($widget['type']==='count')<strong class="text-3xl font-mono">{{ $charts[$i] }}</strong><p class="muted">{{ __('Events with field') }}</p>
+                    @if(in_array($widget['type'],['countries','heat','points','security']))
+                        @include('console.map')
+                    @elseif($widget['type']==='count')<strong class="text-3xl font-mono">{{ $charts[$i] }}</strong><p class="muted">{{ __('Events with field') }}</p>
                     @else
                         @forelse($charts[$i] as $entry)
                             <div class="flex gap-3 items-center min-w-0"><button class="rank min-w-0" data-tone="{{ $widget['field']==='level'?$entry->label:'' }}" data-field="{{ $widget['field'] }}" data-value="{{ $entry->label }}" @click="$wire.drill({{ $i }},$el.dataset.value)">

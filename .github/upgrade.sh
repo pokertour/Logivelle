@@ -4,7 +4,7 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export APP_ENV=testing DB_CONNECTION=sqlite DB_URL='' APP_CONFIG_CACHE="$tmp/cache.php"
-for version in v0.19.0 v0.20.0 v0.22.0 v0.23.0 v0.24.0; do
+for version in v0.19.0 v0.20.0 v0.22.0 v0.23.0 v0.24.0 v0.25.0 v0.26.0; do
     echo "Upgrading $version schema"
     export DB_DATABASE="$tmp/$version.sqlite"
     touch "$DB_DATABASE"

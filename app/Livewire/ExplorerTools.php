@@ -128,6 +128,9 @@ trait ExplorerTools
     public function drill(int $index, string $value, bool $exclude = false): void
     {
         $this->inspectCard($index);
+        if (($this->cards[$index]['type']??'')==='security') {
+            foreach(['debug','info','notice'] as $level) $this->refine('level',$level,true);
+        }
         $this->refine($this->cards[$index]['field'] ?? abort(404), $value, $exclude);
     }
 
@@ -196,7 +199,8 @@ trait ExplorerTools
 
     public function addCard(): void
     {
-        $this->validate(['dimension' => 'required|string|max:100', 'chartType' => 'in:bars,table,count']);
+        if (in_array($this->chartType,['countries','points','heat','security'],true)) $this->dimension='geo.country_code';
+        $this->validate(['dimension' => 'required|string|max:100', 'chartType' => 'in:bars,table,count,countries,points,heat,security']);
         try {
             Explorer::column($this->dimension);
         } catch (\InvalidArgumentException) {
@@ -212,7 +216,7 @@ trait ExplorerTools
 
             return;
         }
-        $this->cards[] = ['key' => bin2hex(random_bytes(5)), 'field' => $this->dimension, 'type' => $this->chartType, 'wide' => false]
+        $this->cards[] = ['key' => bin2hex(random_bytes(5)), 'field' => $this->dimension, 'type' => $this->chartType, 'wide' => !in_array($this->chartType,['bars','table','count'])]
             + ($this->pinFilters ? ['filters' => $this->only(self::FILTERS)] : []);
         $this->pinFilters = false;
     }
@@ -248,6 +252,10 @@ trait ExplorerTools
                     }
                 }
                 $query = $snapshot->filtered($base);
+            }
+            if (in_array($card['type'],['countries','points','heat','security'], true)) {
+                $reports[]=\App\Geo::distribution($query,$card['type']);
+                continue;
             }
             $query->whereRaw("$col is not null");
             $reports[] = $card['type'] === 'count' ? $query->count() :

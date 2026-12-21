@@ -110,3 +110,13 @@ Artisan::command('logivelle:verify-archives {--limit=20} {--due}', function () {
 Schedule::command('logivelle:verify-archives --due')->everyFiveMinutes()->withoutOverlapping(60);
 
 Schedule::call(fn () => \App\CollectorAutomation::run())->name('collector-automation')->everyMinute()->withoutOverlapping(10);
+
+Artisan::command('geo:import {file}',function(){
+    \App\Geo::install($this->argument('file'));
+    $this->info('GeoLite2 imported');
+});
+Artisan::command('geo:refresh',function(){
+    \App\Instance::put('geo_pending',[]);
+    \App\Geo::refresh();
+});
+Schedule::command('geo:refresh')->everyMinute()->when(fn()=> (now()->isMonday() && now()->format('H:i')==='03:20') || !empty(\App\Instance::get('geo_pending')['requested']))->withoutOverlapping(30)->runInBackground();

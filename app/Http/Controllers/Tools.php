@@ -21,8 +21,20 @@ class Tools
     public function save(Request $request)
     {
         abort_unless(auth()->user()->admin, 403);
-        $action = $request->validate(['action' => 'required|in:check,smtp,reset,test'])['action'];
+        $action = $request->validate(['action' => 'required|in:geo,check,smtp,reset,test'])['action'];
         switch ($action) {
+            case 'geo':
+                $current = Instance::get('geo');
+                $request->validate(['account'=>'nullable|digits_between:1,20','license'=>'nullable|string|max:200']);
+                $license = $request->input('license') ?: (($current['account']??null)===$request->input('account') ? ($current['license'] ?? '') : '');
+                if ($request->boolean('auto') && (!$license || !$request->filled('account'))) {
+                    return back()->withErrors(['geo'=>__('MaxMind credentials required')]);
+                }
+                Instance::put('geo',['enabled'=>$request->boolean('enabled'),'auto'=>$request->boolean('auto'),'account'=>$request->input('account'),'license'=>$license]);
+                if ($request->boolean('auto') && $request->boolean('enabled')) {
+                    Instance::put('geo_pending',['requested'=>true]);
+                }
+                break;
             case 'check':
                 if (! Instance::check()) {
                     return back()->withErrors(['updates' => __('Check failed. Verify GitHub access.')]);

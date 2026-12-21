@@ -41,6 +41,9 @@ class Workspace extends Component
 
     public int $minutes = 5;
 
+    public string $geoQuery = '';
+    public string $geoGroup = '';
+
     public int $threshold = 10;
 
     public string $level = 'error';
@@ -106,12 +109,20 @@ class Workspace extends Component
             'stream' => 'required|integer',
             'minutes' => 'required|integer|between:1,43200',
             'threshold' => 'required|integer|between:1,10000000',
-            'level' => 'required|in:warning,error,critical,alert,emergency',
+            'geoQuery' => 'nullable|string|max:500',
+            'geoGroup' => 'nullable|in:country,new',
+            'level' => 'required|in:debug,info,notice,warning,error,critical,alert,emergency',
             'environment' => 'nullable|string|max:80',
         ]);
         abort_unless($this->streams()->find($this->stream), 403);
+        if (!\App\Explorer::valid($this->geoQuery)) {
+            $this->addError('geoQuery',__('Invalid query'));
+            return;
+        }
         $id = DB::table('monitors')->insertGetId([
             'name' => $this->name, 'kind' => $this->kind, 'stream_id' => $this->stream, 'minutes' => $this->minutes,
+            'geo_query' => $this->kind==='count' ? trim($this->geoQuery) ?: null : null,
+            'geo_group' => $this->kind==='count' ? $this->geoGroup ?: null : null,
             'threshold' => $this->threshold, 'level' => $this->level, 'environment' => $this->kind === 'count' && trim($this->environment) !== '' ? trim($this->environment) : null, 'created_at' => now(),
         ]);
         Security::record('monitor.created', 'monitor:'.$id);

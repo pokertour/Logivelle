@@ -42,10 +42,22 @@ class Operations
                     $cutoff = now()->subMinutes($m->minutes);
                     if ($m->kind === 'count') {
                         $levels = array_slice(self::LEVELS, array_search($m->level, self::LEVELS, true));
-                        $firing = self::events($m->project_id)->where('s.id', $m->stream_id)
-                            ->where('e.received', '>', $cutoff)->whereIn('e.level', $levels)
-                            ->when($m->environment !== null, fn ($q) => $q->where('e.environment', $m->environment))
-                            ->count() >= $m->threshold;
+                        $matches = self::search(self::events($m->project_id), $m->geo_query ?? '')->where('s.id', $m->stream_id)
+                            ->whereIn('e.level', $levels)
+                            ->when($m->environment !== null, fn ($q) => $q->where('e.environment', $m->environment));
+                        $window = (clone $matches)->where('e.received','>',$cutoff);
+                        if ($m->geo_group) {
+                            $country = Explorer::column('geo.country_code');
+                            $window->whereRaw("$country is not null");
+                            if ($m->geo_group === 'new') {
+                                $past = $matches->whereBetween('e.received',[$cutoff->copy()->subDays(30),$cutoff])
+                                    ->whereRaw("$country is not null")->selectRaw("$country as code")->distinct()->pluck('code');
+                                $window->whereNotIn(DB::raw($country),$past);
+                            }
+                            $firing = $window->selectRaw("$country as code")->groupByRaw($country)->havingRaw('count(*) >= ?',[(int)$m->threshold])->first() !== null;
+                        } else {
+                            $firing = $window->count() >= $m->threshold;
+                        }
                     } else {
                         $stamp = $m->kind === 'heartbeat' ? $m->heartbeat : $m->last_ping;
                         $firing = $m->failed || max($stamp ?? '', $m->created_at) <= $cutoff->toDateTimeString();
