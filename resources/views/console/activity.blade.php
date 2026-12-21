@@ -2,10 +2,10 @@
     $widgets = json_decode(auth()->user()->dashboard??'null',true)??['events','incidents','active','errors','chart'];
     $totals = array_map(fn($i)=>array_sum(array_column($series,$i)), [0,1,2]);
     $peak = max(4,ceil(max(array_map('array_sum',$series))/4)*4);
-    $format = fn($n)=>number_format($n,0,',',' ');
+    $format = fn($n)=>number_format($n,0,'.',app()->isLocale('fr') ? ' ' : ',');
 @endphp
 @if(array_diff($widgets,['chart']))
-<div class="metrics" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
+<div class="metrics overview-metrics">
 @foreach([['bolt',__('Events'),$stats->total],['squares-2x2',__('Incidents'),$stats->groups_count],['exclamation-circle',__('Active incidents'),$stats->pending],['exclamation-triangle',__('Errors'),$totals[2]]] as [$icon,$caption,$amount])
 @continue(!in_array(['events','incidents','active','errors'][$loop->index],$widgets,true))
 <div class="panel metric"><div class="tile"><flux:icon :name="$icon" class="size-5"/></div><div><span class="muted">{{ $caption }}</span><strong>{{ $format($amount) }}</strong></div></div>
@@ -20,8 +20,9 @@
 <span><i class="c{{ $i }}"></i>{{ $type }} <b>{{ $format($totals[$i]) }}</b></span>
 @endforeach
 </div></div>
-<div class="chart brush" x-data="{a:null,b:null, pick(e){let r=this.$el.getBoundingClientRect();return Math.max(0,Math.min(23,Math.floor(24*(e.clientX-r.left)/r.width)))},zoom(i,j){
- let t={{ $start->timestamp }},w={{ $width }},finish={{ $end->timestamp }};
+<p class="chart-help muted" id="chart-help">{{ __('Drag to zoom or use the arrow keys and Enter.') }}</p>
+<div class="chart brush" data-start="{{ $start->timestamp }}" data-width="{{ $width }}" data-end="{{ $end->timestamp }}" role="group" aria-label="{{ __('Activity') }} · UTC" aria-describedby="chart-help" x-data="{cursor:0,a:null,b:null, pick(e){let r=this.$el.getBoundingClientRect();return Math.max(0,Math.min(23,Math.floor(24*(e.clientX-r.left)/r.width)))},zoom(i,j){
+ let {start,width,end}=this.$root.dataset; let t=Number(start),w=Number(width),finish=Number(end);
  let fmt=v=>new Date(v*1000).toISOString().slice(0,19);
  let l=t+w*Math.min(i,j),h=Math.min(finish,t+w*(Math.max(i,j)+1)-1);
  this.a=null;this.b=null;if(h>l)this.$wire.period('custom',fmt(l),fmt(h))
@@ -31,11 +32,15 @@
 <div class="gridline" style="bottom:{{ $tick*25 }}%"><small>{{ $format($peak*$tick/4) }}</small></div>
 @endforeach
 @foreach($series as $hour=>$values)
-<div class="bar" role="button" @keydown.enter="zoom({{ $hour }},{{ $hour }})" style="--index:{{ $loop->index }}" tabindex="0">
+<div class="bar" data-hour="{{ $hour }}" role="button" aria-label="{{ $ticks[$hour] }} UTC · {{ $format(array_sum($values)) }} {{ __('events') }} · {{ __('Information') }} {{ $values[0] }} · {{ __('Warnings') }} {{ $values[1] }} · {{ __('Errors') }} {{ $values[2] }}"
+    :tabindex="cursor==={{ $hour }}?0:-1" @focus="cursor={{ $hour }}"
+    @keydown.left.prevent="$root.querySelectorAll('.bar')[cursor-1]?.focus()"
+    @keydown.right.prevent="$root.querySelectorAll('.bar')[cursor+1]?.focus()"
+    @keydown.enter.prevent="zoom(cursor,cursor)" @keydown.space.prevent="zoom(cursor,cursor)" style="--index:{{ $hour }}">
 @foreach($values as $i=>$value)
 <span class="c{{ $i }}" style="height:{{ 100*$value/$peak }}%"></span>
 @endforeach
-@if($hour%4===0)<small>{{ $ticks[$hour] }}</small>@endif
+@if($hour%4===0)<small @class(['minor-tick'=>$hour%8!==0])>{{ $ticks[$hour] }}</small>@endif
 <div class="tip">{{ $ticks[$hour] }} UTC · {{ array_sum($values) }} {{ __('events') }}<br>{{ $values[0] }} {{ __("Information") }}<br>{{ $values[1] }} {{ __('warnings') }}<br>{{ $values[2] }} {{ __('errors') }}</div>
 </div>
 @endforeach

@@ -1,6 +1,8 @@
-<div class="shell" x-data="{menu:false}" @keydown.escape.window="menu=false">
-<button x-cloak x-show="menu" class="backdrop" aria-label="{{ __('Close menu') }}" @click="menu=false"></button>
-<aside :class="{shown:menu}">
+<div class="shell" x-data="{menu:false}" @keydown.escape.window="menu=false" @resize.window="if(innerWidth>=1024)menu=false">
+<button class="skip-main" @click="$refs.content.focus()">{{ __('Skip to content') }}</button>
+<button tabindex="-1" x-cloak x-show="menu" class="backdrop" aria-label="{{ __('Close menu') }}" @click="menu=false"></button>
+<aside id="navigation" x-trap.noscroll.inert="menu" :class="{shown:menu}" aria-label="{{ __('Navigation') }}">
+<button class="mobile close-nav btn" @click="menu=false" aria-label="{{ __('Close menu') }}"><flux:icon.x-mark class="size-5"/></button>
 <x-brand/>
 <h3>{{ __('Monitoring') }}</h3>
 <x-link class="nav " href="/"><flux:icon.squares-2x2 class="size-5"/> {{ __('Overview') }}</x-link>
@@ -45,12 +47,12 @@
 </aside>
 <main class="min-w-0">
 <header class="line">
-<div class="flex items-center gap-3"><button class="mobile" @click="menu=true" aria-label="Menu"><flux:icon.bars-3 class="size-5"/></button>
+<div class="flex items-center gap-3"><button class="mobile" aria-controls="navigation" :aria-expanded="menu" @click="menu=true" aria-label="Menu"><flux:icon.bars-3 class="size-5"/></button>
 <flux:icon.home class="size-4"/><span>/</span><x-link href="/">{{ __('Monitoring') }}</x-link> <span>/</span><b>{{ $title }}</b></div>
 <div class="flex items-center gap-4">
 @if(request()->routeIs('home'))<span class="refresh"><i></i> {{ __('Refresh') }} · 30 s</span>@endif
 <x-language/>
 <button class="btn" aria-label="{{ __('Toggle theme') }}" @click="$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button>
 </div></header>
-{{ $slot }}
+<div class="page-content" tabindex="-1" x-ref="content">{{ $slot }}</div>
 </main></div>

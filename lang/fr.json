@@ -1,4 +1,11 @@
 {
+  "Application": "Application",
+  "Format": "Format",
+  "Skip to content": "Aller au contenu",
+  "Widget type": "Type de widget",
+  "New password": "Nouveau mot de passe",
+  "Navigation": "Navigation",
+  "Drag to zoom or use the arrow keys and Enter.": "Faites glisser pour zoomer ou utilisez les flèches puis Entrée.",
   "Delete": "Supprimer",
   "Remove this route and discard its queued logs? Sources covered by automation will be ignored.": "Retirer cette association et supprimer ses logs en attente ? Les sources concernées par une automatisation seront ignorées.",
   "Available sources": "Disponibles",

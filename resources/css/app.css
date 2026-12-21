@@ -89,7 +89,6 @@ pre b{color:#52e0bd}
 .shell{grid-template-columns:205px minmax(0,1fr)}
 .metrics{grid-template-columns:repeat(2,1fr)}
 .event{grid-template-columns:90px minmax(0,1fr) 72px 80px 120px 14px;gap:8px;padding-inline:12px}
-.bar:nth-child(odd) small{display:none}
 }
 @media(max-width:1023px){
 .shell,.mobile{display:block!important}
@@ -107,7 +106,6 @@ time{grid-column:1/-1;font-size:11px}
 .metric strong{font-size:23px}
 .metrics,.legend{gap:8px}
 .activity,.card{padding:15px}
-.bar:not(:nth-child(4n+6)) small{display:none}
 .chart{margin-left:30px}
 .bar:nth-child(-n+14) .tip{left:0}
 .bar:nth-child(n+15) .tip{right:0}
@@ -384,7 +382,7 @@ body:has(.signal-field){isolation:isolate}
 .branch details summary{cursor:pointer}
 #studio{scroll-margin:64px}
 #studio>summary{cursor:pointer;font-weight:600}
-@media(max-width:780px){.bar:nth-child(8n+6) small{display:none}.chart .bar small{font-size:9px}}
+@media(max-width:780px){.bar small.minor-tick{display:none}.chart .bar small{font-size:9px}}
 .advanced-filters[open]{flex-basis:100%}.advanced-filters summary{cursor:pointer;width:fit-content}.bar small{white-space:nowrap}.agent-row>summary{list-style:none}
 
 body:has(.log-drawer[open]){overflow:hidden}
@@ -781,3 +779,35 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .fleet-diff{display:grid;grid-template-columns:minmax(90px,30%) minmax(0,1fr);gap:4px 12px;font-size:13px;margin:8px 0;overflow-wrap:anywhere}
 .fleet-diff dd{font-family:var(--mono)}
 .fleet-diff strong{color:var(--accent)}
+
+.skip-main{position:fixed;top:8px;left:8px;z-index:200;background:var(--paper);color:var(--accent);padding:12px;transform:translateY(-150%)}
+.skip-main:focus{transform:none}
+.close-nav{position:absolute;right:10px;top:10px}
+.page-content:focus{outline:none}
+.overview-metrics{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:1px;background:var(--line)}
+.overview-metrics .metric{border:0;min-width:0;overflow-wrap:anywhere}
+.chart-help{font-size:12px;margin-top:8px}
+.chart .bar:is(:focus,:hover){z-index:3}
+.chart .bar:focus-visible{background:var(--wash)}
+.chart .bar[data-hour="0"] small{left:0}
+.board .sheet-heading button,.board button[data-value].muted{min-height:34px;min-width:34px;border-radius:6px}
+.board .sheet-heading button:is(:hover,:focus-visible){background:var(--wash)}
+.board .sheet-heading{flex-wrap:wrap}
+@media(max-width:740px){
+ header .mobile,.close-nav,.studio .btn,.period-picker .btn,.period-picker select{min-height:40px;min-width:40px}
+ .overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .overview-metrics .metric:only-child,.overview-metrics .metric:nth-child(3):last-child{grid-column:1/-1}
+ .overview-metrics .metric strong{font-size:clamp(16px,5vw,22px)}
+ .activity .legend{gap:6px 12px;font-size:11px}
+ .activity>.line{align-items:flex-start;flex-wrap:wrap}
+ .chart .bar .tip{left:auto;right:auto;position:absolute;white-space:normal;width:135px;font-size:11px;padding:8px}
+ .chart .bar:nth-last-child(n+13) .tip{left:-22px}
+ .chart .bar:nth-last-child(-n+12) .tip{right:-10px}
+ .period-picker{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+ .period-picker select:first-child,.period-picker>button:last-of-type,.period-picker>small{grid-column:1/-1}
+ .period-picker>button:last-of-type{justify-content:center}
+ .period-picker>small{font-size:11px}
+ .studio-controls :is(input:not([type=checkbox]),select){width:100%;min-width:0}
+ .ctrl:is(input,select,textarea),.studio input{font-size:16px}
+}
+@media(max-width:440px){.filters select.ctrl{flex-basis:100%}}

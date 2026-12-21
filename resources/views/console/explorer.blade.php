@@ -1,4 +1,4 @@
-<div class="studio" x-data="{panel:'',drag:null,full:false}" :class="{'wall':full}" @keydown.escape.window="full=false" @fullscreenchange.document="if(!document.fullscreenElement)full=false">
+<div class="studio" x-data="{panel:'',drag:null,full:false}" :class="{'wall':full}" x-trap.noscroll.inert="full" @keydown.escape.window="full=false" @fullscreenchange.document="if(!document.fullscreenElement)full=false">
     <div class="search-line">
         <flux:icon.magnifying-glass class="size-5 shrink-0"/>
         <div class="relative min-w-0 flex-1" x-data="queryAssist()" @click.outside="shown=false">
@@ -58,12 +58,12 @@
                 <button class="btn" @click="navigator.clipboard.writeText(location.origin+'/{{ $project }}?view={{ $viewId }}').then(()=>$dispatch('toast',{message:@js(__('Copied'))})).catch(()=>panel='link')">{{ __('Copy saved link') }}</button>
             @endif
             @if($viewId)<x-link class="btn" :href="($project?'/'.$project:'/').'?view='.$viewId" :title="__('Saved view link')"><flux:icon.link class="size-4"/></x-link>@endif
-            <button class="btn" title="{{ __('Full screen') }}" @click="if(full){if(document.fullscreenElement)document.exitFullscreen();full=false}else{full=true;$el.closest('.studio').requestFullscreen?.().catch(()=>{})}"><flux:icon.arrows-pointing-out class="size-4"/></button>
+            <button class="btn" aria-label="{{ __('Full screen') }}" :aria-pressed="full" title="{{ __('Full screen') }}" @click="if(full){if(document.fullscreenElement)document.exitFullscreen();full=false}else{full=true;$el.closest('.studio').requestFullscreen?.().catch(()=>{})}"><flux:icon.arrows-pointing-out class="size-4"/></button>
         </div>
     </div>
-    <div x-show="panel==='link'" x-cloak><input readonly class="ctrl w-full" @focus="$el.select()" value="{{ url('/'.$project).'?view='.$viewId }}"></div>
+    <div x-show="panel==='link'" x-cloak><input readonly aria-label="{{ __('Saved view link') }}" class="ctrl w-full" @focus="$el.select()" value="{{ url('/'.$project).'?view='.$viewId }}"></div>
     <form x-cloak x-show="panel==='save'" wire:submit="saveView" class="studio-controls">
-        <input required maxlength="80" wire:model="viewName" class="ctrl" placeholder="{{ __('View name') }}">
+        <input required maxlength="80" aria-label="{{ __('View name') }}" wire:model="viewName" class="ctrl" placeholder="{{ __('View name') }}">
         @if($current && $access==='admin')<label class="flex gap-2 items-center"><input type="checkbox" wire:model="shareView">{{ __('Share with this application') }}</label>@endif
         <button class="btn primary">{{ __('Save') }}</button>
         @if($views->firstWhere('id',$viewId)?->user_id===auth()->id())
@@ -75,7 +75,7 @@
     <form x-cloak x-show="panel==='widget'" wire:submit="addCard" class="studio-controls">
         <input class="ctrl" wire:model="dimension" list="dimensions" aria-label="{{ __('Field') }}" placeholder="context.route" required>
         <datalist id="dimensions">@foreach(array_unique(array_merge(['level','stream','env','status','release','parse_state','category','tags.route','tags.method','context.reason','context.ip'],$fieldHints)) as $field)<option value="{{ $field }}"></option>@endforeach</datalist>
-        <select class="ctrl" wire:model="chartType"><option value="bars">{{ __('Top values') }}</option><option value="table">{{ __('Table') }}</option><option value="count">{{ __('Events with field') }}</option></select>
+        <select class="ctrl" aria-label="{{ __('Widget type') }}" wire:model="chartType"><option value="bars">{{ __('Top values') }}</option><option value="table">{{ __('Table') }}</option><option value="count">{{ __('Events with field') }}</option></select>
         <label class="flex gap-2 items-center"><input type="checkbox" wire:model="pinFilters">{{ __('Keep current filters and period') }}</label>
         <button class="btn primary" @disabled(count($cards)>=8)>{{ __('Add') }} · {{ count($cards) }}/8</button>
         <small class="muted">{{ __('Drag to reorder. Select a value to filter.') }}</small>
@@ -94,10 +94,10 @@
                 <div class="sheet-heading">
                     <b draggable="true" @dragstart="drag={{ $i }};$event.dataTransfer.setData('text/plain',String(drag))" @dragend="drag=null">⠿ {{ $widget['field'] }}</b>
                     <div class="flex items-center gap-2">
-                        @if($i)<button title="{{ __('Move earlier') }}" wire:click="arrange({{ $i }},'move',{{ $i-1 }})">←</button>@endif
-                        @if(!$loop->last)<button title="{{ __('Move later') }}" wire:click="arrange({{ $i }},'move',{{ $i+1 }})">→</button>@endif
-                        <button title="{{ __('Resize') }}" wire:click="arrange({{ $i }},'resize')">↔</button>
-                        <button title="{{ __('Remove') }}" wire:click="arrange({{ $i }},'remove')">×</button>
+                        @if($i)<button aria-label="{{ __('Move earlier') }} · {{ $widget['field'] }}" title="{{ __('Move earlier') }}" wire:click="arrange({{ $i }},'move',{{ $i-1 }})">←</button>@endif
+                        @if(!$loop->last)<button aria-label="{{ __('Move later') }} · {{ $widget['field'] }}" title="{{ __('Move later') }}" wire:click="arrange({{ $i }},'move',{{ $i+1 }})">→</button>@endif
+                        <button aria-label="{{ __('Resize') }} · {{ $widget['field'] }}" title="{{ __('Resize') }}" wire:click="arrange({{ $i }},'resize')">↔</button>
+                        <button aria-label="{{ __('Remove') }} · {{ $widget['field'] }}" title="{{ __('Remove') }}" wire:click="arrange({{ $i }},'remove')">×</button>
                     </div>
                 </div>
                 <div class="p-4 space-y-2">

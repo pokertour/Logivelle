@@ -40,8 +40,8 @@ $command=fn($script)=>"bash -c ".escapeshellarg(str_replace('__URL__',escapeshel
 <p>{{ __('Server URL') }} · <code>{{ config('app.url') }}</code></p>
 <div x-data="{docker:false}" class="space-y-3">
 <div class="flex flex-wrap gap-2">
-<button class="btn" :class="!docker && 'primary'" type="button" @click="docker=false">Debian / Ubuntu</button>
-<button class="btn" :class="docker && 'primary'" type="button" @click="docker=true">Docker Compose</button>
+<button class="btn" :class="!docker && 'primary'" type="button" :aria-pressed="!docker" @click="docker=false">Debian / Ubuntu</button>
+<button class="btn" :class="docker && 'primary'" type="button" :aria-pressed="docker" @click="docker=true">Docker Compose</button>
 </div>
 <div x-show="!docker" class="space-y-3">
 <x-snippet label="Bash · systemd" :code='$command($linux."\n".$bootstrap."\n".$service)'/>

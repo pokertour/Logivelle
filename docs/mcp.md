@@ -60,3 +60,5 @@ The 0.23 reliability changes reuse existing application-scoped event searches an
 Version 0.24 preserves the read-only `list_dashboards(application_id)` contract. The settings JSON may now include a `filters` object on a card, using the same query and period keys as its parent. Without this object a card follows the view. Templates create ordinary cards. The OAuth user must still have access to the application and the view must be personal to that user or shared with that application. Personal favorite ordering, completion samples and session history are UI-only. Use `search_logs` for scoped log analysis.
 
 Fleet automation (0.25) uses the existing instance-admin-only `list_sources(agent_id)` tool to inspect inventory and compare desired and reported revisions. Application-scoped route diagnostics remain available through `agent_diagnostics`. Templates, rules, private inbox notifications and bulk changes stay outside MCP.
+
+The keyboard and mobile dashboard changes in 0.26 are presentation only. Existing MCP tools, schemas and access checks are unchanged.

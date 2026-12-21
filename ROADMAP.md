@@ -28,7 +28,7 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P2.1 · Field and value suggestions, session history, personal favorites and saved links with live access checks (0.24)
 - [x] P2.2 · Application templates, pinned filters and widget drill-down (0.24)
 - [x] P2.3 · Collector templates, bulk configuration, source matching rules and Docker discovery alerts (0.25)
-- [ ] Dashboard, accessibility, mobile and localization review
+- [x] P2.4 · Dashboard, accessibility, mobile and localization review (0.26)
 
 ## P3 · Product extensions
 
