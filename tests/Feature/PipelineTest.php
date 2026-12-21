@@ -313,4 +313,36 @@ class PipelineTest extends TestCase
         $ui->call('$refresh')->assertDontSee('LOGIVELLE_KEY_BACKEND')->assertSee('LOGIVELLE_KEY_SECURITY')->assertDontSee('send.sh')->assertSee('logivelle_stream')
             ->set('additional',[])->assertDontSee('LOGIVELLE_KEY')->assertDontSee('logivelle.mjs')->assertSee('Logivelle Agent');
     }
+
+    public function test_create_configure_and_connect_stream(): void
+    {
+        $ui = Livewire::test(Console::class, ['project'=>1])->call('openStream')
+            ->set('stream','audit')->set('format','laravel')->set('inputMode','api')
+            ->set('retention',72)->set('ingestMode','signed')->call('saveStream')->assertHasErrors('directKey');
+        $this->assertDatabaseCount('streams', 2);
+        $ui->set('directKey', str_repeat('a',64))->call('saveStream')->assertRedirect('/1/integrations/3');
+        $this->assertDatabaseHas('streams',['id'=>3,'api_only'=>true,'preset'=>'laravel','retention_hours'=>72,'ingest_mode'=>'signed']);
+        Livewire::test(\App\Livewire\Integration::class, ['project'=>1,'stream'=>3])
+            ->call('firstKey')->assertDispatched('key-created')->call('firstKey')->assertNotDispatched('key-created');
+        Livewire::test(Console::class, ['project'=>1])->call('openStream',3)->assertSet('format','laravel')
+            ->set('inputMode','agent')->set('retention',null)->call('saveStream')->assertHasNoErrors();
+        $this->assertDatabaseHas('streams',['id'=>3,'agents_only'=>true,'api_only'=>false,'digest'=>null,'retention_hours'=>null]);
+        Livewire::test(Console::class, ['project'=>1])->call('openStream',2)->assertNotFound();
+    }
+
+    public function test_stream_source_restrictions_and_access(): void
+    {
+        DB::table('agents')->insert(['name'=>'demo','digest'=>hash('sha256','agent')]);
+        DB::table('agent_routes')->insert(['agent_id'=>1,'stream_id'=>1,'source'=>'demo']);
+        Livewire::test(Console::class, ['project'=>1])->call('openStream',1)->set('inputMode','api')
+            ->call('saveStream')->assertHasErrors('inputMode');
+        DB::table('streams')->where('id',1)->update(['api_only'=>true]);
+        $this->withToken('agent')->postJson('/api/v1/agents/1/logs/batch',['logs'=>['test']])->assertForbidden();
+        $this->withToken('key1')->postJson('/api/v1/events',['message'=>'allowed','level'=>'info'])->assertCreated();
+        $user = User::factory()->create();
+        DB::table('members')->insert(['user_id'=>$user->id,'project_id'=>1,'role'=>'reader']);
+        $this->actingAs($user);
+        Livewire::test(Console::class, ['project'=>1])->call('openStream',1)->assertForbidden();
+        Livewire::test(\App\Livewire\Integration::class, ['project'=>1,'stream'=>1])->call('firstKey')->assertForbidden();
+    }
 }

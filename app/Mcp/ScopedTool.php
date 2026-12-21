@@ -59,7 +59,13 @@ abstract class ScopedTool extends Tool
             return Response::json($rows);
         }
         if ($this instanceof Streams) {
-            return Response::json(DB::table('streams')->where('project_id', $project)->where('deleting', false)->orderBy('name')->get(['id', 'name', 'preset']));
+            return Response::json(DB::table('streams')->where('project_id', $project)->where('deleting', false)->orderBy('name')->get(['id', 'name', 'preset', 'parser_id', 'retention_hours', 'ingest_mode', 'api_only', 'agents_only'])
+                ->map(function ($row) {
+                    $row->source = $row->agents_only ? 'agent' : ($row->api_only ? 'api' : 'both');
+                    unset($row->api_only, $row->agents_only);
+
+                    return $row;
+                }));
         }
         if ($this instanceof Dashboards) {
             return Response::json(DB::table('explorer_views')->where('project_id', $project)->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('shared', true))->limit(50)->get(['id', 'name', 'shared', 'settings']));

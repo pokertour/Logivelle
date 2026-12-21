@@ -21,7 +21,7 @@ class Agents
         abort_unless(auth()->user()->admin, 403);
         $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'catalog', 'diagnostics', 'ignored', 'desired_config', 'reported_config', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to', 'signing_key', 'enroll_until', 'pq_key']);
         $routes = DB::table('agent_routes')->get()->groupBy('agent_id');
-        $streams = DB::table('streams as s')->join('projects as p', 'p.id', 's.project_id')->where('s.deleting', false)->orderBy('p.name')->orderBy('s.name')->get(['s.id', 's.name', 'p.name as project'])->keyBy('id');
+        $streams = DB::table('streams as s')->join('projects as p', 'p.id', 's.project_id')->where('s.deleting', false)->where('s.api_only', false)->orderBy('p.name')->orderBy('s.name')->get(['s.id', 's.name', 'p.name as project'])->keyBy('id');
 
         $release = Instance::get('agent_release');
         $projects = DB::table('projects')->pluck('name', 'id');
@@ -84,7 +84,7 @@ class Agents
                     } else {
                         $request->validate(['stream_id' => 'required|integer']);
                         $stream = $request->integer('stream_id');
-                        $project = DB::table('streams')->where('deleting', false)->lockForUpdate()->find($stream)?->project_id ?? abort(409);
+                        $project = DB::table('streams')->where('deleting', false)->where('api_only', false)->lockForUpdate()->find($stream)?->project_id ?? abort(409);
                     }
                     abort_if($owner->dedicated_to && $owner->dedicated_to != $project, 403);
                     DB::table('agent_routes')->insert($pair + ['stream_id' => $stream, 'channel' => $request->input('channel', 'both'), 'history' => $request->integer('history')]);

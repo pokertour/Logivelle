@@ -709,3 +709,13 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .diag-timeline time{font-variant-numeric:tabular-nums}
 .diag-timeline .state{white-space:normal}
 .diag-timeline .text-amber-500:before{background:#e8ab43}
+
+.confirm-box.stream-editor{width:min(590px,94vw);max-height:90dvh;overflow:auto;padding:clamp(16px,3vw,26px)}
+.stream-editor label{display:grid;gap:6px;min-width:0}
+.stream-editor .ctrl{min-width:0;width:100%}
+.stream-editor h2:nth-of-type(1){display:flex;align-items:center;gap:8px}
+.stream-editor form>h2{border-top:1px solid var(--line);padding-top:16px}
+.stream-editor .muted{font-size:12px;line-height:1.55}
+.stream-badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.stream-badges span{font-size:12px;border:1px solid var(--line);padding:2px 7px;border-radius:5px;font-variant-numeric:tabular-nums}
+.stream-badges span:nth-child(2){color:var(--ink);background:color-mix(in srgb,currentColor 7%,transparent)}

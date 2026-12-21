@@ -6,7 +6,7 @@ Select an application and open **Parsing & storage**. Readers can view current p
 
 ## Stream format
 
-Choose the stream and a built-in format in **Stream policies**, then choose **Apply**. For a Linux SSH source using journalctl short-iso, try Syslog. No library entry is required. Built-ins retain unmatched lines. New streams start in Automatic mode. Existing streams retain their previous configuration.
+Open **Streams and settings → Edit**, select a built-in text parser and click **Save**. For a Linux SSH source using journalctl short-iso, try Syslog. No library entry is required. Built-ins retain unmatched lines. New streams start in Automatic mode. Existing streams retain their previous configuration.
 
 Automatic mode uses local signatures, reuses repeated results within each batch and stores a redacted copy for inspection. Its scores are heuristic, not probabilities. Laravel and Monolog share a signature, as do Nginx and Apache. Automatic mode uses Laravel and Nginx conventions for those pairs. Select the specific preset to override them. Unrecognized text is kept as unmatched. Native events bypass parsing.
 
@@ -20,7 +20,7 @@ Select the message in the first line and choose **Map selection**. Repeat for ot
 
 1. Choose **New parser**, enter a name and select a format. The presets cover plain text, Laravel, Symfony/Monolog, PHP errors, common Apache and Nginx access logs, simple syslog, Python, Node.js, Docker JSON and custom JSON. They target common layouts and may need adjustment for your installation.
 2. Select **Custom regex** to use a PCRE expression without delimiters. Use a named message capture. Paste sample lines in the preview to compare results. Use synthetic data when testing.
-3. Save, then select a stream and the parser in **Stream policies**. Click **Apply**. Repeat to reuse a definition across streams in this application.
+3. Save, then open **Streams and settings → Edit** and choose your custom parser. Click **Save**. Repeat to reuse a definition across streams in this application.
 4. Saved edits affect future incoming text immediately. Load a previous version and save to restore it. Copy the JSON definition to share it, or import it as a new draft. Existing events keep their original interpretation.
 
 Example expression and input

@@ -22,16 +22,13 @@
             <x-link class="btn primary" :href="'/'.$project.'?detail='.$received">{{ __('View log') }}</x-link>
         @elseif(!$target)
             <p>{{ __('Create a stream for each source you want to distinguish, such as your API or a background worker.') }}</p>
-            <form wire:submit="addStream" class="flex flex-wrap gap-2">
-                <input class="ctrl" wire:model="stream" required maxlength="80" aria-label="{{ __('Stream name') }}" placeholder="api-production">
-                <button class="btn primary">{{ __('Add stream') }}</button>
-            </form>
+            <button class="btn primary" wire:click="openStream">{{ __('Add stream') }}</button>
         @elseif($target->agents_only)
             <x-link class="btn primary" :href="'/'.$project.'/agents'">{{ __('Managed agents only') }} →</x-link>
         @elseif(!$target->active)
-            @if(auth()->user()->admin)
+            @if(!$target->api_only && auth()->user()->admin)
             <x-link class="btn" href="/admin/agents">{{ __('Connect an agent without a stream key') }}</x-link>
-            @else
+            @elseif(!$target->api_only)
             <p class="muted">{{ __('An instance administrator can route an agent without a stream key.') }}</p>
             @endif
             <p>{{ __('Generate a private key so your server can send logs to :stream.', ['stream'=>$target->name]) }}</p>

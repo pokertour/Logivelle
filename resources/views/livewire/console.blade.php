@@ -8,6 +8,10 @@
 <x-link class="btn" :href="'/'.$current->id.($showSettings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $showSettings?__('Back to events'):__('Streams and settings') }}</x-link></div>
 @endif
 </div>
+@php($labels=['auto'=>__('Automatic'),'text'=>__('Plain text'),'json'=>'JSON','php'=>'PHP-FPM','node'=>'Node.js','monolog'=>'Monolog / Symfony','syslog'=>'Syslog'])
+@if($editor !== null && ($access === 'admin' || ($access === 'developer' && $editor === 0)))
+@include('console.stream-editor')
+@endif
 @if($showSettings)
 <div class="space-y-5">
 @include('console.settings')

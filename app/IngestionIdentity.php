@@ -113,7 +113,7 @@ final class IngestionIdentity
         [$ip,$cert] = self::peer($request);
         $target = 'stream:'.$stream->id;
         $project = $stream->project_id;
-        if (($stream->agents_only && ! $agent) || ($stream->source_networks && ! IpUtils::checkIp($ip, explode(',', $stream->source_networks)))) {
+        if (($stream->api_only && $agent) || ($stream->agents_only && ! $agent) || ($stream->source_networks && ! IpUtils::checkIp($ip, explode(',', $stream->source_networks)))) {
             self::deny('source_denied', $target, 403, $project);
         }
         $hybrid = in_array($stream->ingest_mode, ['hybrid', 'hybrid_strict'], true);

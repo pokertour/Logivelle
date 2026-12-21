@@ -17,7 +17,7 @@ Docker creates and persists Passport keys under /data/oauth on first web startup
 | Tool | Arguments | Scope |
 | --- | --- | --- |
 | list_applications | none | Accessible applications |
-| list_streams | application_id | Stream names, IDs and parser presets |
+| list_streams | application_id | Stream IDs and names, source (api, agent or both), ingest_mode, preset, parser_id and retention_hours (null inherits). Membership required. No keys, certificates or IP rules. |
 | search_logs | application_id, optional query, hours, stream_id, before_id | Up to 50 events in descending ID order. Use the smallest ID as the next cursor |
 | log_statistics | application_id, optional query, hours, stream_id, group_by | Total events and top 25 values |
 | get_event | application_id, event_id | Masked event details including archived data. Excludes raw lines and exception traces. The data string is limited to 16,000 bytes |

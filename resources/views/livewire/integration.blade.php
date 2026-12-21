@@ -1,4 +1,4 @@
-<div class="preferences space-y-4" x-data="{client:'curl'}">
+<div class="preferences space-y-4" x-data="{client:'curl',token:''}" @key-created="token=$event.detail.token">
 @php
 $clients = \App\SenderExamples::CLIENTS;
 $read = function($file) use ($protected,$default,$multi) {
@@ -13,7 +13,7 @@ $showScript = $multi || $protected;
 @endphp
 <div class="line flex-wrap"><h1><flux:icon.puzzle-piece class="cue green"/>{{ $application->name }} / {{ $source->name }}</h1>
 <div class="flex flex-wrap gap-2">
-<x-link class="btn" :href="'/'.$project.'/agents'">Logivelle Agent</x-link>
+@if(!$source->api_only)<x-link class="btn" :href="'/'.$project.'/agents'">Logivelle Agent</x-link>@endif
 <x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div></div>
 @if($direct->isNotEmpty())
 <div class="tabs flex-wrap">
@@ -40,10 +40,18 @@ $showScript = $multi || $protected;
 <x-link class="btn" :href="'/'.$project.'/agents'">{{ __('Managed agents only') }} →</x-link>
 @else
 <code>{{ $multi?'LOGIVELLE_KEY_'.strtoupper($aliases[$item->id]):'LOGIVELLE_KEY' }}</code>
-@if(!$item->active)<span class="text-amber-600">{{ __('Ask an administrator to create a key for this stream first.') }}</span>@endif
+@if(!$item->active && $canManage && $item->id === $stream && !$item->key_expires_at)
+<button class="btn primary" wire:click="firstKey" wire:loading.attr="disabled">{{ __('Create key') }}</button>
+@elseif(!$item->active)<span class="text-amber-600">{{ __('Ask an administrator to create a key for this stream first.') }}</span>@endif
 @endif
 </div>
 @endforeach
+<div x-cloak x-show="token" class="space-y-2">
+<p>{{ __('Copy this key now. It will not be shown again.') }}</p>
+<pre tabindex="0" x-text="token"></pre>
+<button class="btn" @click="navigator.clipboard.writeText(token).then(()=>$dispatch('toast',{message:@js(__('Copied'))}))" x-show="!!navigator.clipboard">{{ __('Copy') }}</button>
+<button class="btn" @click="token=''">{{ __('Hide') }}</button>
+</div>
 @if($selected->contains('agents_only',true))
 <p>{{ __('Agent-only streams are excluded from direct examples. Map their sources in Agents.') }}</p>
 <x-snippet :label="__('Prompt for an AI coding agent')" :code="__('Use Logivelle Agent for agent-only streams. Configure local sources and request routing from the instance administrator. Never send directly. Use hybrid enrollment for hybrid streams and configure the client certificate for strict modes.')"/>
@@ -51,10 +59,13 @@ $showScript = $multi || $protected;
 @if($direct->isNotEmpty())
 @if($protected)
 <p>{{ __('Use Bash, cURL and OpenSSL 3.5+ on the sending server. Set LOGIVELLE_URL to the HTTPS origin. Save send.sh beside the adapter, in app/Support for Laravel.') }}</p>
+@foreach($direct as $sender)
+@if($sender->ingest_mode !== 'standard')<p class="muted">{{ $sender->name }} · <code>/etc/logivelle/senders/{{ $sender->id }}/</code></p>@endif
+@endforeach
 <details class="space-y-3"><summary>{{ __('Prepare signing keys') }}</summary>
 <p>{{ __('Reuse existing private keys. For new keys run once as the sender with write access to /etc/logivelle/senders. Register only the printed public keys in stream order, Ed25519 first. For mTLS install client.crt and client.key in the same directory.') }}</p>
 <x-snippet label="Bash" :code="$generation"/>
-<x-link class="btn" :href="'/'.$project.'/pipeline?source='.$direct->first()->id">{{ __('Ingestion security') }}</x-link>
+<x-link class="btn" :href="'/'.$project.'/settings?edit='.$direct->first()->id">{{ __('Ingestion security') }}</x-link>
 </details>
 @endif
 <p class="muted">{{ __('Use the stream key on the server only. Use HTTPS in production and keep secrets out of messages.') }}</p>

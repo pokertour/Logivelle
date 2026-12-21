@@ -18,7 +18,7 @@ use Livewire\WithPagination;
 
 class Console extends Component
 {
-    use ToastErrors;
+    use ToastErrors, StreamEditor;
 
     use WithPagination;
 
@@ -102,6 +102,9 @@ class Console extends Component
                 $this->setup = ! $this->showSettings && ! $p->deleting && $this->mode === 'events'
                     && ! DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->exists();
                 $this->alert = $p->alert ?? '';
+                if ($this->showSettings && request()->integer('edit')) {
+                    $this->openStream(request()->integer('edit'));
+                }
             }
         }
         if (!$this->showSettings && request()->integer('view')) {
@@ -182,12 +185,16 @@ class Console extends Component
     {
         $this->edit();
         $this->validate(['stream' => ['required', 'max:80', Rule::unique('streams', 'name')->where('project_id', $this->project)]]);
-        DB::transaction(function () {
+        $id = DB::transaction(function () {
             abort_unless(DB::table('projects')->where('deleting', false)->lockForUpdate()->find($this->project), 409);
-            DB::table('streams')->insert(['preset' => 'auto', 'name' => $this->stream, 'project_id' => $this->project]);
+            return DB::table('streams')->insertGetId(['preset' => 'auto', 'name' => $this->stream, 'project_id' => $this->project]);
         });
         Security::record('stream.created', 'project:'.$this->project);
         $this->reset('stream');
+        if ($this->editor === 0) {
+            $this->editor = null;
+            $this->redirect('/'.$this->project.'/integrations/'.$id, navigate: true);
+        }
         $this->dispatch('toast', message: __('Saved'));
     }
 
@@ -211,7 +218,7 @@ class Console extends Component
         $this->manage();
         $token = 'lv_'.bin2hex(random_bytes(32));
         $days = Security::policy()->key_days;
-        $changed = $this->streams()->where('deleting', false)->where('id', $id)
+        $changed = $this->streams()->where('agents_only', false)->where('deleting', false)->where('id', $id)
             ->when($firstOnly, fn ($query) => $query->whereNull('digest'))->update([
             'digest' => $revoke ? null : hash('sha256', $token),
             'key_expires_at' => $days && ! $revoke ? now()->addDays($days) : null,
@@ -320,10 +327,10 @@ class Console extends Component
     public function render()
     {
         $access = $this->access();
-        $projects = $this->projects()->orderBy('name')->get(['id', 'name']);
+        $projects = $this->projects()->orderBy('name')->get(['id', 'name', 'days']);
         $current = $projects->firstWhere('id', $this->project);
         abort_if($this->project !== null && ! $current, 403);
-        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'deleting', 'ingest_mode', 'agents_only', 'key_expires_at', DB::raw('digest is not null as active')]);
+        $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'deleting', 'ingest_mode', 'agents_only', 'api_only', 'preset', 'parser_id', 'retention_hours', 'key_expires_at', DB::raw('digest is not null as active')]);
         $members = $access === 'admin' ? $this->members()->join('users', 'users.id', '=', 'members.user_id')->get(['user_id', 'email', 'role']) : [];
         foreach ($streams as $stream) {
             $stream->active = $stream->active && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString());
@@ -395,6 +402,8 @@ class Console extends Component
         $rows = $listing->select('e.id', 'e.issue_id', 'e.facets', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'i.regression', 'i.severity', 'p.incident_rank', $occurrences)->orderByDesc('e.id')->simplePaginate(20);
         $fieldHints = $rows->getCollection()->flatMap(fn ($row) => array_keys(json_decode($row->facets ?? '{}', true)))->unique()->take(40)->values()->all();
 
-        return view('livewire.console', compact('fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        $formats = $current && ($this->showSettings || $this->editor !== null)
+            ? DB::table('parsers')->where('project_id', $current->id)->pluck('name', 'id') : [];
+        return view('livewire.console', compact('formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

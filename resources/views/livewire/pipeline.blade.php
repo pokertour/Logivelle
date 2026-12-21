@@ -25,7 +25,7 @@ $size = function($n) {
 @if($stats->orphaned)<p role="alert" class="text-rose-500">{{ __('External deletion pending.') }} {{ $stats->orphaned }}</p>@endif
 @if($app->archive_failure)<p role="alert" class="text-rose-500">{{ __('Archive failed. Local payloads retained.') }} {{ $app->archive_failure }} UTC</p>@endif
 <section class="card space-y-4">
-<h2><flux:icon.adjustments-horizontal class="cue purple"/>{{ __('Stream policies') }}</h2>
+<h2><flux:icon.adjustments-horizontal class="cue purple"/>{{ __('Parsing activity') }}</h2>
 <p class="muted">{{ __('Native JSON skips the text parser. Counts reflect retained events, including those received before a configuration change.') }}</p>
 @forelse($streams as $s)
 @php($jsonCount=$usage[$s->id]->structured??0)
@@ -35,19 +35,12 @@ $size = function($n) {
 <span>{{ $s->preset ? ($labels[$s->preset]??ucfirst($s->preset)) : ($parsers[$s->parser_id]->name??__('Default')) }}<br><small class="muted">{{ $textCount ? __('Text received') : __('Text parser unused') }}</small></span><span>{{ $s->retention_hours??($app->days*24) }} h</span></div>
 @empty <p>{{ __('Add a stream in application settings first.') }}</p>@endforelse
 @if($admin && $streams->count())
-<form wire:submit="assign" class="line items-end">
+<div class="line flex-wrap gap-2">
 <label>{{ __('Stream') }}<select class="ctrl" wire:model.live="stream">@foreach($streams as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></label>
-<label>{{ __('Parser') }}<select class="ctrl" wire:model="parser" wire:key="p-{{ $stream }}-{{ $parsers->count() }}"><option value="">{{ __('Default') }} · {{ __('Plain text') }} / NDJSON</option>
-<optgroup label="{{ __('Built-in formats') }}">
-@foreach(\App\LogParser::formats() as $key)<option value="{{ $key }}">{{ $labels[$key]??ucfirst($key) }}</option>@endforeach
-</optgroup>
-@if(count($parsers))<optgroup label="{{ __('Custom parsers') }}">@foreach($parsers as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</optgroup>@endif
-</select></label>
-<label>{{ __('Retention in hours') }}<input class="ctrl" type="number" wire:model="hours" min="1" max="87600" placeholder="{{ __('Inherit') }} · {{ $app->days*24 }} h"></label>
-<button class="btn primary">{{ __('Apply') }}</button></form>
-@include('livewire.ingestion-policy')
+<x-link class="btn" :href="'/'.$project.'/settings?edit='.$stream">{{ __('Edit stream') }} →</x-link>
+</div>
 @include('livewire.native-rules')
-<p class="muted">{{ __('Leave hours blank to inherit. Shortening retention permanently deletes older events on the next cleanup.') }}</p>
+
 @endif
 </section>
 @if($admin)

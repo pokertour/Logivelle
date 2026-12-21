@@ -49,7 +49,8 @@ class McpTest extends TestCase
         $call('search_logs', ['application_id' => 1, 'query' => 'level:error'])->assertSee('Event1')->assertDontSee('Event2');
         $call('get_event', ['application_id' => 1, 'event_id' => 2])->assertDontSee('Event2')->assertSee('Event unavailable');
         $call('log_statistics', ['application_id' => 2])->assertSee('Application unavailable');
-        $call('list_streams', ['application_id' => 1])->assertSee('Stream1')->assertDontSee('Stream2');
+        $call('list_streams', ['application_id' => 1])->assertSee('Stream1')->assertSee('ingest_mode')->assertSee('retention_hours')->assertDontSee('signing_key')->assertDontSee('Stream2');
+        $call('list_streams', ['application_id' => 2])->assertSee('Application unavailable')->assertDontSee('Stream2');
         $call('list_incidents', ['application_id' => 2])->assertSee('Application unavailable');
         $call('list_dashboards', ['application_id' => 2])->assertSee('Application unavailable');
         $call('get_event', ['application_id' => 1, 'event_id' => 1])->assertSee('Event1');

@@ -4,11 +4,21 @@
 @if($s->deleting)
 <b>{{ $s->name }}</b><span class="muted">{{ __('Archive cleanup pending') }}</span>
 @else
-<div class="stream-title"><b>{{ $s->name }}</b><p class="muted">{{ $s->active?__('Active key'):($s->key_expires_at?__('Expired'):__('No key')) }} @if($s->key_expires_at) · {{ $s->key_expires_at }} UTC @endif · {{ __('Last heartbeat') }} {{ $s->heartbeat??'—' }}</p></div>
+<div class="stream-title"><b>{{ $s->name }}</b>
+<div class="stream-badges">
+<span>{{ $s->agents_only ? __('Agent') : ($s->api_only ? 'API' : 'API + '.__('Agent')) }}</span>
+<span>{{ ['standard'=>'Standard','signed'=>'Ed25519','strict'=>'Ed25519 + mTLS','hybrid'=>__('Hybrid'),'hybrid_strict'=>__('Hybrid').' + mTLS'][$s->ingest_mode] }}</span>
+<span>{{ $s->parser_id ? ($formats[$s->parser_id] ?? __('Custom parsers')) : ($labels[$s->preset] ?? ucfirst($s->preset ?: __('Default'))) }}</span>
+<span>{{ $s->retention_hours ?? $current->days*24 }} h{{ $s->retention_hours ? '' : ' · '.__('Inherited') }}</span>
+</div>
+@if(!$s->agents_only)<p class="muted">{{ $s->active?__('Active key'):($s->key_expires_at?__('Expired'):__('No key')) }} @if($s->key_expires_at) · {{ $s->key_expires_at }} UTC @endif · {{ __('Last heartbeat') }} {{ $s->heartbeat??'—' }}</p>@endif</div>
 <div class="stream-actions"><x-link class="btn" :href="'/'.$project.'/integrations/'.$s->id">{{ __('Integrations') }}</x-link>
 @if($access==='admin')
-<x-link class="btn" :href="'/'.$project.'/pipeline?source='.$s->id">{{ __('Parser') }}</x-link><x-confirm :message="__('Create a key and revoke the previous one?')" action="$wire.rotate({{ $s->id }})">{{ $s->active?__('Rotate'):__('Create key') }}</x-confirm>
+<button class="btn" wire:click="openStream({{ $s->id }})"><flux:icon.pencil-square class="size-4"/>{{ __('Edit') }}</button>
+@if(!$s->agents_only)
+<x-confirm :message="__('Create a key and revoke the previous one?')" action="$wire.rotate({{ $s->id }})">{{ $s->active?__('Rotate'):__('Create key') }}</x-confirm>
 @if($s->active)<x-confirm :message="__('Revoke key?')" action="key=''; $wire.rotate({{ $s->id }},true)">{{ __('Revoke') }}</x-confirm>@endif
+@endif
 <x-confirm :phrase="$s->name" :message="__('Permanently delete this stream, its key, logs, archives, incidents, monitors and deployments? Type :name to confirm.', ['name'=>$s->name])" action="key=''; $wire.deleteStream({{ $s->id }}, typed)"><span class="text-red-500">{{ __('Delete stream') }}</span></x-confirm>
 @endif
 </div>
@@ -16,7 +26,7 @@
 @endforeach
 <div x-show="key" class="space-y-2">{{ __('Copy this key now. It will not be shown again.') }}<pre x-text="key"></pre><button class="btn" x-on:click="key=''">{{ __('Hide') }}</button></div>
 @if($access!=='reader')
-<form wire:submit="addStream" class="line"><input class="ctrl grow" placeholder="{{ __('Stream name') }}" wire:model="stream" required><button class="btn primary">{{ __('Add stream') }}</button></form>
+<button class="btn primary" wire:click="openStream"><flux:icon.plus class="size-4"/>{{ __('Add stream') }}</button>
 @endif
 </section>
 @if($access==='admin')

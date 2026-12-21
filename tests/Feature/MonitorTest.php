@@ -29,7 +29,7 @@ class MonitorTest extends TestCase
         $this->actingAs(User::factory()->create(['admin' => true]));
         DB::table('projects')->insert(['id' => 3, 'name' => 'New service']);
         $guide = Livewire::test(Console::class, ['project' => 3])
-            ->assertSee('api-production', false)
+            ->call('openStream')->assertSee('api-production', false)->call('closeStream')
             ->set('stream', 'worker')->call('addStream');
         $id = DB::table('streams')->where('project_id', 3)->value('id');
         $guide->call('rotate', $id, false, true)->assertDispatched('key-created');

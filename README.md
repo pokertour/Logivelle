@@ -158,7 +158,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.20.1
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.21.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -222,7 +222,11 @@ Database credentials are initialized on first boot. Editing .env alone does not 
 
 ### First application
 
-From the empty overview, name your application. In **Your first log**, create a stream such as api-production, generate a key and save it securely. Run the provided Bash command on the sending server and paste the key at the hidden prompt. Choose **View log** once the event arrives. Application administrators can resume setup by reopening an empty application.
+From the overview, create an application and choose **Add stream**. Application administrators can set the source, authentication, text parser and retention together. Leave retention blank to inherit the application policy. **Create and integrate** opens the sender guide. Choose **Create key** for direct senders and copy it immediately. For managed agents, ask an instance administrator to associate the source. Return to **Streams and settings → Edit** to change the policy.
+
+Existing streams keep their previous permissions. Selecting **Managed agents only** revokes any direct key. Detach all agent routes before switching to **API only**. Native JSON events skip text parsing.
+
+![Stream editor](docs/images/stream-editor.png)
 
 ![First application setup](docs/images/setup.png)
 
@@ -277,7 +281,7 @@ Requests are limited to 512 KiB and 300 writes per IP per minute. Each applicati
 
 ## Parsing and storage
 
-Open **Parsing & storage** in an application to apply Laravel, Syslog or another built-in format directly, test and reuse custom parsers, set per-stream expiry, and compare JSON and gzip volumes. Only instance administrators can register or switch destinations under **Administration → Archive storage**. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
+Open **Streams and settings → Edit** to select a built-in or custom parser and set per-stream expiry. Use **Parsing & storage** to test custom parsers, configure native JSON rules and compare JSON and gzip volumes. Only instance administrators can register or switch destinations under **Administration → Archive storage**. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
 
 | New route | Input |
 | --- | --- |
