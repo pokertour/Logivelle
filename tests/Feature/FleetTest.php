@@ -110,6 +110,21 @@ class FleetTest extends TestCase
         $this->sync()->assertJsonPath('job.target', '0.5.2');
     }
 
+    public function test_discovery_separates_ignored_sources_and_excludes_routes(): void
+    {
+        $this->sync(['sources'=>['local-syslog','unit:worker10.service','unit:worker2.service','source1']])->assertOk();
+        $data = ['agent'=>1,'source'=>'local-syslog'];
+        $this->post('/admin/agents', $data + ['action'=>'ignore'])->assertSessionHasNoErrors();
+        $html = $this->get('/admin/agents')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/data-inventory="([^"]+)"/', $html, $matches));
+        $rows = json_decode(html_entity_decode($matches[1], ENT_QUOTES), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(['local-syslog','unit:worker2.service','unit:worker10.service'], array_column($rows,'source'));
+        $this->assertSame(['syslog','journald','journald'], array_column($rows,'kind'));
+        $this->assertSame([true,false,false], array_column($rows,'ignored'));
+        $this->post('/admin/agents', $data + ['action'=>'restore'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('agents',['id'=>1,'ignored'=>'[]']);
+    }
+
     public function test_discovered_source_can_create_a_stream_only_by_admin(): void
     {
         $source = 'compose:shop/web/1';

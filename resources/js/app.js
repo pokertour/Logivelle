@@ -1,5 +1,7 @@
+import {sourceCatalog} from './catalog';
 import './panels';
 import './push';
+window.sourceCatalog = sourceCatalog;
 // Livewire swaps the body. Keep one set of listeners across visits.
 const activeLink = () => document.querySelector('aside a.nav[aria-current="page"]');
 let previousY;

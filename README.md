@@ -75,6 +75,10 @@ To remove an old systemd installation, run **sudo sh install.sh --cleanup** with
 
 ### Managed source inventory
 
+![Discovered sources on a host with 121 entries](docs/images/discovery-fr.png)
+
+Use **Available sources** or **Ignored sources** to browse unassigned inputs. Filter by type, combine search terms across names, aliases, projects and images, or jump to a page. Choose 8, 16 or 32 rows per page. Assigned sources appear below the inventory.
+
 [View the association dialog](docs/images/catalog-fr.png)
 
 Upgrade Logivelle first, then [install Agent 0.9.0 or later](https://github.com/pokertour/Logivelle-Agent#docker-discovery). Use the private proxy override for Docker or enable local inventory for approved inputs. Existing label-based entries remain supported. No CPU, RAM or host metrics are collected.
@@ -158,7 +162,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.21.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.21.1
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

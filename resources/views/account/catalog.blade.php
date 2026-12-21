@@ -1,29 +1,73 @@
 @php
-$catalog=collect(json_decode($agent->catalog??'[]',true))->keyBy('source');
-$hidden=json_decode($agent->ignored??'[]',true);
-$available=collect(array_unique(array_merge($inventory,$hidden)))->diff($rules->pluck('source'))->sortBy(fn($s)=>($catalog[$s]['project']??'').' '.$s);
+$catalog = collect(json_decode($agent->catalog ?? '[]', true))->keyBy('source');
+$hidden = json_decode($agent->ignored ?? '[]', true);
+$available = collect(array_unique([...$inventory, ...$hidden]))->diff($rules->pluck('source'))
+    ->map(function ($source) use ($catalog, $hidden) {
+        $item = $catalog[$source] ?? [];
+        $kind = $item['kind'] ?? match (explode(':', $source, 2)[0]) {
+            'unit' => 'journald', 'compose', 'docker' => 'docker', 'file' => 'file',
+            'local-syslog', 'syslog' => 'syslog', default => 'other',
+        };
+        return [
+            'source' => $source, 'kind' => $kind, 'name' => $item['name'] ?? $source,
+            'ignored' => in_array($source, $hidden, true),
+            'info' => implode(' · ', array_filter([$item['project'] ?? '', $item['image'] ?? '', $item['state'] ?? ''])),
+        ];
+    })->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+$types = ['docker'=>'Docker','journald'=>'Journald','syslog'=>'Syslog','file'=>__('Files'),'other'=>__('Other')];
 @endphp
-@if($available->count())
-<section class="space-y-3" x-data="{q:'',hidden:false,source:'',kind:'',label:'',target:'new',preset:'auto'}">
-<div class="line flex-wrap"><h2><flux:icon.magnifying-glass class="cue green"/>{{ __('Discovered sources') }} · {{ $available->count() }}</h2>
-<input type="search" class="ctrl" x-model="q" placeholder="{{ __('Filter sources') }}">
-<label class="flex items-center gap-2"><input type="checkbox" x-model="hidden">{{ __('Ignored') }} · {{ count($hidden) }}</label></div>
-<div class="max-h-80 overflow-y-auto">
-@foreach($available as $alias)
-@php
-$item=$catalog[$alias]??[];
-$ignored=in_array($alias,$hidden,true);
-$name=$item['name']??$alias;
-@endphp
-<div class="person line flex-wrap gap-2" data-text="{{ implode(' ',[$alias,$name,$item['image']??'',$item['project']??'']) }}" x-show="hidden===@js($ignored) && $el.dataset.text.toLowerCase().includes(q.toLowerCase())">
-<div class="min-w-0 grow break-all"><small class="muted">{{ $item['project']??$item['kind']??'' }}</small> <b>{{ $name }}</b>
-<p class="muted">{{ $item['image']??'' }} {{ $item['state']??'' }}</p></div>
-@if(!$ignored)
-<button class="btn" data-source="{{ $alias }}" data-kind="{{ $item['kind']??'' }}" data-name="{{ $name }}" @click="source=$el.dataset.source;kind=$el.dataset.kind;label=$el.dataset.name.slice(0,80);target='new';preset=kind==='journald'?'syslog':(/nginx.*access/i.test(label)?'nginx':(/apache.*access/i.test(label)?'apache':(/laravel/i.test(label)?'laravel':'auto')));$refs.assign.showModal()">{{ __('Associate') }}</button>
-@endif
-<form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="source" value="{{ $alias }}"><button class="btn" name="action" value="{{ $ignored?'restore':'ignore' }}">{{ $ignored?__('Restore'):__('Ignore') }}</button></form>
+@if($available->isNotEmpty())
+<section class="source-catalog" wire:key="catalog-{{ $agent->id }}" data-inventory="{{ $available->toJson() }}"
+    x-data="sourceCatalog()" @agents-refreshed.window="reload()">
+<div wire:ignore>
+<div class="catalog-head">
+<h2><flux:icon.magnifying-glass class="cue green"/>{{ __('Discovered sources') }}</h2>
+<div class="catalog-tabs">
+<button type="button" :aria-pressed="!hidden" @click="switchTab(false)">{{ __('Available sources') }} <b x-text="rows.filter(r=>!r.ignored).length"></b></button>
+<button type="button" :aria-pressed="hidden" @click="switchTab(true)">{{ __('Ignored sources') }} <b x-text="rows.filter(r=>r.ignored).length"></b></button>
 </div>
+</div>
+<div class="catalog-tools">
+<input type="search" class="ctrl" x-model.debounce.120ms="q" placeholder="{{ __('Search name, project or image') }}" aria-label="{{ __('Filter sources') }}">
+<select class="ctrl" x-model="filter" aria-label="{{ __('Source type') }}">
+<option value="">{{ __('All source types') }}</option>
+@foreach($types as $type=>$title)
+<option value="{{ $type }}" :disabled="!kinds.includes('{{ $type }}')" x-text="@js($title)+' ('+pool.filter(r=>r.kind==='{{ $type }}').length+')'">{{ $title }}</option>
 @endforeach
+</select>
+</div>
+<div class="catalog-list">
+<template x-for="row in visible" :key="row.source">
+<div class="catalog-item">
+<span class="catalog-kind" :data-kind="row.kind" x-text="(@js($types))[row.kind]"></span>
+<div class="catalog-title"><b x-text="row.name" :title="row.source"></b><small class="muted" x-show="row.info" x-text="row.info"></small></div>
+<div class="catalog-actions">
+<button type="button" class="btn catalog-link" x-show="!hidden" :data-source="row.source" @click="assignSource(row)" :aria-label="@js(__('Associate'))+' '+row.name"><flux:icon.link class="size-4"/>{{ __('Associate') }}</button>
+<form data-panel-form method="post">@csrf
+<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="source" :value="row.source">
+<button class="btn" name="action" :value="row.ignored?'restore':'ignore'" :aria-label="(row.ignored?@js(__('Restore')):@js(__('Ignore')))+' '+row.name" x-text="row.ignored?@js(__('Restore')):@js(__('Ignore'))"></button>
+</form>
+</div>
+</div>
+</template>
+</div>
+<div class="catalog-empty" x-cloak x-show="!results.length">
+<p class="muted" x-text="q || filter ? @js(__('No matching sources')) : (hidden ? @js(__('No ignored sources')) : @js(__('No available sources')))"></p>
+<button type="button" class="btn" x-show="q || filter" @click="resetFilters()">{{ __('Reset filters') }}</button>
+</div>
+<footer class="catalog-foot" x-show="results.length">
+<span aria-live="polite" x-text="(offset+1)+'–'+(offset+visible.length)+' / '+results.length"></span>
+<select class="ctrl" aria-label="{{ __('Sources per page') }}" x-model.number="size">
+@foreach([8,16,32] as $n)<option value="{{ $n }}">{{ $n }} / {{ __('page') }}</option>@endforeach
+</select>
+<div class="catalog-pages" x-show="pages>1">
+<button type="button" class="btn" @click="page--" :disabled="page<=1" aria-label="{{ __('Previous page') }}"><flux:icon.chevron-left class="size-4"/></button>
+<select class="ctrl" aria-label="{{ __('Go to page') }}" x-model.number="page">
+<template x-for="n in pages" :key="n"><option :selected="n===page" :value="n" x-text="n+' / '+pages"></option></template>
+</select>
+<button type="button" class="btn" @click="page++" :disabled="page>=pages" aria-label="{{ __('Next page') }}"><flux:icon.chevron-right class="size-4"/></button>
+</div>
+</footer>
 </div>
 <dialog class="confirm-box" wire:ignore.self x-ref="assign">
 <form data-panel-form method="post" class="space-y-4 p-5" @submit="$refs.assign.close()">@csrf
