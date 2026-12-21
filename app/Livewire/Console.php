@@ -324,6 +324,24 @@ class Console extends Component
         $this->resetPage();
     }
 
+    private function filtered($base)
+    {
+        $query = Operations::search(clone $base, $this->search);
+        if ($this->mode === 'issues' || $this->status !== '') {
+            $query->whereColumn('i.severity', '>=', 'p.incident_rank');
+        }
+        foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
+            if ($v !== '') {
+                $query->where($k, $v);
+            }
+        }
+        if (! $this->project && $this->appFilter !== '') {
+            $query->where('s.project_id', $this->appFilter);
+        }
+        $this->filterWindow($query);
+        return $query;
+    }
+
     public function render()
     {
         $access = $this->access();
@@ -338,22 +356,13 @@ class Console extends Component
         $base = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')->join('streams as s', 'i.stream_id', '=', 's.id')->join('projects as p', 's.project_id', '=', 'p.id')->whereIn('s.id', $streams->pluck('id'));
         $agentLinked = $current && $this->setup && DB::table('agent_routes')->whereIn('stream_id', $streams->pluck('id'))->exists();
         $received = $this->setup && $access === 'admin' ? (clone $base)->min('e.id') : null;
-        $query = Operations::search(clone $base, $this->search);
-        if ($this->mode === 'issues' || $this->status !== '') {
-            $query->whereColumn('i.severity', '>=', 'p.incident_rank');
-        }
-        foreach (['e.environment' => $this->env, 'e.level' => $this->level, 'i.status' => $this->status, 's.id' => $this->source] as $k => $v) {
-            if ($v !== '') {
-                $query->where($k, $v);
-            }
-        }
-        if (! $current && $this->appFilter !== '') {
-            $query->where('s.project_id', $this->appFilter);
-        }
-        $this->filterWindow($query);
+        $query = $this->filtered($base);
         $recent = clone $query;
-        $views = $this->views()->orderBy('name')->get(['id','name','shared','user_id']);
-        $charts = $this->showSettings ? [] : $this->charts($recent);
+        $views = $this->views()->select(['id','name','shared','user_id'])
+            ->selectSub(DB::table('explorer_favorites')->selectRaw('count(*)')->whereColumn('view_id','explorer_views.id')->where('user_id',auth()->id()),'starred')
+            ->orderByDesc('starred')->orderBy('name')->get();
+        $recentQueries = session($this->historyKey(), []);
+        $charts = $this->showSettings ? [] : $this->charts($recent, $base);
         [$start, $end] = $this->windowBounds();
         if (! $start) {
             $first = (clone $recent)->min('e.received');
@@ -404,6 +413,6 @@ class Console extends Component
 
         $formats = $current && ($this->showSettings || $this->editor !== null)
             ? DB::table('parsers')->where('project_id', $current->id)->pluck('name', 'id') : [];
-        return view('livewire.console', compact('formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        return view('livewire.console', compact('recentQueries','formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

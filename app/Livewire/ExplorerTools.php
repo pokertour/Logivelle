@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Explorer;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 
 trait ExplorerTools
 {
@@ -23,6 +24,112 @@ trait ExplorerTools
     public string $dimension = 'level';
 
     public string $chartType = 'bars';
+
+    public bool $pinFilters = false;
+
+    public const PRESETS = [
+        'Laravel' => ['level', 'release', 'exception.class', 'tags.route'],
+        'Docker' => ['stream', 'context._agent.origin', 'level', 'env'],
+        'SSH' => ['level', 'stream', 'context.user', 'context.ip'],
+        'Nginx' => ['status', 'level', 'context.ip', 'stream'],
+        'Apache' => ['status', 'context.ip', 'stream', 'level'],
+    ];
+
+    private function historyKey(): string
+    {
+        return 'explorer.'.auth()->id().'.'.($this->project ?? 'global');
+    }
+
+    public function rememberQuery(string $query): void
+    {
+        $this->access();
+        $this->search = trim($query);
+        $this->resetPage();
+        $this->detail = null;
+        if ($this->search !== '' && mb_strlen($query) <= 500 && Explorer::valid($query)) {
+            $key = $this->historyKey();
+            session()->put($key, array_slice(array_unique([$this->search, ...session($key, [])]), 0, 10));
+        }
+    }
+
+    public function clearRecent(): void
+    {
+        $this->access();
+        session()->forget($this->historyKey());
+    }
+
+    public function favorite(): void
+    {
+        $id = $this->views()->find($this->viewId)?->id ?? abort(404);
+        $pair = ['user_id' => auth()->id(), 'view_id' => $id];
+        if (! DB::table('explorer_favorites')->where($pair)->delete()) {
+            DB::table('explorer_favorites')->insertOrIgnore($pair);
+        }
+    }
+
+    #[Renderless]
+    public function completions(): array
+    {
+        $this->access();
+        $projects = $this->projects()->when($this->project, fn ($q) => $q->where('id', $this->project))
+            ->when(! $this->project && $this->appFilter !== '', fn ($q) => $q->where('id', $this->appFilter));
+        $rows = DB::table('events as e')->join('issues as i', 'i.id', 'e.issue_id')
+            ->join('streams as s', 's.id', 'i.stream_id')->whereIn('s.project_id', $projects->select('id'))
+            ->when($this->source !== '', fn ($q) => $q->where('s.id', $this->source))
+            ->orderByDesc('e.id')->limit(60)
+            ->get(['e.level', 'e.environment as env', 's.name as stream', 'e.release_name as release', 'e.http_status as status', 'e.parse_state', 'e.field_category as category', 'e.facets']);
+        $out = [];
+        foreach ($rows as $row) {
+            $fields = json_decode($row->facets ?? '{}', true);
+            unset($row->facets);
+            foreach ((array) $row + array_filter($fields ?? [], fn ($k) => Explorer::dynamic((string) $k), ARRAY_FILTER_USE_KEY) as $key => $value) {
+                if (! is_scalar($value) || (string) $value === '' || mb_strlen((string) $value) > 100 || $value === '[masqué]') {
+                    continue;
+                }
+                if (! isset($out[$key]) && count($out) >= 48) {
+                    continue;
+                }
+                $out[$key] ??= [];
+                if (count($out[$key]) < 6 && ! in_array((string) $value, $out[$key], true)) {
+                    $out[$key][] = (string) $value;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    public function preset(string $name): void
+    {
+        $this->access();
+        $fields = self::PRESETS[$name] ?? abort(422);
+        if (count($this->cards) > 4) {
+            $this->reportError('dimension', __('Make room for four widgets first.'));
+
+            return;
+        }
+        foreach ($fields as $i => $field) {
+            $this->cards[] = ['key' => bin2hex(random_bytes(5)), 'field' => $field, 'type' => $i === 3 ? 'table' : 'bars', 'wide' => false];
+        }
+    }
+
+    public function inspectCard(int $index): void
+    {
+        $this->access();
+        foreach ($this->cards[$index]['filters'] ?? [] as $field => $value) {
+            if (in_array($field, self::FILTERS, true)) {
+                $this->$field = $value;
+            }
+        }
+        $this->detail = null;
+        $this->resetPage();
+    }
+
+    public function drill(int $index, string $value, bool $exclude = false): void
+    {
+        $this->inspectCard($index);
+        $this->refine($this->cards[$index]['field'] ?? abort(404), $value, $exclude);
+    }
 
     private function views()
     {
@@ -100,7 +207,14 @@ trait ExplorerTools
         if (count($this->cards) >= 8) {
             return;
         }
-        $this->cards[] = ['key' => bin2hex(random_bytes(5)), 'field' => $this->dimension, 'type' => $this->chartType, 'wide' => false];
+        if ($this->pinFilters && ! Explorer::valid($this->search)) {
+            $this->reportError('search', __('Invalid query'));
+
+            return;
+        }
+        $this->cards[] = ['key' => bin2hex(random_bytes(5)), 'field' => $this->dimension, 'type' => $this->chartType, 'wide' => false]
+            + ($this->pinFilters ? ['filters' => $this->only(self::FILTERS)] : []);
+        $this->pinFilters = false;
     }
 
     public function arrange(int $index, string $action, int $target = 0): void
@@ -120,12 +234,22 @@ trait ExplorerTools
         }
     }
 
-    private function charts($base): array
+    private function charts($recent, $base): array
     {
         $reports = [];
         foreach ($this->cards as $card) {
             $col = Explorer::column($card['field']);
-            $query = (clone $base)->whereRaw("$col is not null");
+            $query = clone $recent;
+            if (isset($card['filters'])) {
+                $snapshot = clone $this;
+                foreach ($card['filters'] as $field => $value) {
+                    if (in_array($field, self::FILTERS, true)) {
+                        $snapshot->$field = $value;
+                    }
+                }
+                $query = $snapshot->filtered($base);
+            }
+            $query->whereRaw("$col is not null");
             $reports[] = $card['type'] === 'count' ? $query->count() :
                 $query->selectRaw("$col as label, count(*) as hits")->groupByRaw($col)
                     ->orderByDesc('hits')->orderBy('label')->limit(8)->get();

@@ -36,7 +36,7 @@ jobs:
           composer install --prefer-dist --no-interaction --no-progress
           php artisan key:generate --force
           vendor/bin/phpunit
-          node --test tests/js/catalog.test.js
+          node --test tests/js/*.test.js
           bash .github/upgrade.sh
       - name: Audit locked dependencies
         run: |

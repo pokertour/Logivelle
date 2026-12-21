@@ -1,3 +1,5 @@
+import {queryAssist} from "./query-assist";
+window.queryAssist = queryAssist;
 import {sourceCatalog} from './catalog';
 import './panels';
 import './push';

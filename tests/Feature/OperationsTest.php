@@ -145,6 +145,32 @@ class OperationsTest extends TestCase
         $this->assertCount(1, $find('"Échec de connexion"'));
     }
 
+    public function test_pinned_search_and_suggestions_are_scoped(): void
+    {
+        $this->event('Checkout');
+        $this->event('Other',2);
+        DB::table('events')->where('id',2)->update(['facets'=>json_encode(['context.private'=>'hidden'])]);
+        $console = Livewire::test(\App\Livewire\Console::class,['project'=>1]);
+        $options = $console->instance()->completions();
+        $this->assertSame(['500'],$options['status']);
+        $this->assertArrayNotHasKey('context.private',$options);
+        $console->call('rememberQuery','level:error')->assertViewHas('recentQueries',['level:error'])
+            ->set('pinFilters',true)->set('chartType','count')->call('addCard')
+            ->set('search','level:info')->assertViewHas('charts',[1])->assertViewHas('stats',fn($s)=>$s->total===0)
+            ->call('inspectCard',0)->assertSet('search','level:error')
+            ->call('preset','Laravel')->assertSet('cards.1.field','level')
+            ->set('viewName','Team')->set('shareView',true)->call('saveView')->call('favorite')
+            ->assertViewHas('views',fn($v)=>$v->first()->starred==1);
+        $reader=User::factory()->create();
+        DB::table('members')->insert(['user_id'=>$reader->id,'project_id'=>1,'role'=>'reader']);
+        $this->actingAs($reader);
+        $readerView=Livewire::test(\App\Livewire\Console::class,['project'=>1])->call('openView',$console->get('viewId'))
+            ->assertViewHas('views',fn($v)=>$v->first()->starred==0)->assertViewHas('recentQueries',[])
+            ->call('favorite')->assertViewHas('views',fn($v)=>$v->first()->starred==1);
+        DB::table('members')->delete();
+        $readerView->call('completions')->assertForbidden();
+    }
+
     public function test_saved_dashboards_scope_and_restore(): void
     {
         $this->event('Checkout');

@@ -56,3 +56,5 @@ Delivery receipts and restoration checks are internal operational data. No addit
 File patterns and Docker discovery (0.22) use the existing read-only `list_sources(agent_id)` inventory for instance administrators. The schema is unchanged. Folder grants, pattern checks and configuration changes remain in the admin panel.
 
 The 0.23 reliability changes reuse existing application-scoped event searches and agent status. Benchmarks and upgrade drills run outside the API. Archive failures, recovery commands and host-wide drop counters stay in instance administration. No backup, restore or host diagnostics tool is added to MCP.
+
+Version 0.24 preserves the read-only `list_dashboards(application_id)` contract. The settings JSON may now include a `filters` object on a card, using the same query and period keys as its parent. Without this object a card follows the view. Templates create ordinary cards. The OAuth user must still have access to the application and the view must be personal to that user or shared with that application. Personal favorite ordering, completion samples and session history are UI-only. Use `search_logs` for scoped log analysis.

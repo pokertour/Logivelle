@@ -911,5 +911,16 @@
     "Check the socket group and edit the service": "Vérifiez le groupe du socket et modifiez le service",
     "Paste in the editor only if the socket group is docker": "À coller dans l’éditeur uniquement si le groupe du socket est docker",
     "Save, reload and verify": "Enregistrez, rechargez et vérifiez",
-    "After sync, enable Docker and associate the containers you want to collect.": "Après synchronisation, activez Docker et associez les conteneurs à collecter."
+    "After sync, enable Docker and associate the containers you want to collect.": "Après synchronisation, activez Docker et associez les conteneurs à collecter.",
+    "Make room for four widgets first.": "Libérez quatre emplacements pour ajouter ce modèle.",
+    "Favorite": "Favori",
+    "Press Enter to remember a search for this session.": "Appuyez sur Entrée pour mémoriser une recherche pendant cette session.",
+    "Clear history": "Effacer l’historique",
+    "Recent searches": "Recherches récentes",
+    "Templates": "Modèles",
+    "Copy saved link": "Copier le lien enregistré",
+    "Keep current filters and period": "Épingler les filtres et la période actuels",
+    "Pinned": "Épinglé",
+    "All events": "Tous les événements",
+    "Add four widgets to this view. Results depend on the fields sent by your integration.": "Ajoutez quatre widgets à cette vue. Les résultats dépendent des champs envoyés par votre intégration."
 }

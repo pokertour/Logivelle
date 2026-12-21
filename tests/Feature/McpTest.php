@@ -52,6 +52,8 @@ class McpTest extends TestCase
         $call('list_streams', ['application_id' => 1])->assertSee('Stream1')->assertSee('ingest_mode')->assertSee('retention_hours')->assertDontSee('signing_key')->assertDontSee('Stream2');
         $call('list_streams', ['application_id' => 2])->assertSee('Application unavailable')->assertDontSee('Stream2');
         $call('list_incidents', ['application_id' => 2])->assertSee('Application unavailable');
+        DB::table('explorer_views')->insert(['project_id'=>1,'user_id'=>$user->id,'name'=>'Pinned report','settings'=>'{}']);
+        $call('list_dashboards', ['application_id'=>1])->assertSee('Pinned report');
         $call('list_dashboards', ['application_id' => 2])->assertSee('Application unavailable');
         $call('get_event', ['application_id' => 1, 'event_id' => 1])->assertSee('Event1');
         $call('log_statistics', ['application_id' => 1])->assertSee('error');

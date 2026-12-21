@@ -1,25 +1,67 @@
 <div class="studio" x-data="{panel:'',drag:null,full:false}" :class="{'wall':full}" @keydown.escape.window="full=false" @fullscreenchange.document="if(!document.fullscreenElement)full=false">
     <div class="search-line">
         <flux:icon.magnifying-glass class="size-5 shrink-0"/>
-        <input aria-label="{{ __('Advanced search') }}" list="search-examples" autocomplete="off" placeholder="{{ __('Search messages…') }}   level:error AND status:>=500" maxlength="500" wire:model.live.debounce.400ms="search">
+        <div class="relative min-w-0 flex-1" x-data="queryAssist()" @click.outside="shown=false">
+            <input class="w-full" aria-label="{{ __('Advanced search') }}" x-ref="query" autocomplete="off" placeholder="level:error AND status:>=500" maxlength="500" wire:model.live.debounce.400ms="search"
+                role="combobox" aria-controls="query-options" :aria-expanded="shown && options.length>0"
+                :aria-activedescendant="active>=0?'match-'+active:null"
+                @focus="load()" @input="shown=true;update()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
+                @keydown.enter.prevent="accept(shown?options[active]:null)" @keydown.escape.stop="shown=false" @blur="shown=false">
+            <div class="query-options" role="listbox" id="query-options" x-ref="matches" x-cloak x-show="shown && options.length">
+                <template x-for="(opt,i) in options" :key="opt.text">
+                    <button type="button" role="option" tabindex="-1" :id="'match-'+i" :aria-selected="i===active" @mousedown.prevent @click="accept(opt)">
+                        <span x-text="opt.label"></span><small x-text="opt.field?':':'↵'"></small>
+                    </button>
+                </template>
+            </div>
+        </div>
         @if($search!=='')<button class="btn" wire:click="$set('search','')" aria-label="{{ __('Clear') }}">×</button>@endif
         <button class="btn" @click="panel=panel==='help'?'':'help'">{{ __('Query guide') }}</button>
+    </div>
+    @if(trim($search)!=='')
+        <div class="query-tokens" aria-hidden="true">
+        @foreach(preg_split('/\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/',trim($search)) as $token)
+            <code @class(['logic'=>in_array(strtoupper($token),['AND','OR','NOT'])])>@if(preg_match('/^(-?[\w.-]+)([:=~<>!]+)(.*)$/u',$token,$parts))<b>{{ $parts[1] }}</b>{{ $parts[2] }}<span>{{ $parts[3] }}</span>@else{{ $token }}@endif</code>
+        @endforeach
+        </div>
+    @endif
+    <div x-cloak x-show="panel==='recent'" class="studio-controls">
+        @forelse($recentQueries as $term)
+            <button type="button" class="btn font-mono break-all" data-query="{{ $term }}" @click="$wire.rememberQuery($el.dataset.query);panel=''">{{ $term }}</button>
+        @empty<small class="muted">{{ __('Press Enter to remember a search for this session.') }}</small>@endforelse
+        @if($recentQueries)<button class="btn" wire:click="clearRecent">{{ __('Clear history') }}</button>@endif
+    </div>
+    <div x-cloak x-show="panel==='templates'" class="studio-controls">
+        <small class="muted w-full">{{ __('Add four widgets to this view. Results depend on the fields sent by your integration.') }}</small>
+        @foreach($this::PRESETS as $name=>$fields)
+        <button class="btn" @disabled(count($cards)>4) wire:click="preset('{{ $name }}')" title="{{ implode(' · ', $fields) }}">{{ $name }}</button>
+        @endforeach
+        @if(count($cards)>4)<small>{{ __('Make room for four widgets first.') }}</small>@endif
     </div>
     <div class="line flex-wrap">
         <div class="flex flex-wrap gap-2 items-center">
             <flux:icon.squares-plus class="cue purple"/>
             <select class="ctrl" aria-label="{{ __('Saved views') }}" wire:change="openView(Number($event.target.value))" wire:key="views-{{ $viewId }}">
                 <option value="0">{{ __('Default dashboard') }}</option>
-                @foreach($views as $v)<option value="{{ $v->id }}" @selected($v->id===$viewId)>{{ $v->name }}{{ $v->shared?' · '.__('Shared'):'' }}</option>@endforeach
+                @foreach($views as $v)<option value="{{ $v->id }}" @selected($v->id===$viewId)>{{ $v->starred?'★ ':'' }}{{ $v->name }}{{ $v->shared?' · '.__('Shared'):'' }}</option>@endforeach
             </select>
+            @if($viewId && $views->firstWhere('id',$viewId))
+                <button class="btn" wire:click="favorite" title="{{ __('Favorite') }}" aria-pressed="{{ $views->firstWhere('id',$viewId)->starred?'true':'false' }}">{{ $views->firstWhere('id',$viewId)->starred?'★':'☆' }}</button>
+            @endif
             <button class="btn" @click="panel=panel==='widget'?'':'widget'"><flux:icon.plus class="size-4"/>{{ __('Widget') }}</button>
             <button class="btn" @click="panel=panel==='save'?'':'save'"><flux:icon.bookmark class="size-4"/>{{ __('Save view') }}</button>
         </div>
-        <div class="flex gap-2">
+        <div class="flex gap-2 flex-wrap">
+            <button class="btn" @click="panel=panel==='templates'?'':'templates'">{{ __('Templates') }}</button>
+            <button class="btn" @click="panel=panel==='recent'?'':'recent'">{{ __('Recent searches') }}</button>
+            @if($viewId && $views->firstWhere('id',$viewId)?->shared)
+                <button class="btn" @click="navigator.clipboard.writeText(location.origin+'/{{ $project }}?view={{ $viewId }}').then(()=>$dispatch('toast',{message:@js(__('Copied'))})).catch(()=>panel='link')">{{ __('Copy saved link') }}</button>
+            @endif
             @if($viewId)<x-link class="btn" :href="($project?'/'.$project:'/').'?view='.$viewId" :title="__('Saved view link')"><flux:icon.link class="size-4"/></x-link>@endif
             <button class="btn" title="{{ __('Full screen') }}" @click="if(full){if(document.fullscreenElement)document.exitFullscreen();full=false}else{full=true;$el.closest('.studio').requestFullscreen?.().catch(()=>{})}"><flux:icon.arrows-pointing-out class="size-4"/></button>
         </div>
     </div>
+    <div x-show="panel==='link'" x-cloak><input readonly class="ctrl w-full" @focus="$el.select()" value="{{ url('/'.$project).'?view='.$viewId }}"></div>
     <form x-cloak x-show="panel==='save'" wire:submit="saveView" class="studio-controls">
         <input required maxlength="80" wire:model="viewName" class="ctrl" placeholder="{{ __('View name') }}">
         @if($current && $access==='admin')<label class="flex gap-2 items-center"><input type="checkbox" wire:model="shareView">{{ __('Share with this application') }}</label>@endif
@@ -34,6 +76,7 @@
         <input class="ctrl" wire:model="dimension" list="dimensions" aria-label="{{ __('Field') }}" placeholder="context.route" required>
         <datalist id="dimensions">@foreach(array_unique(array_merge(['level','stream','env','status','release','parse_state','category','tags.route','tags.method','context.reason','context.ip'],$fieldHints)) as $field)<option value="{{ $field }}"></option>@endforeach</datalist>
         <select class="ctrl" wire:model="chartType"><option value="bars">{{ __('Top values') }}</option><option value="table">{{ __('Table') }}</option><option value="count">{{ __('Events with field') }}</option></select>
+        <label class="flex gap-2 items-center"><input type="checkbox" wire:model="pinFilters">{{ __('Keep current filters and period') }}</label>
         <button class="btn primary" @disabled(count($cards)>=8)>{{ __('Add') }} · {{ count($cards) }}/8</button>
         <small class="muted">{{ __('Drag to reorder. Select a value to filter.') }}</small>
     </form>
@@ -41,8 +84,6 @@
         <span>{{ __('Click an example to try it. Drag on the histogram to zoom.') }}</span>
         @php($examples=['level:error AND status:>=500','"connection refused" OR timeout','-env:local tags.method:POST','context.duration_ms>500','message~"login" NOT level:info'])
 
-        <datalist id="search-examples">@foreach($fieldHints as $hint)<option value="{{ $hint }}:"></option>@endforeach
-        @foreach($examples as $ex)<option value="{{ $ex }}"></option>@endforeach</datalist>
         @foreach($examples as $ex)<button class="btn font-mono" data-query="{{ $ex }}" @click="$wire.$set('search',$el.dataset.query)">{{ $ex }}</button>@endforeach
         <small class="muted">{{ __('Exact field match with : or =, contains with ~. AND takes priority over OR. Use context.*, tags.* or exception.* for indexed JSON fields.') }}</small>
     </div>
@@ -60,13 +101,17 @@
                     </div>
                 </div>
                 <div class="p-4 space-y-2">
+                    @if(isset($widget['filters']))
+                    <button class="btn max-w-full" wire:click="inspectCard({{ $i }})"><span class="truncate">{{ __('Pinned') }} · {{ $widget['filters']['search'] ?: __('All events') }} · {{ $widget['filters']['since'] }}</span> ↗</button>
+                    @endif
                     @if($widget['type']==='count')<strong class="text-3xl font-mono">{{ $charts[$i] }}</strong><p class="muted">{{ __('Events with field') }}</p>
                     @else
                         @forelse($charts[$i] as $entry)
-                            <button class="rank" data-field="{{ $widget['field'] }}" data-value="{{ $entry->label }}" @click="$wire.refine($el.dataset.field,$el.dataset.value)">
+                            <div class="flex gap-3 items-center min-w-0"><button class="rank min-w-0" data-tone="{{ $widget['field']==='level'?$entry->label:'' }}" data-field="{{ $widget['field'] }}" data-value="{{ $entry->label }}" @click="$wire.drill({{ $i }},$el.dataset.value)">
                                 <span class="truncate">{{ $entry->label===''?'∅':$entry->label }}</span><b>{{ $entry->hits }}</b>
                                 @if($widget['type']==='bars')<i style="width:{{ 100*$entry->hits/$charts[$i]->first()->hits }}%"></i>@endif
                             </button>
+                            <button title="{{ __('Exclude') }}" aria-label="{{ __('Exclude') }} {{ $entry->label }}" class="muted" data-value="{{ $entry->label }}" @click="$wire.drill({{ $i }},$el.dataset.value,true)">−</button></div>
                         @empty<span class="muted">{{ __('No events') }}</span>@endforelse
                     @endif
                 </div>

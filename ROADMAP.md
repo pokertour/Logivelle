@@ -25,7 +25,8 @@ A checked item has an implementation and a repeatable check. Open items do not h
 
 ## P2 · Everyday workflows
 
-- [ ] Search suggestions and shareable filters with live access checks
+- [x] P2.1 · Field and value suggestions, session history, personal favorites and saved links with live access checks (0.24)
+- [x] P2.2 · Application templates, pinned filters and widget drill-down (0.24)
 - [ ] Bulk collector configuration and opt-in source matching rules
 - [ ] Dashboard, accessibility, mobile and localization review
 

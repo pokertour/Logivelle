@@ -34,7 +34,15 @@ Connect a trusted MCP client to **https://your-logivelle-host/mcp**. Register th
 
 [![Log explorer with stream and severity widgets](docs/images/explorer.png)](docs/images/explorer.png)
 
-Start in **Overview** or open an application. Type in the search bar or select **Query guide** to try an example. The main chart, widgets and results use the same event filters. Drag across the histogram to zoom, or focus a bucket and press Enter. Open a row to include (+) or exclude (−) a field. **Nearby events** shows up to three events on either side in ingestion order from that stream, ignoring the current filters.
+Start in **Overview** or open an application. Type in the search bar or select **Query guide** to try an example. Unpinned widgets, the main chart and results use the same event filters. Drag across the histogram to zoom, or focus a bucket and press Enter. Open a row to include (+) or exclude (−) a field. **Nearby events** shows up to three events on either side in ingestion order from that stream, ignoring the current filters.
+**Suggestions** sample the latest 60 accessible events for the selected application and stream, independently of the current time window and search. Type `level:` or start a field name. Use the arrow keys and Enter to complete it. Suggestions are limited to 48 fields with up to six sample values each. A missing suggestion does not mean the field is absent. The colored tokens show the current expression. An invalid expression returns no matches.
+
+**Recent searches** keeps up to ten valid expressions confirmed with Enter or a value suggestion, separately for each user and application in the current session. Clear the list at any time. To keep filters across sessions, save a named view and use the star to move it to the top of your own list. Personal favorites never change the order for teammates.
+
+**Templates** adds four widgets for Laravel, Docker, SSH, Nginx or Apache. Widgets can be empty if the sender or parser does not populate that field. Choose **Widget → Keep current filters and period** to compare independent searches. A relative range continues to roll. A custom UTC range stays fixed. Click the pinned query to inspect it, click a value to include it or use the minus sign to exclude it. Save the view to persist layout changes. **Copy saved link** points to the last saved shared view, so save changes before sending it. Recipients need current application access.
+
+[Mobile dashboard](docs/images/explorer-mobile.png)
+
 
 | Query | Match |
 | --- | --- |
@@ -202,7 +210,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.23.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.24.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
