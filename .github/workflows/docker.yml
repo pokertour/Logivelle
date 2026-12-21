@@ -60,6 +60,14 @@ jobs:
           curl -fsS -b /tmp/session -c /tmp/session -d "_token=$token" "$base/language/en"
           curl -fsS -b /tmp/session "$base/login" | grep -q '<h1>Sign in</h1>'
           curl -fsS "$base/login" | grep -q '<h1>Connexion</h1>'
+      - name: Verify single-container deployment
+        run: |
+          export LOGIVELLE_IMAGE="$IMAGE:sha-$GITHUB_SHA"
+          export COMPOSE_FILE=compose.standalone.yaml
+          trap 'docker compose logs --tail=40; docker compose down' EXIT
+          docker compose up -d --wait --wait-timeout 120
+          docker compose top app | grep 'schedule:work'
+          curl -fsS http://127.0.0.1:8080/api/v1/health | grep '"ok":true'
       - name: Scan runtime image with Trivy
         run: |
           cd "$RUNNER_TEMP"

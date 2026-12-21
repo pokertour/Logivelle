@@ -86,6 +86,19 @@ trait LogWindow
         }
     }
 
+    public function refine(string $field,string $value,bool $exclude=false): void
+    {
+        $key=property_exists($this,'expression')?'expression':'search';
+        try {
+            $this->$key=\App\Explorer::refine($this->$key,$field,$value,$exclude);
+        } catch (\InvalidArgumentException) {
+            $this->dispatch('toast',type:'error',message:__('Invalid query'));
+            return;
+        }
+        $this->detail=null;
+        if (method_exists($this,'resetPage')) $this->resetPage();
+    }
+
     private function filterWindow($query)
     {
         [$from, $to] = $this->windowBounds();

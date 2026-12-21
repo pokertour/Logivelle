@@ -16,6 +16,7 @@ class Operations
         $status = $get('http_status') ?? $get('status');
 
         return [
+            'facets' => Explorer::facets($event),
             'request_id' => is_string($request) && preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D', $request) ? $request : null,
             'release_name' => is_string($release) && $release !== '[masqué]' && mb_strlen($release) <= 150 ? $release : null,
             'http_status' => is_scalar($status) && preg_match('/^[1-5][0-9]{2}$/D', (string) $status) ? (int) $status : null,
@@ -24,22 +25,7 @@ class Operations
 
     public static function search($query, string $expression)
     {
-        $columns = ['level' => 'e.level', 'env' => 'e.environment', 'request_id' => 'e.request_id', 'release' => 'e.release_name', 'stream' => 's.name', 'status' => 'e.http_status', 'state' => 'i.status'];
-        $words = [];
-        preg_match_all('/(?:[^\s"]+|"[^"]*")+/u', mb_substr(trim($expression), 0, 500), $matches);
-        foreach (array_slice($matches[0], 0, 32) as $term) {
-            [$key,$value] = array_pad(explode(':', $term, 2), 2, '');
-            if (isset($columns[$key]) && $value !== '') {
-                $query->where($columns[$key], trim($value, '"'));
-            } else {
-                $words[] = trim($term, '"');
-            }
-        }
-        if ($words) {
-            $query->where(DB::raw('coalesce(i.summary,e.message)'), 'like', '%'.implode(' ', $words).'%');
-        }
-
-        return $query;
+        return Explorer::apply($query, $expression);
     }
 
     public static function events(int $project)

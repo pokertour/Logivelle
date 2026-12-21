@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use App\Alerts;
 use App\Archive;
 use App\Models\User;
@@ -65,3 +66,30 @@ Schedule::call(function () {
 })->name('agent-job-timeouts')->everyMinute()->withoutOverlapping(5);
 
 Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('ingest_nonces')->where('expires_at','<',now())->delete())->name('ingest-nonces')->everyFiveMinutes();
+
+Artisan::command('logivelle:index-fields {--limit=10000}', function () {
+    $failed = $indexed = 0;
+    $block = $cache = null;
+    DB::table('events as e')->join('issues as i','i.id','=','e.issue_id')
+        ->whereNull('e.facets')->select('e.id','e.payload','e.block_id','i.stream_id')
+        ->limit(max(1,(int)$this->option('limit')))
+        ->chunkById(100,function ($rows) use (&$failed,&$indexed,&$block,&$cache) {
+            foreach ($rows as $row) {
+                try {
+                    if ($row->block_id && $block!==[$row->block_id,$row->stream_id]) {
+                        $record=DB::table('log_blocks')->where('stream_id',$row->stream_id)->find($row->block_id);
+                        $cache=json_decode(gzdecode(Archive::read($record),8388608),true,512,JSON_THROW_ON_ERROR);
+                        $block=[$row->block_id,$row->stream_id];
+                    }
+                    $data=json_decode($row->block_id ? $cache[$row->id] : $row->payload,true,512,JSON_THROW_ON_ERROR);
+                    $fields=\App\Explorer::facets($data);
+                } catch (Throwable) {
+                    $failed++;
+                    continue;
+                }
+                $indexed+=DB::table('events')->where('id',$row->id)->whereNull('facets')->update(['facets'=>$fields]);
+            }
+        },'e.id','id');
+    $this->info("Indexed $indexed, failed $failed");
+    return $failed ? 1 : 0;
+});

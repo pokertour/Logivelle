@@ -17,7 +17,7 @@
     if ($native && $selected->original_level && isset($data['message'])) $data['level']=$selected->original_level;
     $original=json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 @endphp
-@php($position=array_search($selected->id,$visibleIds,true))
+@php $position=array_search($selected->id,$visibleIds,true); @endphp
 <dialog class="log-drawer" wire:key="log-inspector" wire:ignore.self x-data="{}"
     x-init="$nextTick(() => { if ($el.isConnected && !$el.open) $el.showModal() })"
     @cancel.prevent="$wire.$set('detail',null)" @click.self="$wire.$set('detail',null)"
@@ -27,7 +27,7 @@
     <strong id="inspected-event">{{ __('Event') }} #{{ $selected->id }}</strong>
     <div class="flex gap-2">
         @foreach([-1=>'Previous log',1=>'Next log'] as $delta=>$label)
-            @php($target=$position===false ? null : ($visibleIds[$position+$delta]??null))
+            @php $target=$position===false ? null : ($visibleIds[$position+$delta]??null); @endphp
             <button type="button" class="btn" aria-label="{{ __($label) }}" title="{{ __($label) }}" @disabled(!$target) wire:click="$set('detail',{{ $target??'null' }})">{{ $delta===-1?'↑':'↓' }}</button>
         @endforeach
         <button type="button" class="btn" autofocus aria-label="{{ __('Back to results') }}" wire:click="$set('detail',null)"><flux:icon.x-mark class="size-4"/></button>
@@ -51,6 +51,16 @@
 @endif
 @endif
 <p class="muted">{{ $selected->project }} / {{ $selected->stream }} · {{ $selected->environment }}</p>
+@php
+$near=DB::table('events as ev')->join('issues as ix','ix.id','=','ev.issue_id')->where('ix.stream_id',$selected->stream_id)->select('ev.id','ev.received','ev.level',DB::raw('coalesce(ix.summary,ev.message) as message'));
+$before=(clone $near)->where('ev.id','<',$selected->id)->orderByDesc('ev.id')->limit(3)->get()->reverse();
+$after=$near->where('ev.id','>',$selected->id)->orderBy('ev.id')->limit(3)->get();
+@endphp
+<details class="neighbors"><summary>{{ __('Nearby events · same stream, without filters') }}</summary>
+@foreach($before->concat([$selected])->concat($after) as $other)
+<button class="line w-full" @disabled($other->id===$selected->id) wire:click="$set('detail',{{ $other->id }})"><time>{{ substr($other->received,11) }}</time><span class="badge {{ $other->level }}">{{ $other->level }}</span><span class="truncate grow text-left">{{ $other->message }}</span></button>
+@endforeach
+</details>
 @if($selected->severity >= $selected->incident_rank)
 @include('console.incident')
 @endif
@@ -74,8 +84,12 @@
         <dl class="event-fields">
         @foreach(array_slice($rows,0,150,true) as $key=>$value)
             <dt>{{ $key }}</dt><dd>
-            @if(isset($indexed[$key]) && $indexed[$key]===(string)(is_scalar($value)?$value:''))
-                <button class="btn" type="button" title="{{ __('Filter by value') }}" data-key="{{ $key }}" data-value="{{ $value }}" @click="$wire.filterField($el.dataset.key,$el.dataset.value)">{{ $value }} <flux:icon.funnel class="size-3 shrink-0"/></button>
+            @if(is_scalar($value) && (isset($indexed[$key]) || ($i===1 && array_key_exists($key,json_decode($selected->facets??'{}',true)))))
+                @php($termValue=is_bool($value)?($value?'true':'false'):(string)$value)
+                <div class="flex items-center gap-1 min-w-0">
+                <button class="btn min-w-0" title="{{ __('Include') }}" data-key="{{ $key }}" data-value="{{ $termValue }}" @click="$wire.refine($el.dataset.key,$el.dataset.value)">{{ $termValue }} <flux:icon.plus class="size-3 shrink-0"/></button>
+                <button class="btn" title="{{ __('Exclude') }}" data-key="{{ $key }}" data-value="{{ $termValue }}" @click="$wire.refine($el.dataset.key,$el.dataset.value,true)">−</button>
+                </div>
             @else
                 {{ is_string($value)?$value:json_encode($value) }}
             @endif

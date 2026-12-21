@@ -4,7 +4,8 @@ set -eu
 case "${APP_URL:-}" in
     https://*) export OCTANE_HTTPS=true SESSION_SECURE_COOKIE=true ;;
 esac
-if [ "$1" = web ]; then
+mode=$1
+if [ "$mode" = web ] || [ "$mode" = standalone ]; then
     mkdir -p /data/archives
     chown www-data:www-data /data /data/archives
     if [ "$DB_CONNECTION" = sqlite ]; then
@@ -15,5 +16,19 @@ if [ "$1" = web ]; then
     fi
     su-exec www-data php artisan migrate --force
     set -- php artisan octane:frankenphp --host=0.0.0.0 --port=8000 --workers="${OCTANE_WORKERS:-1}" --max-requests=500
+fi
+if [ "$mode" = standalone ]; then
+    su-exec www-data "$@" &
+    web=$!
+    su-exec www-data php artisan schedule:work &
+    scheduler=$!
+    stop() {
+        kill "$web" "$scheduler" 2>/dev/null || true
+        wait || true
+    }
+    trap 'stop; exit 0' TERM INT
+    wait -n || true
+    stop
+    exit 1
 fi
 exec su-exec www-data "$@"

@@ -7,6 +7,7 @@
 @include('console.period')
 <div class="flex flex-wrap gap-2">@include('console.extra-filters')</div>
 <input class="ctrl w-full" aria-label="{{ __('Advanced search') }}" wire:model.live.debounce.400ms="expression" maxlength="500" placeholder="level:error env:production status:500">
+@unless(\App\Explorer::valid($expression))<p role="alert">{{ __("Invalid query") }}</p>@endunless
 <div class="flex flex-wrap gap-2">
 @foreach(['level:error','env:production','status:500','state:open'] as $term)
 <button type="button" class="btn font-mono" wire:click="$set('expression','{{ $term }}')">{{ $term }}</button>

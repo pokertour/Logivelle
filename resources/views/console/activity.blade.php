@@ -20,12 +20,18 @@
 <span><i class="c{{ $i }}"></i>{{ $type }} <b>{{ $format($totals[$i]) }}</b></span>
 @endforeach
 </div></div>
-<div class="chart">
+<div class="chart brush" x-data="{a:null,b:null, pick(e){let r=this.$el.getBoundingClientRect();return Math.max(0,Math.min(23,Math.floor(24*(e.clientX-r.left)/r.width)))},zoom(i,j){
+ let t={{ $start->timestamp }},w={{ $width }},finish={{ $end->timestamp }};
+ let fmt=v=>new Date(v*1000).toISOString().slice(0,19);
+ let l=t+w*Math.min(i,j),h=Math.min(finish,t+w*(Math.max(i,j)+1)-1);
+ this.a=null;this.b=null;if(h>l)this.$wire.period('custom',fmt(l),fmt(h))
+}}" @pointerdown.left="a=b=pick($event);$el.setPointerCapture($event.pointerId)" @pointermove="if(a!==null)b=pick($event)" @pointerup="if(a!==null)zoom(a,pick($event))" @pointercancel="a=b=null">
+<div x-cloak x-show="a!==null" class="selection" :style="{left:100*Math.min(a,b)/24+'%',width:100*(Math.abs(a-b)+1)/24+'%'}"></div>
 @foreach(range(0,4) as $tick)
 <div class="gridline" style="bottom:{{ $tick*25 }}%"><small>{{ $format($peak*$tick/4) }}</small></div>
 @endforeach
 @foreach($series as $hour=>$values)
-<div class="bar" style="--index:{{ $loop->index }}" tabindex="0">
+<div class="bar" role="button" @keydown.enter="zoom({{ $hour }},{{ $hour }})" style="--index:{{ $loop->index }}" tabindex="0">
 @foreach($values as $i=>$value)
 <span class="c{{ $i }}" style="height:{{ 100*$value/$peak }}%"></span>
 @endforeach

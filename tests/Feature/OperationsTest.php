@@ -119,4 +119,50 @@ class OperationsTest extends TestCase
         $this->get('/1?detail=1')->assertOk()->assertSee('request_id%3Acheckout-101');
         $this->get('/1/ops/monitors')->assertOk();
     }
+
+    public function test_explorer_combines_json_numeric_filters_and_scopes_disjunctions(): void
+    {
+        $this->withToken('key1')->postJson('/api/v1/events', [
+            'message'=>'Slow checkout 100%', 'level'=>'error', 'http_status'=>503,
+            'context'=>['duration_ms'=>952,'client'=>['region'=>'north west']],
+            'tags'=>['method'=>'POST'],
+        ])->assertCreated();
+        $this->event('Fast checkout 100x');
+        $this->event('Hidden',2);
+        $find=fn ($term)=>Operations::search(Operations::events(1),$term)->pluck('e.id')->all();
+        $this->assertSame([1],$find('level:error AND status:>=500 context.duration_ms>500 tags.method:POST'));
+        $this->assertSame([1],$find('context.client.region:"north west"'));
+        $this->assertSame([1],$find('100% OR Hidden'));
+        $this->assertSame([2],$find('checkout NOT tags.method:POST'));
+        $this->assertSame([],$find('level:error OR'));
+        $this->assertSame([],$find('context.duration_ms>1000'));
+        DB::table('events')->update(['facets'=>null]);
+        \App\Archive::compact();
+        $this->artisan('logivelle:index-fields')->assertSuccessful();
+        $this->assertSame([1],$find('tags.method:POST'));
+        $this->event('Échec de connexion');
+        $this->assertCount(1, $find('échec'));
+        $this->assertCount(1, $find('"Échec de connexion"'));
+    }
+
+    public function test_saved_dashboards_scope_and_restore(): void
+    {
+        $this->event('Checkout');
+        $class=\App\Livewire\Console::class;
+        $board=Livewire::test($class,['project'=>1])
+            ->set('search','level:error')->set('dimension','stream')->call('addCard')
+            ->set('dimension','level')->call('addCard')->call('arrange',1,'move',0)
+            ->call('arrange',0,'resize')->set('viewName','Checkout team')->set('shareView',true)
+            ->call('period','7d')->call('saveView')->assertHasNoErrors();
+        $id=$board->get('viewId');
+        $board->call('openView',0)->assertSet('cards',[])->call('openView',$id)
+            ->assertSet('since','7d')->assertSet('cards.0.field','level')->assertSet('cards.0.wide',true)
+            ->call('refine','stream','Backend API',true)->assertViewHas('stats',fn($s)=>$s->total===0);
+        Livewire::test($class,['project'=>2])->call('openView',$id)->assertStatus(404);
+        $reader=User::factory()->create();
+        DB::table('members')->insert(['project_id'=>1,'user_id'=>$reader->id,'role'=>'reader']);
+        $this->actingAs($reader);
+        Livewire::test($class,['project'=>1])->call('openView',$id)->assertSet('search','level:error')
+            ->call('deleteView')->assertForbidden();
+    }
 }

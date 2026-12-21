@@ -60,7 +60,7 @@ class Console extends Component
 
     public int $quota = 1000;
 
-    use LogWindow;
+    use LogWindow, ExplorerTools;
 
     public function purge()
     {
@@ -103,6 +103,9 @@ class Console extends Component
                     && ! DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->exists();
                 $this->alert = $p->alert ?? '';
             }
+        }
+        if (!$this->showSettings && request()->integer('view')) {
+            $this->openView(request()->integer('view'));
         }
     }
 
@@ -342,6 +345,8 @@ class Console extends Component
         }
         $this->filterWindow($query);
         $recent = clone $query;
+        $views = $this->views()->orderBy('name')->get(['id','name','shared','user_id']);
+        $charts = $this->showSettings ? [] : $this->charts($recent);
         [$start, $end] = $this->windowBounds();
         if (! $start) {
             $first = (clone $recent)->min('e.received');
@@ -379,9 +384,17 @@ class Console extends Component
             $drivers = $access === 'reader' ? [] : Tickets::destinations($this->project);
             $people = $access === 'reader' ? [] : $this->candidates()->pluck('name', 'id');
         }
-        $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy($this->mode === 'issues' ? 'e.issue_id' : 'e.id');
-        $rows = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id')->select('e.id', 'e.issue_id', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'i.regression', 'i.severity', 'p.incident_rank', 'g.occurrences')->orderByDesc('e.id')->simplePaginate(20);
+        // A log page only needs 21 rows. Aggregate the complete range only in incident mode.
+        $listing = $query;
+        $occurrences = DB::raw('1 as occurrences');
+        if ($this->mode === 'issues') {
+            $ids = $query->selectRaw('max(e.id) as latest,count(*) as occurrences')->groupBy('e.issue_id');
+            $listing = $base->joinSub($ids, 'g', 'g.latest', '=', 'e.id');
+            $occurrences = 'g.occurrences';
+        }
+        $rows = $listing->select('e.id', 'e.issue_id', 'e.facets', DB::raw('coalesce(i.summary,e.message) as message'), 'e.level', 'e.environment', 'e.received', 's.name as stream', 'p.name as project', 'i.status', 'i.regression', 'i.severity', 'p.incident_rank', $occurrences)->orderByDesc('e.id')->simplePaginate(20);
+        $fieldHints = $rows->getCollection()->flatMap(fn ($row) => array_keys(json_decode($row->facets ?? '{}', true)))->unique()->take(40)->values()->all();
 
-        return view('livewire.console', compact('ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        return view('livewire.console', compact('fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

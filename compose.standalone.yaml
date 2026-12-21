@@ -1,0 +1,15 @@
+services:
+  app:
+    image: ${LOGIVELLE_IMAGE:-ghcr.io/pokertour/logivelle:latest}
+    command: ["standalone"]
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${LOGIVELLE_PORT:-8080}:8000"
+    volumes:
+      - data:/data
+
+volumes:
+  data:
+    name: logivelle-data

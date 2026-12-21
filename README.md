@@ -25,6 +25,34 @@ On a trusted device, select **Remember me for 30 days** at password sign-in. Com
 
 [View storage volumes and compression by stream](docs/images/volumes.png)
 
+## Log explorer and dashboards
+
+[![Log explorer with stream and severity widgets](docs/images/explorer.png)](docs/images/explorer.png)
+
+Start in **Overview** or open an application. Type in the search bar or select **Query guide** to try an example. The main chart, widgets and results use the same event filters. Drag across the histogram to zoom, or focus a bucket and press Enter. Open a row to include (+) or exclude (−) a field. **Nearby events** shows up to three events on either side in ingestion order from that stream, ignoring the current filters.
+
+| Query | Match |
+| --- | --- |
+| `"connection refused" OR timeout` | Either phrase in the message |
+| `level:error AND status:>=500 -env:local` | HTTP server errors outside local |
+| `context.duration_ms>500 tags.method:POST` | Slow POST requests |
+| `stream:"Backend API" NOT context.client.region:west` | The named stream, including events with no region |
+| `message~"100%" request_id:checkout-101` | A literal percent sign and an exact request ID |
+
+Use uppercase AND (also implied by spaces), OR and NOT. AND binds before OR. Use double quotes for spaces. Parentheses are not supported. Use `:` or `=` for exact field matches, `~` for substring matches, and `!=` or a leading minus to exclude. Numeric comparisons accept >, >=, < and <=. Queries are limited to 500 characters and 48 tokens. Built-in fields include id, level, env, request_id, release, stream, status (HTTP), state (incident), ip, user, category, parse_state, bytes and message.
+
+**Widget** adds a top-eight bar chart, table or count of events with a field. Type a field path or choose a suggestion from the current page. Click a value to narrow results. Drag a heading or use the arrows to reorder. The double arrow toggles full width. **Save view** stores the query, filters, period and up to eight widgets. Change the name to create a copy. Personal views are private. Application admins can share a view with that application's members. Copy the saved link from the chain icon. Never save credentials or confidential search terms. Shared queries are visible to all members.
+
+### Searchable JSON fields
+
+After masking, up to 32 short scalar fields per event from tags, context and exception are kept in SQL alongside the compressed payload. This uses additional local space and keeps those values searchable even when archives are offloaded. Raw lines and exception traces are excluded. Values are limited to 255 bytes. Paths allow up to six segments after the root, using letters, digits, underscores and hyphens, with a total of 100 characters. Dot-separated keys can collide with nested fields. Search does not decompress archives at query time.
+
+Existing logs retain their normal search fields. To populate JSON fields for earlier events, run the following command repeatedly until it reports zero indexed rows. Remote archive reads may incur costs. Unavailable blocks are reported as failures and can be retried.
+
+```bash
+docker compose exec -u www-data app php artisan logivelle:index-fields --limit=10000
+```
+
 ## Ingestion security
 
 Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) require Ed25519 and ML-DSA-65 on each batch. Use Agent 0.6+ and OpenSSL 3.5+ on both hosts. Enroll with Hybrid selected before enforcing it per stream. Existing modes remain unchanged.
@@ -102,7 +130,9 @@ docker compose up -d --wait
 docker compose exec -u www-data app php artisan logivelle:user --admin
 ```
 
-The app runs migrations before serving traffic. Compose binds port 8080 to loopback and starts the scheduler after [the health check](http://localhost:8080/api/v1/health) succeeds. The scheduler handles alerts every minute and retention and compression every five minutes. Both containers share SQLite and local archives on the **logivelle-data** volume. One Octane worker handles up to 500 requests before recycling. Set `OCTANE_WORKERS` to increase concurrency if needed.
+For **one container** on a small server, use [compose.standalone.yaml](compose.standalone.yaml) instead of compose.yaml. Set `export COMPOSE_FILE=compose.standalone.yaml` before the Compose commands above and for subsequent maintenance. Both processes run as www-data. If either exits the container stops and Docker restarts it. When switching, stop the old stack first with `docker compose down` without removing volumes. Never run two schedulers against the same database.
+
+The app runs migrations before serving traffic. The default two-service Compose file binds port 8080 to loopback and starts the scheduler after [the health check](http://localhost:8080/api/v1/health) succeeds. The scheduler handles alerts every minute and retention and compression every five minutes. Both containers share SQLite and local archives on the **logivelle-data** volume. One Octane worker handles up to 500 requests before recycling. Set `OCTANE_WORKERS` to increase concurrency if needed.
 
 Open [localhost:8080](http://localhost:8080). Sign in, complete administrator 2FA enrollment when prompted, choose **New application**, then open **Streams and settings**. Add a stream with **Add stream** and select **Create key**. Save the key immediately. Logivelle stores only a digest.
 

@@ -15,6 +15,7 @@
 @else
 <div class="space-y-5" @if(!$selected) wire:poll.visible.30s @endif>
 @include('console.period')
+@include('console.explorer')
 @if($current && $setup && $access==='admin' && $agentLinked && !$received)
 <div class="line card" wire:poll.visible.10s><span>{{ __('Agent linked. Waiting for the first log.') }}</span><x-link class="btn" :href="'/'.$project.'/agents'">{{ __('Check sources') }}</x-link></div>
 @elseif($current && $setup && $access==='admin' && !$agentLinked)
@@ -22,7 +23,7 @@
 @elseif(!$current && $projects->isEmpty() && auth()->user()->admin)
 <section class="card space-y-3"><h2><flux:icon.plus-circle class="cue green"/>{{ __('Create your first application') }}</h2><p>{{ __('An application groups logs from one service. Give it a name, then connect a source.') }}</p><livewire:account :welcome="true" key="welcome-account" /></section>
 @endif
-@include('console.activity')
+
 <section class="panel journal">
 <div class="line toolbar">
 <div class="tabs">
