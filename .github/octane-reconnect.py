@@ -36,3 +36,33 @@ artisan('''
 if (DB::table("events")->count() !== 2500 || DB::table("events")->distinct()->count("issue_id") !== 2500
     || DB::table("delivery_receipts")->count() !== 50) exit(1);
 ''')
+
+# Install MMDBs after the Octane worker has started. Verify HTTP ingestion
+# sees the same volume and permissions as the command-line installer.
+import urllib.request
+from pathlib import Path
+
+for edition in ('city', 'asn'):
+    artisan(r'''
+if (config("instance.geo") !== "/data/geo") exit(1);
+$file = tempnam("/tmp", "fixture");
+file_put_contents($file, stream_get_contents(STDIN));
+App\Geo::install($file);
+unlink($file);
+''', Path(f'tests/Fixtures/geo/{edition}.mmdb').read_bytes())
+
+token = secrets.token_hex(32)
+artisan(r'''
+App\Instance::put("geo",["enabled"=>true]);
+DB::table("streams")->insert(["name"=>"geo","project_id"=>DB::table("projects")->value("id"),
+    "digest"=>hash("sha256",stream_get_contents(STDIN)),"geo_path"=>"context.ip"]);
+''', token.encode())
+request = urllib.request.Request('http://127.0.0.1:8080/api/v1/events',
+    data=json.dumps({'message':'geo-check', 'level':'info','context':{'ip':'89.160.20.128'}}).encode(),
+    headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+with urllib.request.urlopen(request, timeout=10) as response:
+    assert response.status == 201
+artisan(r'''
+$fields=json_decode(DB::table("events")->where("message","geo-check")->value("facets"),true);
+if (($fields["geo.country_code"]??null)!=="SE" || ($fields["geo.asn"]??null)!=="AS29518") exit(1);
+''')

@@ -33,6 +33,44 @@ final class Geo
         return config('instance.geo')."/GeoLite2-$type.mmdb";
     }
 
+    private static function reader(string $type): Reader
+    {
+        $path = self::path($type);
+        clearstatcache(true, $path);
+        $reader = new Reader($path);
+        if ($reader->metadata()->databaseType !== 'GeoLite2-'.$type) {
+            $reader->close();
+            throw new \RuntimeException('Unexpected GeoLite2 edition');
+        }
+
+        return $reader;
+    }
+
+    public static function status(string $type): array
+    {
+        $path = self::path($type);
+        clearstatcache(true);
+        $root = dirname($path);
+        if (is_dir($root) && ! is_executable($root)) {
+            return ['state' => 'Access denied'];
+        }
+        if (! is_file($path)) {
+            return ['state' => 'File not found'];
+        }
+        if (! is_readable($path)) {
+            return ['state' => 'Access denied'];
+        }
+        try {
+            $reader = self::reader($type);
+            $date = gmdate('Y-m-d', (int) $reader->metadata()->buildEpoch);
+            $reader->close();
+
+            return ['state' => 'Ready', 'edition' => $date];
+        } catch (\Throwable) {
+            return ['state' => 'Invalid or unreadable database'];
+        }
+    }
+
     public static function open(?string $field): ?self
     {
         if (! $field || ! (Instance::get('geo')['enabled'] ?? false)) {
@@ -41,9 +79,10 @@ final class Geo
         $geo = new self;
         foreach (['City', 'ASN'] as $type) {
             $file = self::path($type);
+            clearstatcache(true, $file);
             if (is_file($file)) {
                 try {
-                    $geo->readers[$type] = new Reader($file);
+                    $geo->readers[$type] = self::reader($type);
                 } catch (\Throwable) {
                     logger()->warning("GeoIP $type unavailable");
                 }
@@ -133,7 +172,8 @@ final class Geo
                 // Extract just the expected regular file, never archive paths or links.
                 self::extract($archive, $db, $name);
                 self::install($db, $type);
-                Instance::put('geo_'.$type, ['status' => 'OK', 'time' => now()->toDateTimeString()]);
+                self::reader($type)->close();
+                Instance::put('geo_'.$type, ['status' => 'OK', 'root' => config('instance.geo'), 'time' => now()->toDateTimeString()]);
             } catch (\Throwable) {
                 Instance::put('geo_'.$type, ['status' => 'Failed', 'time' => now()->toDateTimeString()]);
                 logger()->warning("GeoIP $type update failed");

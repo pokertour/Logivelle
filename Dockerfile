@@ -31,7 +31,7 @@ COPY --from=backend /app/ ./
 COPY --from=assets /app/public/build ./public/build
 ENV REDIS_CLIENT=phpredis REDIS_HOST=/run/logivelle/redis.sock REDIS_PORT=0
 ENV LOGIVELLE_GEO_ROOT=/data/geo OCTANE_SERVER=frankenphp LOGIVELLE_ARCHIVE_ROOT=/data/archives XDG_CONFIG_HOME=/tmp/config XDG_DATA_HOME=/tmp/data
-RUN cp vendor/laravel/octane/src/Commands/stubs/frankenphp-worker.php public/ \
+RUN touch /app/.logivelle-container && cp vendor/laravel/octane/src/Commands/stubs/frankenphp-worker.php public/ \
     && mkdir -p /data && chmod -R a+rX . && chown -R www-data:www-data storage bootstrap/cache /data
 ARG REVISION
 ENV LOGIVELLE_REVISION=$REVISION

@@ -31,9 +31,7 @@ class Tools
                     return back()->withErrors(['geo'=>__('MaxMind credentials required')]);
                 }
                 Instance::put('geo',['enabled'=>$request->boolean('enabled'),'auto'=>$request->boolean('auto'),'account'=>$request->input('account'),'license'=>$license]);
-                if ($request->boolean('auto') && $request->boolean('enabled')) {
-                    Instance::put('geo_pending',['requested'=>true]);
-                }
+                Instance::put('geo_pending', ['requested'=>$request->boolean('auto') && $request->boolean('enabled')]);
                 break;
             case 'check':
                 if (! Instance::check()) {

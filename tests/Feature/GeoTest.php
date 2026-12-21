@@ -52,6 +52,19 @@ class GeoTest extends TestCase
         }
     }
 
+    public function test_web_status_checks_current_files_even_after_a_successful_download(): void
+    {
+        $this->withoutVite()->actingAs(User::factory()->create(['admin' => true]));
+        Instance::put('geo_City', ['status' => 'OK', 'time' => '2026-12-21', 'root' => '/scheduler/geo']);
+        $this->assertSame('Ready', Geo::status('City')['state']);
+        unlink(Geo::path('City'));
+        $this->get('/admin/tools')->assertOk()->assertSee(__('File not found'))->assertSee('/scheduler/geo')->assertDontSee('OK 2026-12-21');
+        copy(Geo::path('ASN'), Geo::path('City'));
+        $this->assertSame('Invalid or unreadable database', Geo::status('City')['state']);
+        Geo::install(base_path('tests/Fixtures/geo/city.mmdb'));
+        $this->assertSame('Ready', Geo::status('City')['state']);
+    }
+
     public function test_private_local_and_invalid_addresses(): void
     {
         $this->assertNull(Geo::open('context.ip'));

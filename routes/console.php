@@ -116,7 +116,17 @@ Artisan::command('geo:import {file}',function(){
     $this->info('GeoLite2 imported');
 });
 Artisan::command('geo:refresh',function(){
-    \App\Instance::put('geo_pending',[]);
     \App\Geo::refresh();
+    \App\Instance::put('geo_pending',[]);
 });
 Schedule::command('geo:refresh')->everyMinute()->when(fn()=> (now()->isMonday() && now()->format('H:i')==='03:20') || !empty(\App\Instance::get('geo_pending')['requested']))->withoutOverlapping(30)->runInBackground();
+
+Artisan::command('geo:status', function () {
+    $ok = true;
+    foreach (['City', 'ASN'] as $type) {
+        $state = \App\Geo::status($type);
+        $this->line(\App\Geo::path($type).' · '.$state['state'].' '.($state['edition'] ?? ''));
+        $ok = $ok && isset($state['edition']);
+    }
+    return $ok ? 0 : 1;
+});

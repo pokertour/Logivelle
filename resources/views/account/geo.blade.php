@@ -2,12 +2,32 @@
 <section class="card space-y-4">
 <h2><flux:icon.globe-alt class="cue blue"/>GeoIP · MaxMind GeoLite2</h2>
 <p class="muted">{{ __('Local lookups only. Select the IP field on each stream. Locations are approximate.') }}</p>
+<div class="space-y-3" @if(!empty(\App\Instance::get('geo_pending')['requested'])) wire:poll.10s @endif>
 @foreach(['City','ASN'] as $type)
-@php($db=\App\Geo::path($type))
+@php($state=\App\Geo::status($type))
 @php($last=\App\Instance::get('geo_'.$type))
-<div class="line"><b>{{ $type }}</b><span>{{ is_file($db)?gmdate('Y-m-d H:i',filemtime($db)).' UTC':__('Not installed') }}
-@if($last) · {{ __($last['status']) }} {{ $last['time'] }} UTC @endif</span></div>
+<div class="border-b border-current/10 pb-3 space-y-1">
+<div class="line flex-wrap"><b>GeoLite2 {{ $type }}</b>
+<strong class="{{ isset($state['edition'])?'text-emerald-500':'text-amber-500' }}">{{ __($state['state']) }}
+@if(isset($state['edition'])) · {{ __('Edition') }} {{ $state['edition'] }} @endif</strong></div>
+<code class="muted text-xs break-all">{{ \App\Geo::path($type) }}</code>
+@if($last)
+    @if($last['status']==='Failed')
+        <p class="text-amber-500">{{ __('Last update failed') }} · {{ $last['time'] }} UTC</p>
+    @elseif(!isset($state['edition']))
+        <p class="text-amber-500">{{ __('The scheduler reported a download, but this server cannot open the file. Check the shared volume and read permissions.') }}</p>
+    @else
+        <p class="muted">{{ __('Last automatic download') }} · {{ $last['time'] }} UTC</p>
+    @endif
+    @if(isset($last['root']) && $last['root']!==config('instance.geo'))
+        <p class="text-amber-500 break-all">{{ __('Different scheduler directory') }} · {{ $last['root'] }}</p>
+    @endif
+@endif
+</div>
 @endforeach
+@if(!empty(\App\Instance::get('geo_pending')['requested']))<p role="status">{{ __('Download queued') }}</p>@endif
+<button type="button" class="btn" wire:click="$refresh">{{ __('Check files') }}</button>
+</div>
 <form data-panel-form method="post" class="space-y-3">@csrf
 <label><input name="enabled" type="checkbox" @checked($geo['enabled']??false)> {{ __('Enable GeoIP') }}</label>
 <label><input name="auto" type="checkbox" @checked($geo['auto']??false)> {{ __('Update after saving and every Monday at 03:20 UTC') }}</label>

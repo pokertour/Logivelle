@@ -46,3 +46,9 @@ Each rule has a single firing and recovery state across countries. Narrow the qu
 ## Data sources
 
 [GeoLite2 by MaxMind](https://www.maxmind.com) is subject to its own terms. The synthetic MMDB fixtures under tests/Fixtures/geo come from [MaxMind-DB test-data](https://github.com/maxmind/MaxMind-DB/tree/main/test-data) under the included MIT license. The local map uses [Natural Earth 1:110m countries](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson), public domain, reduced to geometry and ISO codes.
+
+## Check the active files
+
+In Maintenance, **Check files** reopens each local MMDB and verifies its edition. The date shown for a ready database is its MaxMind build date. The automatic download timestamp is recorded separately. A failed update can leave an older database usable.
+
+Run `docker compose exec -T -u www-data app php artisan geo:status` to compare the CLI paths and editions with the web panel. If they differ, check LOGIVELLE_GEO_ROOT, the shared volume and directory traversal permissions for the web and scheduler users. Keep files private. If a database is missing, save with automatic updates enabled to request another download or repeat the manual import.
