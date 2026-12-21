@@ -57,3 +57,19 @@ Receipts are scoped to a route and pruned hourly after seven days. Removing the 
 CI restores a portable SQLite backup after taking its external archive directory offline and checks that corrupt blocks prevent publication. For PostgreSQL and MariaDB, CI sends a concurrent managed retry, compacts the event, stops the app, restores a native dump into a second database and checks event counts, receipts and the compressed block checksum. The drill uses disposable Compose databases only.
 
 For production, stop writers and snapshot the database and external objects together. Preserve APP_KEY, OAuth key files, mount configuration and any persistent queue state separately. Restore into an isolated environment with outbound notifications disabled. Verify archived event details, membership restrictions and queue contents before restarting workers. Test your own external storage and recovery time regularly. A SQL dump alone excludes external objects.
+
+## Recovery assistant and archive checks
+
+![Maintenance and recovery assistant](images/recovery-fr.png)
+
+Open **Administration → Maintenance → Recovery assistant** as an instance administrator. The generated commands target the standard Compose project, service names, roles and database names. Review them before running them on the Docker host. If you use custom names, adapt them first. Have the current release, secrets and enough disk space available. The backup stops the app, so plan a maintenance window. Keep a second copy of the dump and its checksum on trusted, protected storage. A checksum stored beside a dump alone cannot authenticate its origin.
+
+The restore test creates a separate database named `logivelle_drill` for PostgreSQL or MariaDB, or a new directory under `/data` for SQLite. It never switches the live database. Preserve volumes and external archives separately. Protect test copies like the original and retire them when no longer needed. Move the previous backup and checksum to secure storage before repeating the procedure. Use a clean drill destination for SQL.
+
+The scheduler checks up to 20 referenced blocks every five minutes, prioritizing unchecked blocks and revisiting blocks older than a day as capacity allows. It verifies storage access, SHA-256, gzip, JSON and the presence of referenced event payloads. External reads can incur costs. Failures are recorded by block ID in server logs and counted on Maintenance. A failed read can also mean temporary storage unavailability. Correct the cause before restoring. For an additional pass over the oldest blocks run:
+
+    php artisan logivelle:verify-archives --limit=100
+
+Use `--due` for scheduled behavior. The maximum is 1,000 per invocation. A nonzero exit indicates at least one failure or a command error. Verification never repairs or deletes the payloads.
+
+Instance administrators with monitor notifications enabled on an associated application receive host-wide alerts when the reported drop counter increases, and when queued data is at least five minutes old according to the agent clock. Keep clocks synchronized. Offline and buffer pressure alerts take priority over delay. At first check existing positive counters can produce an initial alert. Application users retain only their authorized route diagnostics.

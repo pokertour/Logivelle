@@ -2,6 +2,7 @@
 <h1 align="center">Logivelle</h1>
 <p align="center">Self-hosted log collection and error tracking for teams running multiple applications.</p>
 <p align="center"><a href="#quick-start-with-docker">Quick start</a> · <a href="#create-the-first-administrator">First login</a> · <a href="#screenshots">Screenshots</a> · <a href="#send-your-first-event">Send an event</a> · <a href="#operations">Operations</a></p>
+[Roadmap](ROADMAP.md) · [Performance tests](docs/performance.md) · [Recovery assistant](docs/maintenance.md#recovery-assistant-and-archive-checks)
 
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
@@ -80,6 +81,39 @@ To remove an old systemd installation, run **sudo sh install.sh --cleanup** with
 With Agent 0.13+ in central mode, open **Administration → Agents → Collector settings**. Enable **Files** and enter one path per line, for example `/var/log/*.log` or `/var/log/nginx/access.log`. Use a specific directory for each pattern. Only directories authorized by the host are available. See [file permissions and Docker mounts](https://github.com/pokertour/Logivelle-Agent#file-discovery).
 
 Enable **Docker** to discover containers. If unavailable, check the [Docker CLI and private proxy](https://github.com/pokertour/Logivelle-Agent#docker-access). Apply the revision, check the reported matches after sync, then associate individual sources with streams. Only instance administrators can configure discovery.
+
+#### Docker with systemd
+
+For a native Linux installation, check that the Docker CLI is installed on the agent host. Prefer a private, restricted Docker API proxy. If you already have one, set `DOCKER_HOST` to its actual endpoint and grant access to that endpoint only.
+
+For direct access to a **rootful Docker daemon**, verify the socket and its group first:
+
+```bash
+command -v docker
+stat -c '%A %U:%G %n' /var/run/docker.sock
+sudo systemctl edit logivelle-agent.service
+```
+
+Only use the following override on a trusted host where the socket belongs to the docker group. This grants the service root-equivalent Docker access. It does not add the account to the group for other sessions. Paste the block above the editor's discard marker, replacing any previous Docker endpoint:
+
+```ini
+[Service]
+Environment=DOCKER_HOST=unix:///var/run/docker.sock
+SupplementaryGroups=docker
+```
+
+Save the override and reload the service:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart logivelle-agent
+sudo systemctl is-active logivelle-agent
+sudo journalctl -u logivelle-agent -n 30 --no-pager
+```
+
+In **Administration → Agents → Collector settings**, enable Docker, apply the revision and wait for sync. Associate each required container with a stream. Only running containers start readers. If Docker remains unavailable, check the CLI, socket ownership and service logs. For rootless Docker use the actual user socket and its permissions. Compose installations use the private proxy override instead of this systemd configuration.
+
+#### Browse discovered sources
 
 ![Discovered sources on a host with 121 entries](docs/images/discovery-fr.png)
 

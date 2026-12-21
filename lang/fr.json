@@ -905,5 +905,11 @@
     "1. Create a backup": "1. Créer une sauvegarde",
     "Store the dump and checksum securely off the host. Use a fresh destination and the same release for each restore test.": "Conservez la sauvegarde et son empreinte en lieu sûr hors du serveur. Utilisez une destination vierge et la même version pour chaque test de restauration.",
     "2. Verify and restore a separate copy": "2. Vérifier et restaurer une copie séparée",
-    "The active database is unchanged. Check the restored data before switching.": "La base active reste intacte. Vérifiez les données restaurées avant de basculer."
+    "The active database is unchanged. Check the restored data before switching.": "La base active reste intacte. Vérifiez les données restaurées avant de basculer.",
+    "Docker access with systemd": "Accès Docker avec systemd",
+    "Install the Docker CLI first. Prefer a restricted proxy. The direct socket grants root-equivalent access to the agent on a rootful Docker host.": "Installez le client Docker. Privilégiez un proxy restreint. Si le moteur Docker fonctionne avec les droits root, l’accès direct au socket donne des droits équivalents à l’agent.",
+    "Check the socket group and edit the service": "Vérifiez le groupe du socket et modifiez le service",
+    "Paste in the editor only if the socket group is docker": "À coller dans l’éditeur uniquement si le groupe du socket est docker",
+    "Save, reload and verify": "Enregistrez, rechargez et vérifiez",
+    "After sync, enable Docker and associate the containers you want to collect.": "Après synchronisation, activez Docker et associez les conteneurs à collecter."
 }

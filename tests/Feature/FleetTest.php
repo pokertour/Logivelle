@@ -249,7 +249,7 @@ class FleetTest extends TestCase
         $this->assertSame('Applied', AgentSettings::status($agent()));
         $this->post($path, ['operation' => 'rollback', 'revision' => 1])->assertRedirect();
         $sync($report)->assertJsonPath('runtime_settings.revision', 2)->assertJsonPath('runtime_settings.values.interval', 15);
-        $this->get('/admin/agents')->assertOk()->assertSee('v0.13.0')->assertSee('DOCKER_GID')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
+        $this->get('/admin/agents')->assertOk()->assertSee('v0.13.0')->assertSee('DOCKER_GID')->assertSee('SupplementaryGroups=docker')->assertSee('sudo systemctl daemon-reload')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
         $this->post($path, ['operation' => 'restore', 'revision' => 2, 'target' => 1])->assertRedirect();
         $this->assertSame(3, AgentSettings::current($agent())['revision']);
         $this->assertSame('staging', AgentSettings::current($agent())['values']['environment']);

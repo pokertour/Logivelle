@@ -1,0 +1,37 @@
+# Logivelle roadmap
+
+A checked item has an implementation and a repeatable check. Open items do not have a promised release date.
+
+## P0 · Reliability and access control
+
+- [x] Remove activation and edition limits (0.19)
+- [x] Persist collector checkpoints and retry managed batches with seven-day receipt retention (0.20, Agent 0.12)
+- [x] Exercise application boundaries and SQL restore drills (0.20)
+- [x] Simplify single-container SQLite and two-container SQL deployments (0.20.1)
+- [ ] Exercise outages spanning upstream rotation and the receipt retention window
+
+## P1 · Performance and operations
+
+- [x] P1.1 · Add 100k and 1M controller benchmarks and a gzip sample (0.23)
+- [x] P1.2 · Batch inserts and index severity, HTTP status and reception time (0.23)
+- [x] P1.3 · Replay concurrent reconnects with 50 simulated agents and verify deduplication (0.23)
+- [x] P1.4 · Guide administrators through backups and isolated restore tests for each Compose engine (0.23)
+- [x] P1.5 · Schedule bounded archive verification and expose failures (0.23)
+- [x] P1.6 · Notify administrators on new loss and delayed delivery alongside buffer alerts (0.23)
+- [x] P1.7 · Measure Octane container memory across worker recycling in CI (0.23)
+- [x] P1.8 · Test SQLite schema upgrades from 0.19.0, 0.20.0 and 0.22.0 (0.23)
+- [ ] Compare sustained signed ingestion and search under concurrent writes on production-like PostgreSQL, MariaDB and SQLite storage
+- [ ] Extend upgrades to full historical containers and non-SQLite engines
+
+## P2 · Everyday workflows
+
+- [ ] Search suggestions and shareable filters with live access checks
+- [ ] Bulk collector configuration and opt-in source matching rules
+- [ ] Dashboard, accessibility, mobile and localization review
+
+## P3 · Product extensions
+
+- [ ] Cross-application correlation subject to the user's permissions
+- [ ] Volume anomaly detection and scheduled reports
+- [ ] Additional read-only MCP analysis tools and parser templates
+- [ ] OpenTelemetry log ingestion and maintenance windows

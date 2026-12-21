@@ -45,6 +45,7 @@ $command=fn($script)=>"bash -c ".escapeshellarg(str_replace('__URL__',escapeshel
 </div>
 <div x-show="!docker" class="space-y-3">
 <x-snippet label="Bash · systemd" :code='$command($linux."\n".$bootstrap."\n".$service)'/>
+@include('account.docker-systemd')
 <details><summary>{{ __('Optional journal access') }}</summary>
 <p class="muted">{{ __('This grants access to the system journal. Run only if authorized.') }}</p>
 <x-snippet label="Journald" code="sudo usermod -aG systemd-journal logivelle-agent && sudo systemctl restart logivelle-agent"/>
