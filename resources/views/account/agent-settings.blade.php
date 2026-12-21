@@ -24,25 +24,38 @@ $kinds=['docker'=>'Docker','journald'=>'Journald','file'=>__('Files'),'syslog'=>
 <label>{{ __('Default environment') }}<input class="ctrl w-full" maxlength="80" name="environment" value="{{ $settings['environment'] }}" placeholder="production"></label>
 </div>
 <small class="muted">{{ __('Local buffer limit') }} · {{ round($report['ceiling']/1048576,2) }} MiB. {{ __('Existing logs are kept. New logs may be dropped when full.') }}</small>
+@if(empty($report['central']))
 <fieldset><legend>{{ __('Disable collection for') }}</legend>
 <div class="flex flex-wrap gap-4 mt-2">
 @foreach($kinds as $kind=>$label)
 <label class="flex gap-2 items-center"><input type="checkbox" name="disabled[]" value="{{ $kind }}" @checked(in_array($kind,$settings['disabled']))>{{ $label }}</label>
 @endforeach
 </div></fieldset>
-<fieldset><legend>{{ __('Enable optional discovery') }}</legend>
+@endif
+<fieldset><legend>{{ __('Enable inputs and discovery') }}</legend>
 <div class="flex flex-wrap gap-4 mt-2">
 @forelse($report['standby'] as $kind)
 <label class="flex gap-2 items-center"><input type="checkbox" name="inventories[]" value="{{ $kind }}" @checked(in_array($kind,$settings['inventories']))>{{ $kinds[$kind] }}</label>
-@empty<small class="muted">{{ __('Declare optional inventories locally with inventory: standby.') }}</small>@endforelse
+@empty<small class="muted">{{ __('No optional inputs reported. Check host permissions.') }}</small>@endforelse
 </div></fieldset>
 <div class="flex flex-wrap gap-2">
 <button class="btn primary" name="operation" value="save">{{ __('Apply at next sync') }}</button>
 @if(isset($desired['previous']))
 <button class="btn" formnovalidate name="operation" value="rollback">{{ __('Restore previous settings') }}</button>
 @endif
-<button class="btn" formnovalidate name="operation" value="reset">{{ __('Restore local defaults') }}</button>
+<button class="btn" formnovalidate name="operation" value="reset">{{ __('Restore server defaults') }}</button>
 </div>
+@if(!empty($desired['history']))
+<details class="space-y-2"><summary>{{ __('Version history') }}</summary>
+<label>{{ __('Restore a server revision') }}
+<select class="ctrl w-full" name="target">
+@foreach($desired['history'] as $entry)
+<option value="{{ $entry['revision'] }}">v{{ $entry['revision'] }} · {{ $entry['updated']??__('Initial settings') }} · {{ $entry['values']['interval'] }} s · {{ $entry['values']['batch'] }} · {{ $entry['values']['environment'] }}</option>
+@endforeach
+</select></label>
+<button class="btn" formnovalidate name="operation" value="restore">{{ __('Restore as a new revision') }}</button>
+</details>
+@endif
 </form>
 </div>
 @else

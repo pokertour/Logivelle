@@ -812,5 +812,17 @@
   "Archived payloads only, excluding SQL indexes.": "Données archivées uniquement, hors index SQL.",
   "HTTP errors": "Erreurs HTTP",
   "Forbidden": "Accès refusé",
-  "Conflict": "Conflit"
+  "Conflict": "Conflit",
+    "Install on a new host": "Installer sur une nouvelle machine",
+    "Server URL": "Adresse du serveur",
+    "Register the agent first. Paste its key at the hidden prompt, then enable inputs and assign streams here.": "Enregistrez l’agent, collez sa clé à l’invite masquée, puis activez les sources et associez les flux ici.",
+    "Optional journal access": "Accès facultatif au journal système",
+    "This grants access to the system journal. Run only if authorized.": "Cette commande donne accès au journal système. Exécutez-la uniquement avec autorisation.",
+    "Requires Bash, Python 3, wget, sudo and rootful Docker Compose. Installs the private Docker discovery proxy.": "Nécessite Bash, Python 3, wget, sudo et Docker Compose en mode privilégié côté démon. Installe le proxy privé de découverte Docker.",
+    "Restore server defaults": "Restaurer les valeurs du serveur",
+    "Enable inputs and discovery": "Activer les sources et la découverte",
+    "No optional inputs reported. Check host permissions.": "Aucune source facultative signalée. Vérifiez les permissions sur la machine.",
+    "Restore a server revision": "Restaurer une configuration du serveur",
+    "Initial settings": "Configuration initiale",
+    "Restore as a new revision": "Restaurer dans une nouvelle version"
 }

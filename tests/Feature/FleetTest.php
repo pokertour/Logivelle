@@ -130,8 +130,8 @@ class FleetTest extends TestCase
     {
         $path = '/admin/agents/1/settings';
         $base = AgentSettings::DEFAULTS;
-        $report = ['revision' => 0, 'values' => $base, 'standby' => ['journald'], 'ceiling' => 104857600, 'used' => 0, 'rejected' => null];
-        $sync = fn ($r) => $this->sync(['version' => '0.8.0', 'runtime_settings' => $r])->assertOk();
+        $report = ['revision' => 0, 'values' => $base, 'standby' => ['journald', 'syslog'], 'ceiling' => 104857600, 'used' => 0, 'rejected' => null];
+        $sync = fn ($r) => $this->sync(['version' => '0.9.0', 'runtime_settings' => $r])->assertOk();
         $sync($report)->assertJsonPath('runtime_settings.revision', 0);
         $this->get('/admin/agents')->assertOk()->assertSee('name="buffer_percent"', false);
         $values = ['interval' => 20, 'environment' => 'staging', 'inventories' => ['journald'], 'disabled' => ['file']] + $base;
@@ -149,6 +149,13 @@ class FleetTest extends TestCase
         $this->assertSame('Applied', AgentSettings::status($agent()));
         $this->post($path, ['operation' => 'rollback', 'revision' => 1])->assertRedirect();
         $sync($report)->assertJsonPath('runtime_settings.revision', 2)->assertJsonPath('runtime_settings.values.interval', 15);
+        $this->get('/admin/agents')->assertOk()->assertSee('v0.9.0')->assertSee('DOCKER_GID')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
+        $this->post($path, ['operation' => 'restore', 'revision' => 2, 'target' => 1])->assertRedirect();
+        $this->assertSame(3, AgentSettings::current($agent())['revision']);
+        $this->assertSame('staging', AgentSettings::current($agent())['values']['environment']);
+        $this->post($path, ['revision' => 3] + $edit)->assertRedirect();
+        $this->assertSame(3, AgentSettings::current($agent())['revision']);
+        $this->post($path, ['operation' => 'restore', 'revision' => 3, 'target' => 99])->assertStatus(409);
         $this->assertNull(DB::table('agents')->find(2)->desired_config);
         $member = User::factory()->create();
         DB::table('members')->insert(['project_id' => 1, 'user_id' => $member->id, 'role' => 'admin']);

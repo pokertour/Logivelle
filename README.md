@@ -69,7 +69,7 @@ Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) requi
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.8.0/install.sh) into a private directory. Run `sh install.sh --prepare`, edit config.yml, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.9.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
@@ -77,7 +77,7 @@ To remove an old systemd installation, run **sudo sh install.sh --cleanup** with
 
 [View the association dialog](docs/images/catalog-fr.png)
 
-Upgrade Logivelle first, then [install Agent 0.7.0 or later](https://github.com/pokertour/Logivelle-Agent#docker-discovery). Use the private proxy override for Docker or enable local inventory for approved inputs. Existing label-based entries remain supported. No CPU, RAM or host metrics are collected.
+Upgrade Logivelle first, then [install Agent 0.9.0 or later](https://github.com/pokertour/Logivelle-Agent#docker-discovery). Use the private proxy override for Docker or enable local inventory for approved inputs. Existing label-based entries remain supported. No CPU, RAM or host metrics are collected.
 
 Open **Administration → Agents**, expand a machine, search by Compose project, name or image and choose **Associate**. Select an existing stream or create an agent-only stream with a parser and optional retention. Docker can follow stdout, stderr or both and optionally read the last 5 minutes, hour or day on first attachment. New events only is the default. Ignore and restore choices persist across syncs. A missing mapped source keeps its association. Reusing the same Compose project, service and replica number, or standalone container name, reuses the authorization.
 
@@ -87,11 +87,11 @@ Source selection stays local. The server controls routing and pause state. Pausi
 
 ### Central collector settings
 
-Upgrade Logivelle to 0.14.0 first, then upgrade the managed agent to 0.8.0 or later. Open **Administration → Agents**, expand a host and open **Collector settings**. Only instance administrators can change these settings. Save and wait for the agent to acknowledge the revision. Offline agents catch up on their next sync. You can restore the previous revision or return to local defaults.
+Upgrade Logivelle to 0.15.0 first, then upgrade the managed agent to 0.9.0 or later. Open **Administration → Agents**, expand a host and open **Collector settings**. Only instance administrators can change these settings. Save and wait for the agent to acknowledge the revision. Offline agents catch up on their next sync. The list compares the reported and desired revision. Each changed configuration increments the server version. Restore any of the previous 20 revisions as a new version. Offline reports are historical.
 
 - Set the sync interval (10–30 seconds), batch size (1–50 events), default environment for sources without an explicit value and queue budget (10–100% of local capacity).
 - Disable collection by type (Docker, journald, files or syslog). Queued events continue to drain. Reducing the budget preserves queued events but new entries may be dropped while full.
-- For optional discovery, declare sources with `inventory: standby` in config.yml and restart once. Enabling a type activates all its standby entries. Only locally approved paths and permitted services are accessible. Associate discovered sources with streams separately.
+- For a new host, copy the systemd or Docker Compose command from the registration panel and enter the key at the hidden prompt. Enable inputs in Logivelle. To grant file access, set `allowed_files: ["/var/log/nginx/*.log"]` on the host. Existing sources-based installations stay in legacy mode until explicitly migrated. Only locally approved paths and permitted services are accessible. Associate discovered sources with streams separately.
 
 Remote settings apply live and persist in the queue database without editing config.yml. Credentials, TLS, paths, units, permissions and listening ports stay local. Invalid changes are rejected and the last valid settings remain in effect.
 
@@ -134,7 +134,7 @@ Read the [operations guide](docs/maintenance.md) for portable SQLite backups, re
 
 ## Releases
 
-The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.8.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.8.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
+The sidebar shows the installed version and links to its [English release notes](https://github.com/pokertour/Logivelle/releases). CI-built images also display the short commit ID so you can identify changes between releases. To pin both services to release 0.15.0, set `LOGIVELLE_IMAGE=ghcr.io/pokertour/logivelle:v0.15.0` in your Compose .env file. [Browse GHCR images](https://github.com/users/pokertour/packages/container/package/logivelle).
 
 ## Quick start with Docker
 

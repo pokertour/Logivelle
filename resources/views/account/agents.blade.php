@@ -4,22 +4,15 @@
 @endif
 <section class="card space-y-3">
 <div class="line flex-wrap"><h2><flux:icon.server class="cue blue"/>Agents · {{ $agents->count() }}</h2>
-<a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} <flux:icon.arrow-top-right-on-square class="size-4"/></a></div>
+</div>
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
 <p class="muted">{{ __('Hybrid enrollment requires Agent 0.6+ and OpenSSL 3.5+ on both hosts.') }}</p>
-<details wire:ignore.self><summary>{{ __('Linux installation') }}</summary>
-<x-snippet label="Bash" :code="'mkdir -m 700 logivelle-install && cd logivelle-install
-sudo apt-get install python3-yaml python3-cryptography openssl wget
-wget -O install.sh https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.8.0/install.sh
-sh install.sh --prepare'"/>
-<p>{{ __('Edit config.yml, save the agent key in agent.key (0600), then run sudo sh install.sh. Journal access requires read permissions for logivelle-agent.') }}</p>
-<p class="muted">{{ __('To remove an old Linux service while keeping settings and queued logs, run') }} <code>sudo sh install.sh --cleanup</code></p>
-</details>
 <form data-panel-form data-clear class="agent-create" method="post">@csrf
 <input type="hidden" name="action" value="create"><input required maxlength="80" name="name" class="ctrl grow min-w-0" aria-label="{{ __('Agent name') }}" placeholder="vm-docker-03">
 <x-hybrid-toggle/>
 <button class="btn primary">{{ __('Register agent') }}</button></form>
 @if(session('agent_key'))<x-snippet :label="__('Single-use enrollment token. Copy now and start the agent within one hour.')" :code="decrypt(session('agent_key'))"/>@endif
+@include('account.agent-install')
 </section>
 <div class="line flex-wrap"><p class="muted">{{ __('Snapshot') }} · {{ now()->format('H:i:s') }} UTC</p><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }}</button></div>
 <details wire:ignore.self class="card"><summary>{{ __('Agent updates') }} · {{ $release['version']??'—' }}</summary>
@@ -43,7 +36,12 @@ $rules=$routes->get($agent->id,collect());
  data-state="{{ $online?'online':($agent->seen?'offline':'pending') }}" data-queued="{{ (int)$agent->queued }}"
  x-show="revision >= 0 && $el.dataset.filter.toLowerCase().includes(query.trim().toLowerCase()) && (!state || (state==='queue' ? Number($el.dataset.queued)>0 : state===$el.dataset.state))">
 <summary class="line flex-wrap gap-2"><b class="break-all grow">{{ $agent->name }}</b>
-<small class="agent-meta muted">{{ $agent->version??'—' }} · {{ $rules->count() }} {{ $rules->count() === 1 ? __('source') : __('sources') }} · {{ $agent->queued }} {{ $agent->queued === 1 ? __('queued log') : __('queued logs') }}</small>
+<small class="agent-meta muted">
+@if($agent->reported_config)
+@php($syncState=\App\AgentSettings::status($agent))
+<span @class(['text-amber-500'=>$syncState!=='Applied','text-emerald-500'=>$online && $syncState==='Applied'])>Config · {{ __($online ? ($syncState==='Applied'?'Up to date':$syncState) : 'Last reported') }} · v{{ json_decode($agent->reported_config)->revision }} / v{{ \App\AgentSettings::current($agent)['revision'] }}</span> ·
+@endif
+{{ $agent->version??'—' }} · {{ $rules->count() }} {{ $rules->count() === 1 ? __('source') : __('sources') }} · {{ $agent->queued }} {{ $agent->queued === 1 ? __('queued log') : __('queued logs') }}</small>
 <span class="state {{ $online?'resolved':'open' }}">{{ $online?__('Online'):($agent->seen?__('Offline'):__('Awaiting connection')) }}</span><flux:icon.chevron-down class="size-4"/></summary>
 <p class="muted">{{ __('Last contact') }} · {{ $agent->seen?$agent->seen.' UTC':'—' }}</p>
 <p class="muted wrap-anywhere">@if($agent->signing_key)Ed25519 · SHA-256 <code>{{ hash('sha256',hex2bin($agent->signing_key)) }}</code>
