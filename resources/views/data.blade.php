@@ -1,7 +1,7 @@
 <div data-panel class="preferences space-y-5">
-<h1>{{ __('Exports and API') }}</h1>
+<h1><flux:icon.arrow-down-tray class="cue green"/>{{ __('Exports and API') }}</h1>
 <section class="card space-y-4">
-<h2>{{ __('Export logs') }}</h2>
+<h2><flux:icon.arrow-down-tray class="cue blue"/>{{ __('Export logs') }}</h2>
 <form method="get" action="/{{ $app->id }}/data/export/json" class="flex flex-wrap gap-3">
 <select name="stream" class="ctrl max-w-full" aria-label="{{ __('Streams') }}"><option value="">{{ __('All streams') }}</option>
 @foreach($streams as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
@@ -10,7 +10,7 @@
 @foreach(['csv','json','ndjson'] as $format)<button class="btn" formaction="/{{ $app->id }}/data/export/{{ $format }}">{{ strtoupper($format) }} ↓</button>@endforeach
 </form></section>
 <section class="card space-y-4">
-<h2>{{ __('Read-only API') }} · {{ $tokens->count() }}/{{ \App\Instance::limit() }}</h2>
+<h2><flux:icon.code-bracket class="cue blue"/>{{ __('Read-only API') }} · {{ $tokens->count() }}/{{ \App\Instance::limit() }}</h2>
 <p class="muted">{{ __('One permission per token. Expires in 30 days.') }}</p>
 <form data-panel-form method="post" class="flex flex-wrap gap-3" action="/{{ $app->id }}/data/tokens">@csrf
 <select name="scope" class="ctrl max-w-full" aria-label="{{ __('Permission') }}">

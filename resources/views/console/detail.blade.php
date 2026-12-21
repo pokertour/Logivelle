@@ -55,7 +55,7 @@
 @include('console.incident')
 @endif
 @if(!empty($data['exception']))
-<h2>{{ __('Exception trace') }}</h2>
+<h2><flux:icon.exclamation-triangle class="cue gold"/>{{ __('Exception trace') }}</h2>
 <pre><b>{{ $data['exception']['class']??'Exception' }}</b>
 {{ $data['exception']['file']??'' }}{{ isset($data['exception']['line'])?':'.$data['exception']['line']:'' }}
 @foreach((array)($data['exception']['trace']??[]) as $frame)

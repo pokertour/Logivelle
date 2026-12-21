@@ -17,6 +17,8 @@ These screenshots use fictional data. Switch between English and French in the h
 
 [Sign-in screen](docs/images/connexion.png) · [Mobile dashboard](docs/images/mobile.png)
 
+On a trusted device, select **Remember me for 30 days** at password sign-in. Complete two-factor authentication if prompted. Explicit sign-out, enforced idle logout and session revocation invalidate remembered logins across devices. Other active sessions have their own lifetime.
+
 | Personal inbox | Ingestion diagnostics | Instance health |
 | --- | --- | --- |
 | [![Inbox](docs/images/inbox.png)](docs/images/inbox.png) | [![Diagnostics](docs/images/diagnostics.png)](docs/images/diagnostics.png) | [![Health](docs/images/health.png)](docs/images/health.png) |

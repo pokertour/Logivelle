@@ -1,16 +1,35 @@
-<div class="space-y-4" data-panel>
-<div class="space-y-5">
-<div class="line flex-wrap"><h2>{{ __('Instance health') }}</h2><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }} · {{ now()->format('H:i:s') }} UTC</button></div>
-@if(!$last || $last < now()->subMinutes(3)->timestamp)
-<p class="panel p-4">{{ __('No recent scheduler heartbeat. Check the scheduler and shared cache.') }}</p>
-@endif
-<div class="vitals">
-@foreach($metrics as $label=>$value)
-<div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>
-@endforeach
-</div>
-<h2>{{ __('Requests without an identified stream · 24 h') }}</h2>
-<x-http-counts :counts="$counts"/>
-<p class="muted">{{ __('Requests blocked before Laravel are invisible here. Check your reverse proxy.') }}</p>
-</div>
+<div class="telemetry health" data-panel>
+    @php
+        $late = !$last || $last < now()->subMinutes(3)->timestamp;
+        $groups = [
+            'Services' => ['Scheduler heartbeat'=>'signal','Database latency'=>'circle-stack','Pending alerts'=>'bell','Archive failures'=>'archive-box'],
+            'Resources' => ['Disk free'=>'server','Host load · 1 min'=>'cpu-chip','Container memory'=>'cube','PHP memory'=>'code-bracket'],
+        ];
+    @endphp
+    <div class="line flex-wrap">
+        <h2><flux:icon.heart class="cue green"/>{{ __('Instance health') }}</h2>
+        <button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled"><flux:icon.arrow-path class="size-4" wire:loading.class="animate-spin"/>{{ __('Refresh') }} · {{ now()->format('H:i:s') }} UTC</button>
+    </div>
+    @if($late)
+        <p role="status" class="health-warning caution"><flux:icon.exclamation-triangle class="size-5 shrink-0"/>{{ __('No recent scheduler heartbeat. Check the scheduler and shared cache.') }}</p>
+    @endif
+    @foreach($groups as $title=>$fields)
+        <section>
+            <h3>{{ __($title) }}</h3>
+            <dl class="reading-grid">
+                @foreach($fields as $label=>$icon)
+                    @php($alert = ($label==='Scheduler heartbeat' && $late) || ($label==='Archive failures' && $metrics[$label]>0))
+                    <div>
+                        <dt><flux:icon :name="$icon"/>{{ __($label) }}</dt>
+                        <dd @class(['caution'=>$alert,'positive'=>!$alert && in_array($label,['Scheduler heartbeat','Archive failures']),'waiting'=>$label==='Pending alerts' && $metrics[$label]>0])>{{ $metrics[$label] }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        </section>
+    @endforeach
+    <section class="data-sheet">
+        <div class="sheet-heading"><h2><flux:icon.globe-alt class="cue blue"/>{{ __('Requests without an identified stream · 24 h') }}</h2><span class="muted">{{ $counts->sum() }}</span></div>
+        <div class="sheet-note"><x-http-counts :counts="$counts"/></div>
+        <p class="sheet-note">{{ __('Requests blocked before Laravel are invisible here. Check your reverse proxy.') }}</p>
+    </section>
 </div>

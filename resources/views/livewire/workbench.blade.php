@@ -1,6 +1,6 @@
 <div class="workbench space-y-3" x-data="window.parserWorkbench()" x-init="$watch('$wire.sample', () => { ranges=[]; row=0 })">
     <div class="line flex-wrap gap-2">
-        <h2>{{ __('Visual parser') }}</h2>
+        <h2><flux:icon.code-bracket class="cue green"/>{{ __('Visual parser') }}</h2>
         <div class="flex flex-wrap gap-2">
             <button type="button" class="btn" @click="$wire.$set('sample','[2026-03-15 14:32:18] production.ERROR: Database connection failed')">{{ __('Example') }}</button>
             <input type="file" hidden x-ref="file" accept=".txt,.log,.json,.ndjson" @change="load($el.files[0]); $el.value=''">

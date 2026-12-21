@@ -29,6 +29,8 @@ final class Security
 
     public static function revokeOthers(int $user): void
     {
+        // Revoke persistent logins even when sessions are not stored in SQL.
+        DB::table('users')->where('id', $user)->update(['remember_token' => null]);
         if (config('session.driver') === 'database') {
             DB::connection(config('session.connection'))->table(config('session.table'))
                 ->where('user_id', $user)->where('id', '!=', session()->getId())->delete();

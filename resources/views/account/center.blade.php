@@ -1,7 +1,7 @@
 <div class="space-y-4" data-panel>
 <form data-panel-form method="post" action="/admin/security" class="card space-y-5">
 @csrf
-<div class="line"><h2>{{ __('Access policy') }}</h2>
+<div class="line"><h2><flux:icon.shield-check class="cue purple"/>{{ __('Access policy') }}</h2>
 <span class="state {{ config('session.encrypt')?'resolved':'ignored' }}">{{ __('Session encryption') }} · {{ config('session.encrypt')?__('Enabled'):__('Disabled') }}</span></div>
 <div class="flex items-center gap-3">
 <input type="checkbox" id="admin_mfa" name="admin_mfa" value="1" @checked($policy->admin_mfa)>
@@ -23,7 +23,7 @@
 <button class="btn primary">{{ __('Save') }}</button>
 </form>
 <section class="card space-y-3">
-<h2>{{ __('Other active sessions') }}</h2>
+<h2><flux:icon.computer-desktop class="cue blue"/>{{ __('Other active sessions') }}</h2>
 @if(config('session.driver')!=='database')
 <p>{{ __('Session management requires database sessions.') }}</p>
 @else
@@ -37,7 +37,7 @@
 @endif
 </section>
 <section class="card space-y-3">
-<div class="line flex-wrap"><h2>{{ __('Login and audit history') }}</h2><small class="muted">{{ __('Latest 100 events · 90 days') }}</small></div>
+<div class="line flex-wrap"><h2><flux:icon.clock class="cue blue"/>{{ __('Login and audit history') }}</h2><small class="muted">{{ __('Latest 100 events · 90 days') }}</small></div>
 @forelse($events as $entry)
 <div class="person line flex-wrap">
 <div class="break-all"><code>{{ $entry->action }}</code> {{ $entry->target }}

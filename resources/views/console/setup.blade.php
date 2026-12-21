@@ -5,7 +5,7 @@
 @endphp
 <section class="card space-y-4 setup-guide" x-data="{ expanded: true }" wire:key="setup-{{ $project }}">
     <div class="line flex-wrap gap-2">
-        <h2>{{ __('Your first log') }} · {{ $step }}/4</h2>
+        <h2><flux:icon.bolt class="cue green"/>{{ __('Your first log') }} · {{ $step }}/4</h2>
         <button class="btn" :aria-expanded="expanded" @click="expanded=!expanded" x-text="expanded ? @js(__('Minimize')) : @js(__('Resume guide'))"></button>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">

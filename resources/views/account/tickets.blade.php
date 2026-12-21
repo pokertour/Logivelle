@@ -1,6 +1,6 @@
 <div class="space-y-4" data-panel>
 <section class="card space-y-4">
-<h2>{{ __('Ticket connectors') }}</h2>
+<h2><flux:icon.ticket class="cue blue"/>{{ __('Ticket connectors') }}</h2>
 <p class="muted">{{ __('Only the incident number, severity and internal link are sent. Check the visibility of the destination first.') }}</p>
 @foreach($connectors as $connector)
 <div class="line flex-wrap"><b>{{ $projects[$connector->project_id] }} · {{ \App\Tickets::DRIVERS[$connector->driver] }}</b>
@@ -11,7 +11,7 @@
 </section>
 @if($projects->count())
 <form data-panel-form class="card space-y-4" method="post" action="/admin/tickets" x-data="{driver:'github'}">@csrf
-<h2>{{ __('Add or replace a connector') }}</h2>
+<h2><flux:icon.link class="cue green"/>{{ __('Add or replace a connector') }}</h2>
 <label>Application<select class="ctrl" name="project_id">@foreach($projects as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
 <label>{{ __('Provider') }}<select class="ctrl" name="driver" x-model="driver" @change="$refs.endpoint.value=''">@foreach(\App\Tickets::DRIVERS as $key=>$name)<option value="{{ $key }}">{{ $name }}</option>@endforeach</select></label>
 <label>URL<select class="ctrl" name="base" x-ref="endpoint" required>

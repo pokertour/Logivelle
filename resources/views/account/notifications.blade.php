@@ -1,9 +1,9 @@
 <div class="space-y-4" data-panel>
-<h2>{{ __('Notifications') }}</h2>
+<h2><flux:icon.bell class="cue gold"/>{{ __('Notifications') }}</h2>
 <p>{{ __('Error alerts are grouped for five minutes. Monitor alerts are sent when a rule changes state.') }}</p>
 @include('account.push')
 <section class="card space-y-4">
-<h2>{{ __('My channels') }}</h2>
+<h2><flux:icon.paper-airplane class="cue green"/>{{ __('My channels') }}</h2>
 @forelse($subscriptions as $s)
 <div class="line" wire:key="channel-{{ $s->id }}">
 <div><b>{{ $projects[$s->project_id]->name }} / {{ $s->channel }}</b>
@@ -17,7 +17,7 @@
 @if($projects->isNotEmpty())
 <form data-panel-form method="post" action="/notifications" class="card space-y-4" x-data="{channel:'email'}">
 @csrf
-<h2>{{ __('Add or replace a channel') }}</h2>
+<h2><flux:icon.plus-circle class="cue green"/>{{ __('Add or replace a channel') }}</h2>
 <label>Application<select class="ctrl" name="project_id">@foreach($projects as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></label>
 <label>{{ __('Severity') }}<select class="ctrl" name="critical"><option value="0">{{ __('Error and above') }}</option><option value="1">{{ __('Critical and above') }}</option></select></label>
 <label>{{ __('Channel') }}<select class="ctrl" x-model="channel" name="channel"><option value="email">Email · {{ auth()->user()->email }}</option><option value="telegram">Telegram</option><option value="ntfy">ntfy.sh</option></select></label>

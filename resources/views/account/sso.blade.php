@@ -1,5 +1,5 @@
 <div class="space-y-4" data-panel>
-<h2>{{ __('Instance administration') }} / SSO</h2>
+<h2><flux:icon.cog-6-tooth class="cue blue"/>{{ __('Instance administration') }} / SSO</h2>
 <p class="muted">{{ __('Changing the issuer or client ID removes existing links. Disabling preserves them.') }}</p>
 @foreach(['github'=>'GitHub','oidc'=>'OpenID Connect'] as $driver=>$title)
 @php($p=$providers->get($driver))

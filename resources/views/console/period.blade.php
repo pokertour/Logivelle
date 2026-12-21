@@ -14,7 +14,7 @@
     <button class="btn" @click="$refs.range.showModal()"><flux:icon.calendar-days class="size-4"/>{{ __('Custom period') }}</button>
     <dialog class="confirm-box" x-ref="range" wire:ignore.self>
         <form class="space-y-4 p-5" @submit.prevent="if ($refs.until.value > $refs.from.value) { $wire.period('custom', $refs.from.value.substring(0,19).padEnd(19,':00'), $refs.until.value.substring(0,19).padEnd(19,':00')); $refs.range.close() } else { $dispatch('toast',{type:'error',message:@js(__('End must follow start.'))}) }">
-            <h2>{{ __('Custom period') }} · UTC</h2>
+            <h2><flux:icon.calendar class="cue blue"/>{{ __('Custom period') }} · UTC</h2>
             <label class="block">{{ __('From') }}<input class="ctrl w-full" type="datetime-local" required step="1" x-ref="from" value="{{ ($begin??$finish->subDay())->format($format) }}"></label>
             <label class="block">{{ __('To') }}<input class="ctrl w-full" type="datetime-local" required step="1" x-ref="until" value="{{ $finish->format($format) }}"></label>
             <div class="line"><button type="button" class="btn" @click="$refs.range.close()">{{ __('Cancel') }}</button><button class="btn primary">{{ __('Apply') }}</button></div>

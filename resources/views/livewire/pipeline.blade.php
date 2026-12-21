@@ -6,11 +6,11 @@ $size = function($n) {
  return number_format($n/(1024**$i),$i?2:0,'.',' ').' '.['B','KiB','MiB','GiB','TiB'][$i];
 };
 @endphp
-<div class="line"><h1>{{ $app->name }} / {{ __('Parsing & storage') }}</h1>
+<div class="line"><h1><flux:icon.circle-stack class="cue green"/>{{ $app->name }} / {{ __('Parsing & storage') }}</h1>
 <x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div>
 <div class="metrics">
 @foreach([__('Received')=>$size($stats->input),__('JSON before gzip')=>$size($stats->packed),__('Compressed')=>$size($stats->compressed),__('Space saved')=>$stats->packed?round(100*(1-$stats->compressed/$stats->packed),1).' %':'—'] as $label=>$value)
-<div class="panel metric"><div><span class="muted">{{ $label }}</span><strong>{{ $value }}</strong></div></div>
+<div class="panel metric"><div class="tile"><flux:icon :name="['arrow-down-tray','document-text','archive-box','chart-pie'][$loop->index]" class="size-5"/></div><div><span class="muted">{{ $label }}</span><strong>{{ $value }}</strong></div></div>
 @endforeach
 </div>
 <p class="muted">{{ __('Retained events only. Received counts request bodies since the upgrade. Savings compare archived JSON with gzip and exclude SQL indexes.') }}</p>
@@ -25,7 +25,7 @@ $size = function($n) {
 @if($stats->orphaned)<p role="alert" class="text-rose-500">{{ __('External deletion pending.') }} {{ $stats->orphaned }}</p>@endif
 @if($app->archive_failure)<p role="alert" class="text-rose-500">{{ __('Archive failed. Local payloads retained.') }} {{ $app->archive_failure }} UTC</p>@endif
 <section class="card space-y-4">
-<h2>{{ __('Stream policies') }}</h2>
+<h2><flux:icon.adjustments-horizontal class="cue purple"/>{{ __('Stream policies') }}</h2>
 <p class="muted">{{ __('Native JSON skips the text parser. Counts reflect retained events, including those received before a configuration change.') }}</p>
 @forelse($streams as $s)
 @php($jsonCount=$usage[$s->id]->structured??0)
@@ -54,7 +54,7 @@ $size = function($n) {
 @if($drift)<p role="alert" class="text-amber-500">{{ __('Possible format change. At least four of the last five logs did not match.') }}</p>@endif
 <details id="studio"  class="card space-y-4" @if($sample!=='' || $editing) open @endif>
 <summary>{{ __('Custom parsers and visual editor') }}</summary>
-<div class="line"><h2>{{ __('Parser library') }}</h2><button class="btn" wire:click="freshParser">+ {{ __('New parser') }}</button></div>
+<div class="line"><h2><flux:icon.book-open class="cue purple"/>{{ __('Parser library') }}</h2><button class="btn" wire:click="freshParser">+ {{ __('New parser') }}</button></div>
 <div class="flex flex-wrap gap-2">@foreach($parsers as $p)<button class="btn {{ $editing===$p->id?'active':'' }}" wire:click="edit({{ $p->id }})">{{ $p->name }}</button>@endforeach</div>
 <div class="grid xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6">
 <form wire:submit="saveParser" class="space-y-3">

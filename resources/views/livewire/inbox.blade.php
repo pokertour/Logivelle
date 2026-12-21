@@ -1,6 +1,6 @@
 <div class="content mailbox" wire:poll.visible.30s>
     <div class="line flex-wrap gap-3">
-        <h1>{{ __('Inbox') }}</h1>
+        <h1><flux:icon.inbox class="cue green"/>{{ __('Inbox') }}</h1>
         <x-link href="/notifications" class="btn"><flux:icon.adjustments-horizontal class="size-4"/>{{ __('Notification channels') }}</x-link>
     </div>
     @if($denied)

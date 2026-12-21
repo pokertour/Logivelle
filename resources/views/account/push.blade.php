@@ -1,6 +1,6 @@
 <section class="card space-y-4" data-push>
     <div class="line flex-wrap gap-2">
-        <h2>{{ __('Push notifications') }}</h2>
+        <h2><flux:icon.bell-alert class="cue gold"/>{{ __('Push notifications') }}</h2>
         <button type="button" class="btn" hidden data-install>{{ __('Install Logivelle') }}</button>
     </div>
     <p class="muted" data-install-help>{{ __('Use the browser menu to install Logivelle. On iPhone or iPad, use Share → Add to Home Screen, then open the installed app.') }}</p>

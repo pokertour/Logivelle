@@ -20,7 +20,7 @@
 </div>
 @endif
 </section>
-<section class="card space-y-3"><h2>{{ __('Application access') }}</h2>
+<section class="card space-y-3"><h2><flux:icon.users class="cue blue"/>{{ __('Application access') }}</h2>
 @if($person->admin)<p>{{ __('Instance administrators have access to every application.') }}</p>@endif
 @foreach($projects as $id=>$name)
 <form data-panel-form class="person line flex-wrap gap-3" method="post">@csrf

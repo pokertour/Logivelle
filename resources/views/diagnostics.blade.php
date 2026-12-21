@@ -7,7 +7,7 @@
 @endphp
 <div class="telemetry">
     <div class="line">
-        <h1>{{ $app->name }} / {{ __('Ingestion diagnostics') }}</h1>
+        <h1><flux:icon.signal class="cue green"/>{{ $app->name }} / {{ __('Ingestion diagnostics') }}</h1>
         <button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled"><flux:icon.arrow-path class="size-4" wire:loading.class="animate-spin"/>{{ __('Refresh') }} · {{ $now->format('H:i:s') }} UTC</button>
     </div>
     @if($app->paused)<p class="data-sheet sheet-note caution">{{ __('Ingestion paused') }}</p>@endif
@@ -19,7 +19,7 @@
         <div><dt><flux:icon.clock/>{{ __('Quota usage per minute') }}</dt><dd @class(['caution'=>$used >= $app->quota])>{{ $used }} <small>/ {{ $app->quota }}</small></dd></div>
     </dl>
     <section class="data-sheet">
-        <div class="sheet-heading"><h2>{{ __('Streams') }} · {{ $streams->count() }}</h2><span class="muted">{{ __('API requests · 24 h') }}</span></div>
+        <div class="sheet-heading"><h2><flux:icon.signal class="cue green"/>{{ __('Streams') }} · {{ $streams->count() }}</h2><span class="muted">{{ __('API requests · 24 h') }}</span></div>
         @forelse($streams as $stream)
         @php
             $row = $stats->get($stream->id);

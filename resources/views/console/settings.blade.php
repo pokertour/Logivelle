@@ -1,4 +1,4 @@
-<section class="card space-y-4"><h2>{{ __('Data streams') }}</h2><p class="muted">{{ __('Each stream has a dedicated key. Rotating it immediately revokes the previous key.') }}</p>
+<section class="card space-y-4"><h2><flux:icon.signal class="cue green"/>{{ __('Data streams') }}</h2><p class="muted">{{ __('Each stream has a dedicated key. Rotating it immediately revokes the previous key.') }}</p>
 @foreach($streams as $s)
 <div class="line settings-stream" wire:key="settings-stream-{{ $s->id }}">
 @if($s->deleting)
@@ -20,12 +20,12 @@
 @endif
 </section>
 @if($access==='admin')
-<section class="card space-y-4"><h2>{{ __('Members') }}</h2><p class="muted">{{ __('Assign an existing account a role for this application only.') }}</p>
+<section class="card space-y-4"><h2><flux:icon.user-group class="cue blue"/>{{ __('Members') }}</h2><p class="muted">{{ __('Assign an existing account a role for this application only.') }}</p>
 @foreach($members as $m)<div class="line">{{ $m->email }} · {{ ['admin'=>__('Administrator'),'developer'=>__('Developer'),'reader'=>__('Reader')][$m->role] }} <x-confirm :message="__('Remove this member?')" action="$wire.remove({{ $m->user_id }})">{{ __('Remove') }}</x-confirm></div>@endforeach
 <form wire:submit="member" class="line"><input class="ctrl grow" type="email" wire:model="email" placeholder="{{ __('Existing account email') }}" required>
 <select class="ctrl" wire:model="role"><option value="reader">{{ __('Reader') }}</option><option value="developer">{{ __('Developer') }}</option><option value="admin">{{ __('Administrator') }}</option></select>
 <button class="btn primary">{{ __('Assign role') }}</button></form></section>
-<form class="card space-y-4" wire:submit="settings"><h2>{{ __('Retention and alerts') }}</h2>
+<form class="card space-y-4" wire:submit="settings"><h2><flux:icon.clock class="cue gold"/>{{ __('Retention and alerts') }}</h2>
 <flux:input type="number" min="1" max="1000000" label="{{ __('Events per minute') }}" wire:model="quota"/>
 <flux:input type="number" min="1" max="3650"  label="{{ __('Days before automatic deletion') }}" wire:model="days"/>
 <label class="block">{{ __('Minimum incident level') }}

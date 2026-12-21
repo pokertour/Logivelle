@@ -11,7 +11,7 @@ $direct = $selected->where('agents_only',false);
 $showScript = $multi || $protected;
 
 @endphp
-<div class="line flex-wrap"><h1>{{ $application->name }} / {{ $source->name }}</h1>
+<div class="line flex-wrap"><h1><flux:icon.puzzle-piece class="cue green"/>{{ $application->name }} / {{ $source->name }}</h1>
 <div class="flex flex-wrap gap-2">
 <x-link class="btn" :href="'/'.$project.'/agents'">Logivelle Agent</x-link>
 <x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div></div>

@@ -1,5 +1,5 @@
 <div data-panel class="content space-y-4">
-<div class="line flex-wrap"><h1>Agents · {{ $agents->count() }}</h1><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }}</button></div>
+<div class="line flex-wrap"><h1><flux:icon.server class="cue green"/>Agents · {{ $agents->count() }}</h1><button type="button" class="btn" wire:click="$refresh" wire:loading.attr="disabled">{{ __('Refresh') }}</button></div>
 <p class="muted">{{ __('Latest version') }} · {{ $latest??'—' }} · {{ __('Actions run on the next sync.') }}</p>
 @forelse($agents as $agent)
 @php($online=$agent->seen&&$agent->seen>=now()->subSeconds(90)->toDateTimeString())

@@ -14,7 +14,7 @@
 @endif
 @if(in_array('chart',$widgets,true))
 <section class="panel activity">
-<div class="line"><h2>{{ __('Activity') }}</h2>
+<div class="line"><h2><flux:icon.chart-bar class="cue green"/>{{ __('Activity') }}</h2>
 <div class="legend">
 @foreach([__('Information'),__('Warnings'),__('Errors')] as $i=>$type)
 <span><i class="c{{ $i }}"></i>{{ $type }} <b>{{ $format($totals[$i]) }}</b></span>

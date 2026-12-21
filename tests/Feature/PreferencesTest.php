@@ -49,12 +49,26 @@ class PreferencesTest extends TestCase
         $this->assertTrue($u->refresh()->hasEnabledTwoFactorAuthentication());
         $backup = $u->recoveryCodes()[0];
         $this->post('/logout');
-        $this->post('/login', ['email' => $u->email, 'password' => 'password'])->assertRedirect('/two-factor-challenge');
+        $this->post('/login', ['email' => $u->email, 'password' => 'password', 'remember' => '1'])->assertRedirect('/two-factor-challenge')->assertCookieMissing(auth()->guard()->getRecallerName());
         $this->assertGuest();
         $this->get('/two-factor-challenge')->assertOk();
-        $this->post('/two-factor-challenge', ['recovery_code' => $backup])->assertRedirect('/');
+        $this->post('/two-factor-challenge', ['recovery_code' => $backup])->assertRedirect('/')->assertCookie(auth()->guard()->getRecallerName());
         $this->assertAuthenticatedAs($u);
         $this->assertNotContains($backup, $u->fresh()->recoveryCodes());
+    }
+
+    public function test_persistent_login_is_opt_in_and_revocable()
+    {
+        $user = User::factory()->create();
+        $credentials = ['email' => $user->email, 'password' => 'password'];
+        $cookie = auth()->guard()->getRecallerName();
+        $this->get('/login')->assertSee('name="remember"', false);
+        $this->post('/login', $credentials)->assertCookieMissing($cookie);
+        $this->post('/logout');
+        $this->post('/login', $credentials + ['remember' => '1'])->assertCookie($cookie);
+        $this->assertNotNull($user->fresh()->remember_token);
+        \App\Security::revokeOthers($user->id);
+        $this->assertNull($user->fresh()->remember_token);
     }
 
     public function test_github_requires_link_state_and_second_factor()

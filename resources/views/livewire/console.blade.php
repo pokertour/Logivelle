@@ -1,7 +1,7 @@
 <div class="content space-y-5" x-data="{key:''}" x-on:key-created="key=$event.detail.token">
 @php($states=['working'=>__('In progress'),'waiting'=>__('Next release'),'open'=>__('Open'),'resolved'=>__('Resolved'),'ignored'=>__('Ignored')])
 <div class="line">
-<h1>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
+<h1><flux:icon.squares-2x2 class="cue green"/>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
 @if($current)
 <div class="flex flex-wrap gap-2">
 <x-link class="btn" :href="'/'.$current->id.'/pipeline'"><flux:icon.server-stack class="size-4"/>{{ __('Parsing & storage') }}</x-link>
@@ -20,7 +20,7 @@
 @elseif($current && $setup && $access==='admin' && !$agentLinked)
 @include('console.setup')
 @elseif(!$current && $projects->isEmpty() && auth()->user()->admin)
-<section class="card space-y-3"><h2>{{ __('Create your first application') }}</h2><p>{{ __('An application groups logs from one service. Give it a name, then connect a source.') }}</p><livewire:account :welcome="true" key="welcome-account" /></section>
+<section class="card space-y-3"><h2><flux:icon.plus-circle class="cue green"/>{{ __('Create your first application') }}</h2><p>{{ __('An application groups logs from one service. Give it a name, then connect a source.') }}</p><livewire:account :welcome="true" key="welcome-account" /></section>
 @endif
 @include('console.activity')
 <section class="panel journal">

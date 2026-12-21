@@ -52,6 +52,8 @@ class SecurityCenter
         $row = $this->sessions()->get(['id', 'user_id'])->first(fn ($s) => hash_equals(hash('sha256', $s->id), $reference));
         abort_unless($row, 404);
         $this->sessions()->where('id', $row->id)->delete();
+        // Laravel uses one persistent login token per account.
+        DB::table('users')->where('id', $row->user_id)->update(['remember_token' => null]);
         Security::record('session.revoked', 'user:'.$row->user_id);
 
         return back()->with('toast', __('Session revoked'));

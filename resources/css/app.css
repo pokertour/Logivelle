@@ -654,3 +654,25 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
  .packing{gap:16px}
  .ring{width:100px}
 }
+
+/* Section markers and status readings */
+.cue[data-flux-icon],svg.cue{display:inline-block;width:1.12em;height:1.12em;vertical-align:-.2em;margin-inline-end:.38em;flex:none}
+.cue.green,.metrics .metric:first-child .tile{color:var(--accent)}
+.cue.blue,.metrics .metric:nth-child(2) .tile{color:light-dark(#2469aa,#86b8ff)}
+.cue.purple,.pipeline .metric:nth-child(4) .tile{color:light-dark(#5351bd,#a69bf9)}
+.cue.gold,.health .waiting,.metrics .metric:nth-child(3) .tile{color:light-dark(#99530b,#f5b569)}
+.health h3{margin:0 0 9px}
+.health .reading-grid>div{display:grid;grid-template-rows:subgrid;grid-row:span 2;align-items:start}
+.health .reading-grid dd{font-size:clamp(15px,1.85cqw,21px)}
+.health-warning{display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid color-mix(in srgb,currentColor 32%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);border-radius:8px}
+.access .remember-choice{display:flex;align-items:center;gap:9px;width:fit-content;cursor:pointer;font-size:14px}
+@media(max-width:640px){
+ .metrics .metric{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px}
+ .metrics .metric .tile{display:flex;width:17px;height:17px}
+ .metrics .metric .tile svg{width:100%;height:100%}
+}
+@media(display-mode:standalone){
+ /* Leave room below the system status overlay in installed apps. */
+ main>header.line,body>header.line{padding-top:calc(24px + env(safe-area-inset-top,0px));background:var(--paper)}
+}
+.ios-installed :is(main,body)>header.line{padding-top:calc(24px + env(safe-area-inset-top,0px));background:var(--paper)}

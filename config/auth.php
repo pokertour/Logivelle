@@ -40,6 +40,7 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
+            'remember' => 60 * 24 * 30,
             'provider' => 'users',
         ],
     ],

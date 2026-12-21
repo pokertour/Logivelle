@@ -1,5 +1,5 @@
 @if($canManage && $streams->count())
-<section class="card space-y-4"><h2>{{ __('New monitor') }}</h2>
+<section class="card space-y-4"><h2><flux:icon.plus-circle class="cue green"/>{{ __('New monitor') }}</h2>
 <form wire:submit="addMonitor" class="ops-form">
 <label>{{ __('Name') }}<input class="ctrl" maxlength="60" wire:model="name" required></label>
 <label>{{ __('Stream') }}<select class="ctrl" wire:model="stream" required><option value="">—</option>
@@ -24,7 +24,7 @@
 @endif
 <p class="muted">{{ __('Checked every minute. Enable monitor alerts on your personal channels.') }} <x-link href="/notifications">{{ __('Notifications') }} →</x-link></p>
 <section class="card space-y-4" wire:poll.visible.60s>
-<h2>{{ __('Monitors & rules') }} · {{ count($monitors) }}</h2>
+<h2><flux:icon.heart class="cue green"/>{{ __('Monitors & rules') }} · {{ count($monitors) }}</h2>
 @forelse($monitors as $m)
 <div class="person line flex-wrap" wire:key="monitor-{{ $m->id }}">
 <div><b>{{ $m->name }}</b> · {{ $streams[$m->stream_id]->name }}

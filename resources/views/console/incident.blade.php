@@ -1,7 +1,7 @@
 @php($id=$selected->issue_id)
 <section class="incident space-y-4">
 <div class="line flex-wrap">
-<h2>Incident #{{ $id }}</h2>
+<h2><flux:icon.exclamation-triangle class="cue gold"/>Incident #{{ $id }}</h2>
 <div class="flex items-center gap-3">
 @if($selected->regression)<b class="text-rose-500">{{ __('Regression') }}</b>@endif
 <span class="state {{ $selected->status }}">{{ $states[$selected->status] }}</span>

@@ -1,6 +1,6 @@
 <div class="space-y-4" data-panel>
 <div x-data="{query:''}" class="space-y-4">
-<div class="line flex-wrap gap-3"><h2>Applications · {{ $apps->count() }}</h2>
+<div class="line flex-wrap gap-3"><h2><flux:icon.squares-2x2 class="cue blue"/>Applications · {{ $apps->count() }}</h2>
 <input type="search" class="ctrl" x-model="query" aria-label="{{ __('Search applications') }}" placeholder="{{ __('Search applications') }}"></div>
 @foreach($apps as $app)
 <section wire:key="app-{{ $app->id }}" class="card space-y-4" x-show="$el.dataset.search.includes(query.trim().toLowerCase())" data-search="{{ mb_strtolower($app->name) }}">

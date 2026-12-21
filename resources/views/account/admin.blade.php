@@ -1,6 +1,6 @@
 <div class="space-y-4" data-panel>
 <section class="card space-y-3">
-<h2>{{ __('Invite a user') }}</h2>
+<h2><flux:icon.user-plus class="cue green"/>{{ __('Invite a user') }}</h2>
 <p class="muted">{{ __('The recipient chooses a password. Links expire after 48 hours.') }}</p>
 <form data-panel-form data-clear action="/admin/invitations" method="post" class="flex flex-wrap gap-2">@csrf
 <input name="email" type="email" class="ctrl grow min-w-0" aria-label="{{ __('Email address') }}" placeholder="alex@example.org" required>
@@ -17,7 +17,7 @@
 @endif
 </section>
 @if($pending->isNotEmpty())
-<section class="card space-y-4"><h2>{{ __('Invitations') }}</h2>
+<section class="card space-y-4"><h2><flux:icon.envelope class="cue blue"/>{{ __('Invitations') }}</h2>
 @foreach($pending as $invite)
 <div class="line flex-wrap"><div class="min-w-0 break-all">{{ $invite->email }}
 @if($invite->project_id)<p>{{ $projects[$invite->project_id] }} · {{ __(['admin'=>'Application administrator','reader'=>'Reader','developer'=>'Developer'][$invite->role]) }}</p>@endif<p class="muted">{{ $invite->expires_at <= now()->toDateTimeString()?__('Expired'):__('Expires') }} · {{ $invite->expires_at }} UTC</p></div>
@@ -28,7 +28,7 @@
 </section>
 @endif
 <section wire:key="directory" class="card" x-data="{query:''}">
-<div class="line flex-wrap gap-3"><h2>{{ __('Users') }} · {{ $users->count() }}</h2>
+<div class="line flex-wrap gap-3"><h2><flux:icon.users class="cue blue"/>{{ __('Users') }} · {{ $users->count() }}</h2>
 <input type="search" class="ctrl" x-model="query" placeholder="{{ __('Search users') }}" aria-label="{{ __('Search users') }}"></div>
 @foreach($users as $user)
 <div class="person line flex-wrap gap-3" x-show="$el.dataset.search.includes(query.trim().toLowerCase())" data-search="{{ mb_strtolower($user->name.' '.$user->email) }}">

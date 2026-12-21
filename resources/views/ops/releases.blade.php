@@ -1,5 +1,5 @@
 <section class="card space-y-4">
-<h2>{{ __('Deployments') }} · UTC</h2>
+<h2><flux:icon.rocket-launch class="cue blue"/>{{ __('Deployments') }} · UTC</h2>
 <details><summary>{{ __('Record a deployment') }}</summary>
 <p class="muted">{{ __('Bearer example for standard direct streams. For signed deployments use the deployment path and exact body when signing.') }}</p>
 <pre>POST /api/v1/deployments
@@ -12,7 +12,7 @@ Content-Type: application/json
 @endforeach
 </section>
 <section class="card space-y-3">
-<h2>{{ __('Events by release') }}</h2><p class="muted">{{ __('Errors include critical and higher levels. Select a release to inspect retained events.') }}</p>
+<h2><flux:icon.tag class="cue blue"/>{{ __('Events by release') }}</h2><p class="muted">{{ __('Errors include critical and higher levels. Select a release to inspect retained events.') }}</p>
 @forelse($releases as $version)
 @php($query = sprintf('release:"%s" env:"%s"', $version->release_name, $version->environment))
 <x-link class="person line flex-wrap" :href="'/'.$project.'/ops/tail?q='.rawurlencode($query)">

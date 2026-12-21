@@ -2,9 +2,9 @@
 @php($user=auth()->user())
 @php($required=$user->admin && \App\Security::policy()->admin_mfa)
 @if($required)<p class="muted">{{ __('Two-factor authentication is required for administrators.') }}</p>@endif
-<h2>{{ __('Security') }}</h2>
+<h2><flux:icon.shield-check class="cue purple"/>{{ __('Security') }}</h2>
 <section class="card space-y-4">
-<div class="line"><h2>{{ __('Two-factor authentication') }}</h2><span class="state {{ $user->hasEnabledTwoFactorAuthentication()?'resolved':'ignored' }}">{{ $user->hasEnabledTwoFactorAuthentication()?__('Enabled'):__('Disabled') }}</span></div>
+<div class="line"><h2><flux:icon.shield-check class="cue purple"/>{{ __('Two-factor authentication') }}</h2><span class="state {{ $user->hasEnabledTwoFactorAuthentication()?'resolved':'ignored' }}">{{ $user->hasEnabledTwoFactorAuthentication()?__('Enabled'):__('Disabled') }}</span></div>
 @if(!$user->two_factor_secret)
 <p>{{ __('Use an authenticator app to protect password and SSO sign-ins.') }}</p>
 <form action="{{ route('two-factor.enable') }}" method="post">@csrf<button class="btn primary">{{ __('Set up 2FA') }}</button></form>
@@ -28,7 +28,7 @@
 @endif
 @endif
 </section>
-<section class="card space-y-4"><h2>{{ __('Linked accounts') }}</h2>
+<section class="card space-y-4"><h2><flux:icon.link class="cue green"/>{{ __('Linked accounts') }}</h2>
 @forelse($providers->filter(fn($p)=>$p->enabled||$linked->contains($p->id)) as $p)
 <div class="line"><b>{{ $p->driver==='github'?'GitHub':'OpenID Connect' }}</b>
 <form method="post" action="/identity/{{ $p->driver }}">@csrf

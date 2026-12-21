@@ -1,6 +1,6 @@
 <div class="space-y-4" data-panel>
 <section class="card space-y-3">
-<div class="line flex-wrap"><h2>Agents · {{ $agents->count() }}</h2>
+<div class="line flex-wrap"><h2><flux:icon.server class="cue blue"/>Agents · {{ $agents->count() }}</h2>
 <a class="btn" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} <flux:icon.arrow-top-right-on-square class="size-4"/></a></div>
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
 <p class="muted">{{ __('Hybrid enrollment requires Agent 0.6+ and OpenSSL 3.5+ on both hosts.') }}</p>
