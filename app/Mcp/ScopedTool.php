@@ -45,6 +45,19 @@ abstract class ScopedTool extends Tool
             return Response::error('Application unavailable');
         }
         $events = Operations::events($project)->where('s.deleting', false);
+        if ($this instanceof Diagnostics) {
+            if (!$user->admin && !DB::table('members')->where('project_id',$project)->where('user_id',$user->id)->whereIn('role',['admin','developer'])->exists()) {
+                return Response::error('Forbidden');
+            }
+            $rows = DB::table('agent_routes as r')->join('streams as s','s.id','r.stream_id')->join('agents as a','a.id','r.agent_id')
+                ->where('s.project_id',$project)->where('s.deleting',false)->orderBy('r.id')->limit(50)
+                ->get(['a.name as agent','a.seen','s.name as stream','r.source','r.health','r.diagnostics']);
+            foreach ($rows as $row) {
+                $row->health = json_decode($row->health??'null');
+                $row->diagnostics = array_slice(json_decode($row->diagnostics??'{}',true)['events']??[],0,5);
+            }
+            return Response::json($rows);
+        }
         if ($this instanceof Streams) {
             return Response::json(DB::table('streams')->where('project_id', $project)->where('deleting', false)->orderBy('name')->get(['id', 'name', 'preset']));
         }

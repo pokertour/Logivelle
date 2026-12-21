@@ -705,3 +705,7 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .agent-options[open]>summary{border-bottom:1px solid var(--line)}
 .agent-options legend{font-weight:600}
 .agent-options label .ctrl{margin-top:5px}
+.diag-timeline>div+div{border-top:1px solid var(--line)}
+.diag-timeline time{font-variant-numeric:tabular-nums}
+.diag-timeline .state{white-space:normal}
+.diag-timeline .text-amber-500:before{background:#e8ab43}

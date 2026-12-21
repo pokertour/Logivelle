@@ -15,14 +15,14 @@ self.addEventListener('fetch', event => {
 
 function destination(data) {
     return Number.isSafeInteger(data?.project) && data.project > 0
-        ? '/' + data.project + (data.monitor === true ? '/ops/monitors' : '') : '/';
+        ? '/' + data.project + (data.agent === true ? '/agents' : data.monitor === true ? '/ops/monitors' : '') : '/';
 }
 
 self.addEventListener('push', event => {
     let data;
     try { data = event.data?.json(); } catch {}
     event.waitUntil(self.registration.showNotification('Logivelle', {
-        body: data?.body || 'Logivelle', icon:'/app-icon.png', data:{project:data?.project, monitor:data?.monitor}
+        body: data?.body || 'Logivelle', icon:'/app-icon.png', data:{project:data?.project, monitor:data?.monitor, agent:data?.agent}
     }));
 });
 self.addEventListener('notificationclick', event => {

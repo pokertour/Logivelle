@@ -19,7 +19,7 @@ class Agents
     public function index()
     {
         abort_unless(auth()->user()->admin, 403);
-        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'catalog', 'ignored', 'desired_config', 'reported_config', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to', 'signing_key', 'enroll_until', 'pq_key']);
+        $agents = DB::table('agents')->orderBy('name')->get(['id', 'name', 'version', 'inventory', 'catalog', 'diagnostics', 'ignored', 'desired_config', 'reported_config', 'seen', 'queued', 'dropped', 'policy', 'hour', 'weekday', 'updater', 'dedicated_to', 'signing_key', 'enroll_until', 'pq_key']);
         $routes = DB::table('agent_routes')->get()->groupBy('agent_id');
         $streams = DB::table('streams as s')->join('projects as p', 'p.id', 's.project_id')->where('s.deleting', false)->orderBy('p.name')->orderBy('s.name')->get(['s.id', 's.name', 'p.name as project'])->keyBy('id');
 
@@ -34,7 +34,7 @@ class Agents
     public function save(Request $request)
     {
         abort_unless(auth()->user()->admin, 403);
-        $action = $request->validate(['action' => 'required|in:create,rotate,revoke,route,pause,resume,remove,ignore,restore'])['action'];
+        $action = $request->validate(['action' => 'required|in:create,rotate,revoke,route,pause,resume,remove,ignore,restore,diagnose'])['action'];
         $hybrid = $request->boolean('hybrid');
         if ($hybrid && ! HybridSignature::available()) {
             throw ValidationException::withMessages(['hybrid' => __('OpenSSL 3.5+ required')]);
@@ -92,7 +92,9 @@ class Agents
             } else {
                 $route = DB::table('agent_routes')->where('agent_id', $id)->where('id', $request->integer('route'));
                 abort_unless($route->exists(), 404);
-                if ($action === 'remove') {
+                if ($action === 'diagnose') {
+                    $route->increment('probe');
+                } elseif ($action === 'remove') {
                     $route->delete();
                 } else {
                     $route->update(['enabled' => $action === 'resume']);
@@ -124,6 +126,7 @@ class Agents
         foreach ($data['health'] ?? [] as $health) {
             DB::table('agent_routes')->where('agent_id', $agent->id)->where('id', $health['id'])->update(['health' => json_encode($health)]);
         }
+        $receipt = $request->has('diagnostics') ? \App\CollectorDiagnostics::receive($agent->id,$request->array('diagnostics')) : null;
         $job = Fleet::sync($agent, $data);
         if (($job['kind'] ?? null) === 'update') {
             $release = Instance::get('agent_release');
@@ -132,6 +135,6 @@ class Agents
             }
         }
 
-        return ['runtime_settings'=>array_intersect_key(AgentSettings::current($agent),array_flip(['values','revision'])),'job' => $job, 'agent' => $agent->id, 'routes' => DB::table('agent_routes')->where('agent_id', $agent->id)->get(['id', 'source', 'enabled', 'generation', 'probe', 'channel', 'history'])];
+        return ['diagnostic_receipt'=>$receipt,'runtime_settings'=>array_intersect_key(AgentSettings::current($agent),array_flip(['values','revision'])),'job' => $job, 'agent' => $agent->id, 'routes' => DB::table('agent_routes')->where('agent_id', $agent->id)->get(['id', 'source', 'enabled', 'generation', 'probe', 'channel', 'history'])];
     }
 }

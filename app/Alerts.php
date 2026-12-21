@@ -34,20 +34,20 @@ class Alerts
         }
     }
 
-    public static function send($sub, bool $test = false, string $label = 'New error', ?string $monitor = null): bool
+    public static function send($sub, bool $test = false, string $label = 'New error', ?string $monitor = null, bool $agent = false): bool
     {
         $user = User::find($sub->user_id);
         if (! $user || ! ($project = self::projects($user)->find($sub->project_id))) {
             return false;
         }
         $locale = $user->locale ?? 'fr';
-        $text = ($test ? 'Logivelle · Test' : __($label, [], $locale).($monitor !== null ? ' · '.$monitor : '')).' · '.$project->name.' · '.rtrim(config('app.url'), '/').'/'.$project->id.($monitor !== null ? '/ops/monitors' : '');
+        $text = ($test ? 'Logivelle · Test' : __($label, [], $locale).($monitor !== null ? ' · '.$monitor : '')).' · '.$project->name.' · '.rtrim(config('app.url'), '/').'/'.$project->id.($agent ? '/agents' : ($monitor !== null ? '/ops/monitors' : ''));
         try {
             $config = decrypt($sub->settings);
             $http = Http::withoutRedirecting()->connectTimeout(2)->timeout(5);
             $channel = str_starts_with($sub->channel, 'push:') ? 'push' : $sub->channel;
             $success = match ($channel) {
-                'push' => app(BrowserPush::class)->deliver($sub, $config, $test ? __('Test notification', [], $locale) : __($label, [], $locale), $monitor !== null),
+                'push' => app(BrowserPush::class)->deliver($sub, $config, $test ? __('Test notification', [], $locale) : __($label, [], $locale), $monitor !== null, agent: $agent),
                 'email' => (config('mail.default') === 'array' || Instance::mailEnabled()) && \App\Instance::raw($text, fn ($m) => $m->to($user->email)->subject('Logivelle')) !== null,
                 'telegram' => $http->post('https://api.telegram.org/bot'.$config['password'].'/sendMessage', ['chat_id' => $config['chat'], 'text' => $text, 'disable_web_page_preview' => true])->json('ok') === true,
                 'ntfy' => $http->withToken($config['password'])->withBody($text, 'text/plain')->post('https://ntfy.sh/'.$config['topic'])->successful(),

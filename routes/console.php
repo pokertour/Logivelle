@@ -94,3 +94,5 @@ Artisan::command('logivelle:index-fields {--limit=10000}', function () {
     return $failed ? 1 : 0;
 });
 Schedule::command('passport:purge --hours=768')->daily();
+
+Schedule::call(fn () => \App\CollectorDiagnostics::check())->name('collector-diagnostics')->everyMinute()->withoutOverlapping(10);

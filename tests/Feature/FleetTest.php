@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\AgentSettings;
+use App\CollectorDiagnostics;
 use App\Fleet;
 use App\Instance;
 use App\Models\User;
@@ -126,6 +127,57 @@ class FleetTest extends TestCase
         $this->post('/1/agents', ['agent' => 1, 'action' => 'move', 'route' => 1, 'stream' => 1])->assertForbidden();
     }
 
+    public function test_diagnostics_are_acked_scoped_and_deduplicated(): void
+    {
+        $event = ['uid' => str_repeat('a', 32), 'route' => 1, 'at' => time(), 'kind' => 'file', 'code' => 'denied', 'count' => 0];
+        $events = [$event, ['uid' => str_repeat('b', 32), 'route' => 2, 'code' => 'missing'] + $event];
+        $diagnostics = compact('events') + ['eta' => 60, 'oldest' => time(), 'lost' => 4, 'total' => 8];
+        foreach ([1, 2] as $i) {
+            $this->sync(compact('diagnostics'))->assertOk()->assertJsonPath('diagnostic_receipt', str_repeat('b', 32));
+        }
+        $this->assertCount(2, json_decode(DB::table('agents')->find(1)->diagnostics)->events);
+        $this->assertCount(1, json_decode(DB::table('agent_routes')->find(1)->diagnostics)->events);
+        $this->get('/admin/agents')->assertOk()->assertSee('namei -l')->assertSee('1 min');
+        $this->post('/admin/agents', ['agent' => 1, 'route' => 1, 'action' => 'diagnose'])->assertRedirect();
+        $this->assertDatabaseHas('agent_routes', ['id' => 1, 'probe' => 1]);
+        $this->post('/admin/agents', ['agent' => 2, 'route' => 1, 'action' => 'diagnose'])->assertNotFound();
+        $this->sync(['diagnostics' => ['events' => [['code' => 'secret'] + $event]] + $diagnostics])->assertUnprocessable();
+        $member = User::factory()->create();
+        DB::table('members')->insert(['user_id' => $member->id, 'project_id' => 1, 'role' => 'developer']);
+        $this->actingAs($member)->get('/1/agents')->assertOk()->assertSee('namei -l')->assertDontSee('source2')->assertDontSee('1 min');
+        $this->get('/2/agents')->assertForbidden();
+        DB::table('members')->update(['role' => 'reader']);
+        $this->get('/1/agents')->assertOk()->assertDontSee('namei -l');
+    }
+
+    public function test_diagnostic_thresholds_recovery_and_subscription_scope(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+        $admin = auth()->id();
+        $user = User::factory()->create();
+        DB::table('members')->insert(['user_id' => $user->id, 'project_id' => 1, 'role' => 'developer']);
+        foreach ([$admin, $user->id] as $uid) {
+            DB::table('subscriptions')->insert(['project_id' => 1, 'user_id' => $uid, 'monitor_alerts' => true, 'critical' => false, 'channel' => 'telegram', 'settings' => encrypt(['password' => 'fake', 'chat' => '123'])]);
+        }
+        $report = ['revision' => 0, 'values' => AgentSettings::DEFAULTS, 'standby' => [], 'ceiling' => 100, 'used' => 75];
+        $health = [['id' => 1, 'status' => 'denied', 'queued' => 0, 'probe' => 0]];
+        $this->sync(['runtime_settings' => $report, 'health' => $health])->assertOk();
+        CollectorDiagnostics::check();
+        CollectorDiagnostics::check();
+        Http::assertSentCount(1);
+        $this->travel(6)->minutes();
+        $this->sync(['runtime_settings' => ['used' => 90] + $report, 'health' => $health])->assertOk();
+        CollectorDiagnostics::check();
+        Http::assertSentCount(4);
+        $health[0]['status'] = 'running';
+        $this->sync(['runtime_settings' => ['used' => 0] + $report, 'health' => $health])->assertOk();
+        CollectorDiagnostics::check();
+        Http::assertSentCount(7);
+        $this->travel(6)->minutes();
+        CollectorDiagnostics::check();
+        Http::assertSentCount(8);
+    }
+
     public function test_admin_config_is_scoped_validated_and_acknowledged(): void
     {
         $path = '/admin/agents/1/settings';
@@ -149,7 +201,7 @@ class FleetTest extends TestCase
         $this->assertSame('Applied', AgentSettings::status($agent()));
         $this->post($path, ['operation' => 'rollback', 'revision' => 1])->assertRedirect();
         $sync($report)->assertJsonPath('runtime_settings.revision', 2)->assertJsonPath('runtime_settings.values.interval', 15);
-        $this->get('/admin/agents')->assertOk()->assertSee('v0.10.0')->assertSee('DOCKER_GID')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
+        $this->get('/admin/agents')->assertOk()->assertSee('v0.11.0')->assertSee('DOCKER_GID')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
         $this->post($path, ['operation' => 'restore', 'revision' => 2, 'target' => 1])->assertRedirect();
         $this->assertSame(3, AgentSettings::current($agent())['revision']);
         $this->assertSame('staging', AgentSettings::current($agent())['values']['environment']);

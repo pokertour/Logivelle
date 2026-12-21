@@ -57,14 +57,14 @@ class BrowserPush
         return response()->json(['saved' => true]);
     }
 
-    public function deliver($sub, array $settings, string $body, bool $monitor, ?ClientInterface $client = null): bool
+    public function deliver($sub, array $settings, string $body, bool $monitor, ?ClientInterface $client = null, bool $agent = false): bool
     {
         if (! preg_match(self::ENDPOINT, $settings['endpoint'])) {
             return false;
         }
         $web = new WebPush(['VAPID' => self::keys() + ['subject' => config('app.url')]], ['TTL' => 300],
             $client ?? new Client(['allow_redirects' => false, 'connect_timeout' => 2, 'timeout' => 5]), logger: new NullLogger);
-        $payload = json_encode(['body' => $body, 'project' => (int) $sub->project_id, 'monitor' => $monitor], JSON_THROW_ON_ERROR);
+        $payload = json_encode(['body' => $body, 'project' => (int) $sub->project_id, 'monitor' => $monitor] + ($agent ? ['agent'=>true] : []), JSON_THROW_ON_ERROR);
         $report = $web->sendOneNotification(Subscription::create($settings + ['contentEncoding' => 'aes128gcm']), $payload);
         if ($report->isSubscriptionExpired()) {
             DB::table('subscriptions')->where('channel', $sub->channel)->where('user_id', $sub->user_id)->delete();

@@ -13,12 +13,13 @@
 <div class="line flex-wrap"><b class="break-all">{{ $rule->source }} → {{ $streams[$rule->stream_id]??'—' }}</b>
 <span>{{ !$rule->enabled?__('Paused'):__('Enabled') }}</span></div>
 @if($role!=='reader')
+@include('account.collector-log',['target'=>$rule,'host'=>false])
 <div class="vitals">
 @foreach(['Collector'=>__($health['status']??'Unknown'),'Queued logs'=>$health['queued']??'—','Last delivery'=>!empty($health['sent'])?gmdate('Y-m-d H:i:s',$health['sent']).' UTC':'—'] as $label=>$value)
 <div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>
 @endforeach
 </div>
-@if(($health['probe']??0)<$rule->probe)<p>{{ __('Diagnostic pending') }}</p>@endif
+@if(($health['probe']??0)<$rule->probe)<p @if($online && $rule->enabled) wire:poll.5s @endif>{{ __('Diagnostic pending') }}</p>@endif
 @if(version_compare($agent->version??'0','0.3.0','>='))
 <form data-panel-form method="post" class="flex flex-wrap gap-2">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">

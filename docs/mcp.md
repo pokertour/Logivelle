@@ -42,3 +42,7 @@ For instance administrators, `list_sources` with integer `agent_id` also returns
 In central mode, `reported.central` is true. The same instance-admin-only tool includes up to 20 prior server revisions in `desired.history`. Compare revision and values against the last report and check the host's last contact before assuming that an offline machine is current. Installation commands and enrollment secrets are deliberately excluded.
 
 Reader checkpoints remain private to the managed agent. They contain host identifiers and internal positions with no new server-side action or query, so the existing MCP schema and permissions are unchanged.
+
+### Collector diagnostics
+
+`agent_diagnostics` takes one required integer `application_id`. Instance admins and current project administrators or developers can inspect up to 50 assigned routes, their last reported health and five recent events per route. Readers and non-members have no diagnostic access. No global queue figures, unrelated sources, command output or credentials are returned. The existing instance-admin-only `list_sources(agent_id)` also includes the host diagnostic history and buffer indicators. Running a probe and changing permissions are not MCP operations.

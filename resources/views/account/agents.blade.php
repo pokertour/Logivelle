@@ -53,14 +53,19 @@ $rules=$routes->get($agent->id,collect());
 <div><small>{{ __($label) }}</small><strong>{{ $value }}</strong></div>
 @endforeach
 </div>
+@include('account.collector-log',['target'=>$agent,'host'=>true])
 @include('account.agent-settings')
 @include('account.agent-policy')
 @include('account.catalog')
 @foreach($rules as $rule)
 @php($destination=$streams->get($rule->stream_id))
+@php($health=json_decode($rule->health??'{}',true))
 <div wire:key="route-{{ $rule->id }}" class="person line flex-wrap gap-2">
 <div class="grow min-w-0 break-all"><b>{{ $rule->source }}</b> → {{ $destination?->project }} / {{ $destination?->name }}
-<p class="muted">{{ !$rule->enabled?__('Paused'):(in_array($rule->source,$inventory,true)?__('Detected'):__('Awaiting source')) }}</p></div>
+<p class="muted">{{ !$rule->enabled?__('Paused'):(in_array($rule->source,$inventory,true)?__('Detected'):__('Awaiting source')) }} · {{ __($health['status']??'Unknown') }}
+@if(($health['probe']??0)<$rule->probe) · <span @if($online && $rule->enabled) wire:poll.5s @endif>{{ __('Diagnostic pending') }}</span> @endif</p></div>
+<form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
+<button name="action" value="diagnose" class="btn" @disabled(!$rule->enabled)>{{ __('Run diagnostic') }}</button></form>
 <form data-panel-form method="post" class="flex flex-wrap gap-2">@csrf
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
 <input type="hidden" name="action" value="remove">
@@ -68,6 +73,7 @@ $rules=$routes->get($agent->id,collect());
 </form>
 <form data-panel-form method="post">@csrf<input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="route" value="{{ $rule->id }}">
 <button class="btn" name="action" value="{{ $rule->enabled?'pause':'resume' }}">{{ $rule->enabled?__('Pause'):__('Resume') }}</button></form>
+@include('account.collector-log',['target'=>$rule,'host'=>false])
 </div>
 @endforeach
 <details><summary>{{ __('Manual route') }}</summary>

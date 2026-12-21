@@ -55,6 +55,13 @@ class McpTest extends TestCase
         $call('get_event', ['application_id' => 1, 'event_id' => 1])->assertSee('Event1');
         $call('log_statistics', ['application_id' => 1])->assertSee('error');
         DB::table('agents')->insert(['name' => 'sensitive-machine', 'digest' => hash('sha256', 'agent-key')]);
+        foreach ([1, 2] as $i) {
+            DB::table('agent_routes')->insert(['agent_id' => 1, 'stream_id' => $i, 'source' => 'scoped-'.$i, 'diagnostics' => json_encode(['events' => [['code' => 'denied']]])]);
+        }
+        $call('agent_diagnostics', ['application_id' => 1])->assertSee('Forbidden')->assertDontSee('scoped-1');
+        DB::table('members')->update(['role' => 'developer']);
+        $call('agent_diagnostics', ['application_id' => 1])->assertSee('scoped-1')->assertSee('denied')->assertDontSee('scoped-2');
+        $call('agent_diagnostics', ['application_id' => 2])->assertSee('Application unavailable');
         $call('list_sources', [], 400)->assertDontSee('sensitive-machine');
         $call('list_sources', ['agent_id' => 1], 400)->assertDontSee('buffer_percent');
         DB::table('users')->where('id', $user->id)->update(['admin' => true]);

@@ -1,6 +1,7 @@
 <div class="space-y-4" data-panel>
 <h2><flux:icon.bell class="cue gold"/>{{ __('Notifications') }}</h2>
 <p>{{ __('Error alerts are grouped for five minutes. Monitor alerts are sent when a rule changes state.') }}</p>
+<p class="muted">{{ __('Monitor alerts also include agent incidents and recoveries for authorized sources. Only instance administrators receive host and buffer alerts.') }}</p>
 @include('account.push')
 <section class="card space-y-4">
 <h2><flux:icon.paper-airplane class="cue green"/>{{ __('My channels') }}</h2>
