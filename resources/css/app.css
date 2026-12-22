@@ -820,3 +820,64 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .geo-list button:focus-visible{outline-offset:-2px}
 .geo-map .maplibregl-popup-content{background:var(--paper);color:var(--ink);font:13px var(--mono);padding:10px}
 @container(max-width:580px){.geo-grid{grid-template-columns:minmax(0,1fr)}.geo-map{height:245px}.geo-list{height:auto;max-height:155px}}
+
+/* Sign-in and personal security */
+.verification,.account-prompt,.consent-actions{--action-width:21rem}
+.verification{position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;gap:14px;padding:clamp(22px,4vw,36px)}
+.verification-head{display:flex;width:100%;justify-content:center}
+.verification .shield{display:grid;place-items:center;width:54px;height:54px;color:var(--accent);border-radius:16px;background:var(--wash);border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}
+.verification :is(h1,h2){font-size:clamp(17px,3vw,20px);line-height:1.35;letter-spacing:-.4px}
+.verification p{max-width:48ch;line-height:1.65}
+.verification .state{padding:4px 11px;background:var(--soft);border:1px solid var(--line);border-radius:99px}
+.verification form:not(.languages),.verification details{display:grid;gap:12px;width:min(100%,var(--action-width));margin-inline:auto}
+.verification form:not(.languages),.account-prompt .btn{margin-top:5px}
+.verification form:not(.languages) :is(.ctrl,.btn),.account-prompt .btn,.consent-actions .btn{width:100%;min-height:44px}
+.verification label{display:grid;gap:8px;color:var(--muted)}
+.verification .ctrl.otp{font:500 22px var(--mono);letter-spacing:.34em;text-indent:.34em;text-align:center;min-height:50px;color:var(--ink);background:var(--bg)}
+.verification .disable-factor{color:light-dark(#a82037,#ff9aa6)}
+.qr-block{padding:14px;border-radius:10px;background:white;width:min(100%,210px)}
+.qr-block svg{display:block;width:100%;height:auto}
+.recovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:7px}
+.recovery-grid li{padding:9px 3px;border:1px solid var(--line);background:var(--bg);font:12px var(--mono);border-radius:6px;user-select:all;overflow-wrap:anywhere}
+.consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.account-prompt :is(h1,h2,p){text-align:center}
+.account-prompt{margin-top:clamp(24px,8vh,80px)}
+.widget-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px}
+.widget-choices label{padding:8px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.widget-choices label:has(:checked){background:color-mix(in srgb,var(--wash) 45%,var(--paper));border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.admin-sections>button{display:none}
+
+/* Common action sizing and mobile navigation */
+.btn:not(.nav){line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.btn:disabled{opacity:.62;cursor:not-allowed}
+.btn:not(.primary):enabled:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+:where(.preferences,.content) .card{border-radius:9px}
+:where(.preferences,.content) :is(form,.line,fieldset)>.ctrl{min-width:0;max-width:100%}
+:where(.preferences,.content) .line>h2{min-width:0;overflow-wrap:anywhere}
+.preferences :is(form.card,form.space-y-3,form.space-y-4,form.space-y-5)>.btn:last-child:not(:first-child){margin-inline-start:auto}
+.preferences .card>form.flex.flex-wrap{align-items:flex-end}
+@media(max-width:900px){
+ .admin-sections>button{display:flex;width:100%;gap:10px;min-height:44px;color:var(--accent)}
+ .admin-sections>button span{flex:1;text-align:left}
+ .admin-sections.is-open>button svg:last-child{transform:rotate(180deg)}
+ .admin-sections:not(.is-open) .subnav{display:none}
+ .admin-sections.is-open .subnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px;gap:4px;margin-top:6px}
+ .admin-sections .subnav a{white-space:normal;overflow-wrap:anywhere;padding:10px;border:none;border-radius:5px}
+ .admin-sections .subnav a[aria-current]{background:var(--wash)}
+}
+@media(max-width:600px){
+ .preferences{padding-inline:3.5%;margin-top:18px}
+ .preferences:not(.admin-page)>.subnav,.ops>.subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}
+ .ops>.subnav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(.ops,.preferences) .subnav a{font-size:12px;text-align:center;padding:11px 3px;white-space:normal;overflow-wrap:anywhere}
+ .preferences form:is(.card,.space-y-3,.space-y-4,.space-y-5)>.btn:last-child,.preferences form[data-panel-form].flex.flex-wrap>.ctrl{width:100%}
+ .preferences form.flex.flex-wrap>.btn:only-of-type{flex-grow:1}
+ .preferences form>.flex.gap-2:has(>.btn.primary){flex-wrap:wrap}
+ .preferences form>.flex.gap-2>.btn.primary{flex:1}
+ .content>.line:first-child>.btn:only-of-type{min-height:40px}
+ .access .panel{padding:20px}
+ .access .verification .shield{margin-top:-6px}
+ .preferences .verification form:not(.languages){width:100%}
+ .preferences .verification{padding-inline:16px}
+ .ops-form>.btn{min-height:42px}
+}

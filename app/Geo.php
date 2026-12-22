@@ -50,16 +50,6 @@ final class Geo
     {
         $path = self::path($type);
         clearstatcache(true);
-        $root = dirname($path);
-        if (is_dir($root) && ! is_executable($root)) {
-            return ['state' => 'Access denied'];
-        }
-        if (! is_file($path)) {
-            return ['state' => 'File not found'];
-        }
-        if (! is_readable($path)) {
-            return ['state' => 'Access denied'];
-        }
         try {
             $reader = self::reader($type);
             $date = gmdate('Y-m-d', (int) $reader->metadata()->buildEpoch);
@@ -67,7 +57,13 @@ final class Geo
 
             return ['state' => 'Ready', 'edition' => $date];
         } catch (\Throwable) {
-            return ['state' => 'Invalid or unreadable database'];
+            // Permission probes can disagree with the actual reader on mounted filesystems.
+            $root = dirname($path);
+            if ((is_dir($root) && ! is_executable($root)) || (is_file($path) && ! is_readable($path))) {
+                return ['state' => 'Access denied'];
+            }
+
+            return ['state' => is_file($path) ? 'Invalid or unreadable database' : 'File not found'];
         }
     }
 
@@ -133,6 +129,9 @@ final class Geo
         }
         $tmp = tempnam($root, 'db');
         try {
+            if ($root === '/data/geo' && is_file(base_path('.logivelle-container')) && fileowner($tmp) === 0) {
+                throw new \RuntimeException('Run GeoIP commands with docker compose exec -u www-data app php artisan.');
+            }
             if (! copy($source, $tmp)) {
                 throw new \RuntimeException;
             }

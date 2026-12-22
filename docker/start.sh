@@ -26,6 +26,7 @@ if [ "$mode" = web ] || [ "$mode" = standalone ]; then
     fi
     mkdir -p /data/archives
     chown www-data:www-data /data /data/archives
+    sh /app/docker/geo-permissions.sh || echo "Logivelle: cannot prepare /data/geo. Check volume ownership and mount permissions." >&2
     if [ "$DB_CONNECTION" = sqlite ]; then
         touch "$DB_DATABASE"
         for file in "$DB_DATABASE" "$DB_DATABASE"-wal "$DB_DATABASE"-shm "$DB_DATABASE"-journal; do

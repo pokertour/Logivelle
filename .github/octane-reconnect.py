@@ -42,6 +42,9 @@ if (DB::table("events")->count() !== 2500 || DB::table("events")->distinct()->co
 import urllib.request
 from pathlib import Path
 
+artisan(r"""
+if (!is_dir("/data/geo") || !is_writable("/data/geo") || (fileperms("/data/geo") & 0777) !== 0700) exit(1);
+""")
 for edition in ('city', 'asn'):
     artisan(r'''
 if (config("instance.geo") !== "/data/geo") exit(1);
@@ -66,3 +69,8 @@ artisan(r'''
 $fields=json_decode(DB::table("events")->where("message","geo-check")->value("facets"),true);
 if (($fields["geo.country_code"]??null)!=="SE" || ($fields["geo.asn"]??null)!=="AS29518") exit(1);
 ''')
+
+# Simulate a previous install performed by root and repair it without a download.
+subprocess.run(['docker','compose','exec','-T','-u','root','app','sh','-ec',
+    'chown root:root /data/geo /data/geo/GeoLite2-*.mmdb && sh /app/docker/geo-permissions.sh'],check=True)
+subprocess.run(['docker','compose','exec','-T','-u','www-data','app','php','artisan','geo:status'],check=True)

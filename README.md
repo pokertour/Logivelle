@@ -230,7 +230,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.27.1
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.27.2
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -430,6 +430,8 @@ Open **Administration → Security** to manage the instance with your authentica
 Open **My profile → Security** and confirm your local password. Keep a working local administrator account and back up APP_KEY. Provider secrets, TOTP secrets, recovery codes and personal channel settings are encrypted with that key.
 
 **Two-factor authentication.** Select **Set up 2FA**, scan the QR code with a TOTP app and enter the six-digit code. Save the recovery codes offline. Each works once. Regenerating replaces the entire set. Once confirmed, a second factor is required for password and SSO sign-ins.
+
+[Desktop sign-in challenge](docs/images/2fa-fr.png) · [Mobile sign-in challenge](docs/images/2fa-mobile-fr.png)
 
 **Instance administration.** Set APP_URL to the exact public HTTPS origin before registering a provider. **Administration → SSO** shows the exact callback to register. Enter the client ID and secret in the admin section and select **Save and enable**.
 

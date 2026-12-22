@@ -1,4 +1,7 @@
 {
+  "Live Tail": "En direct",
+  "Enter the six-digit code from your authenticator app.": "Saisissez le code à six chiffres de votre application d’authentification.",
+  "Enter one of your unused recovery codes.": "Saisissez un code de secours que vous n’avez pas encore utilisé.",
   "Ready": "Prête",
   "Access denied": "Accès refusé",
   "File not found": "Fichier introuvable",
