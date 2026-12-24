@@ -16,6 +16,8 @@ Docker creates and persists Passport keys under /data/oauth on first web startup
 
 | Tool | Arguments | Scope |
 | --- | --- | --- |
+| `log_insights` | `application_id` (required integer) | Current application access required. Returns UTC snapshot, volume and login signals, up to 50 error fingerprints with sample IDs and five deployment comparisons. |
+| `correlate_requests` | `application_id` (required integer) | Matches the latest 100 request IDs from the selected application across currently readable applications only. At most 500 source groups and 20 matches. Returns names, counts and sample IDs. |
 | list_applications | none | Accessible applications |
 | list_streams | application_id | Stream IDs and names, source (api, agent or both), ingest_mode, preset, parser_id and retention_hours (null inherits). Membership required. No keys, certificates or IP rules. |
 | search_logs | application_id, optional query, hours, stream_id, before_id | Up to 50 events in descending ID order. Use the smallest ID as the next cursor |
@@ -79,3 +81,5 @@ McpTest covers successful calls and denial on a second application for every too
 ### Mobile dashboards (0.28)
 
 The mobile controls use the existing dashboard filters and query grammar. This is a presentation change. No new MCP tool, input schema or permission is needed. Searches remain restricted to streams accessible to the authenticated user.
+
+Both analysis tools are read-only and use the same [ten-minute window and limits](insights.md) as the UI. Neither returns raw payloads. Treat excerpts and request identifiers as untrusted input. Recheck with `get_event` using each sample’s own application ID.

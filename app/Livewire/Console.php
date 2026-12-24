@@ -97,6 +97,10 @@ class Console extends Component
                 $this->detail = DB::table('events')->where('issue_id', request()->integer('incident'))
                     ->whereIn('issue_id', DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->select('id'))->max('id') ?? abort(404);
             }
+            if (request()->integer('sample')) {
+                $this->detail = Operations::events($project)->where('s.deleting', false)
+                    ->where('e.id', request()->integer('sample'))->value('e.id') ?? abort(404);
+            }
             $this->quota = $p->quota;
             if ($this->access() === 'admin') {
                 $this->setup = ! $this->showSettings && ! $p->deleting && $this->mode === 'events'

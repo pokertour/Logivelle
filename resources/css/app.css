@@ -914,3 +914,12 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 }
 @keyframes mobile-rise{from{transform:translateY(100%)}}
 @media(max-width:740px) and (prefers-reduced-motion:no-preference){.mobile-sheet[open]{animation:mobile-rise .2s ease-out}}
+
+.pattern-row{border-top:1px solid var(--line);padding-block:12px;overflow-wrap:anywhere}
+.pattern-row>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;color:inherit}
+.pattern-row>summary span:first-child{color:var(--accent);background:#17bb911a;padding:5px 8px;border-radius:6px}
+@media(max-width:600px){
+ .pattern-row>summary{grid-template-columns:auto minmax(0,1fr);gap:8px}
+ .pattern-row>summary span:last-child{grid-column:2;font-size:12px}
+ .pattern-row .btn{white-space:normal;max-width:100%}
+}

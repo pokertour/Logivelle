@@ -130,3 +130,5 @@ Artisan::command('geo:status', function () {
     }
     return $ok ? 0 : 1;
 });
+
+Schedule::call(fn () => \App\Insights::scan())->name('log-insights')->everyTenMinutes()->withoutOverlapping(15);

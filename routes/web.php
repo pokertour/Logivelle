@@ -122,3 +122,5 @@ Route::middleware(['auth','throttle:20,1,mcp-ui'])->controller(\App\Http\Control
 
 Route::post('/admin/agents/{agent}/settings', [\App\AgentSettings::class, 'save'])
     ->whereNumber('agent')->middleware(['auth','throttle:30,1,agent-settings']);
+
+Route::view('/{project}/insights', 'insights')->whereNumber('project')->middleware('auth');

@@ -4,7 +4,7 @@
 <div class="line"><x-link class="nav project grow min-w-0"  href="/{{ $p->id }}"><span class="avatar tone{{ $p->id%4 }}">{{ mb_strtoupper(mb_substr($p->name,0,1)) }}</span><span class="truncate">{{ $p->name }}</span></x-link>
 <button class="fold" @click="expanded=!expanded" :aria-expanded="expanded" aria-label="{{ $p->name }}"><flux:icon.chevron-down class="size-4"/></button></div>
 <nav x-cloak x-show="expanded" x-transition.opacity class="branch">
-@foreach(['ops/tail'=>'Live','incidents'=>'Incidents','agents'=>'Agents','pipeline'=>'Parsing & storage','settings'=>'Streams and settings'] as $path=>$label)
+@foreach(['ops/tail'=>'Live','incidents'=>'Incidents','insights'=>'Log insights','agents'=>'Agents','pipeline'=>'Parsing & storage','settings'=>'Streams and settings'] as $path=>$label)
 <x-link class="nav" href="/{{ $p->id }}/{{ $path }}">{{ __($label) }}</x-link>
 @endforeach
 <details @if(request()->is($p->id.'/ops/monitors',$p->id.'/ops/releases',$p->id.'/ops/volume',$p->id.'/data',$p->id.'/diagnostics')) open @endif>

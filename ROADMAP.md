@@ -34,6 +34,7 @@ A checked item has an implementation and a repeatable check. Open items do not h
 
 - [x] P3.0 · Local GeoIP enrichment, maps, country alerts and read-only MCP tools (0.27)
 - [x] P3.1 · Compact mobile dashboards, time and filter sheets (0.28)
+- [x] P3.2 · Local log insights, anomaly notices and scoped request correlation (0.29)
 
 - [ ] Cross-application correlation subject to the user's permissions
 - [ ] Volume anomaly detection and scheduled reports

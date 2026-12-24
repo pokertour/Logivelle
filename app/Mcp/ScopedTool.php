@@ -44,6 +44,12 @@ abstract class ScopedTool extends Tool
         if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
             return Response::error('Application unavailable');
         }
+        if ($this instanceof Insights) {
+            return Response::json(\App\Insights::report($user, $project));
+        }
+        if ($this instanceof Correlations) {
+            return Response::json(['correlations' => \App\Insights::correlations($user, $project)]);
+        }
         $events = Operations::events($project)->where('s.deleting', false);
         if ($this instanceof Diagnostics) {
             if (!$user->admin && !DB::table('members')->where('project_id',$project)->where('user_id',$user->id)->whereIn('role',['admin','developer'])->exists()) {

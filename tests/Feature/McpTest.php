@@ -46,6 +46,16 @@ class McpTest extends TestCase
         $headers = ['Authorization' => 'Bearer '.$token];
         $this->postJson('/mcp', $list, $headers)->assertOk()->assertSee('search_logs')->assertDontSee('list_sources');
         $call = fn ($name, $arguments, $status = 200) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => compact('name', 'arguments')], $headers)->assertStatus($status);
+        DB::table('events')->update(['request_id'=>'shared-test']);
+        $call('log_insights',['application_id'=>1])->assertSee('Event1')->assertDontSee('Event2');
+        $call('correlate_requests',['application_id'=>1])->assertSee('correlations')->assertDontSee('Stream2');
+        foreach (['log_insights','correlate_requests'] as $name) {
+            $call($name,['application_id'=>2])->assertSee('Application unavailable');
+        }
+        DB::table('members')->insert(['user_id'=>$user->id,'project_id'=>2,'role'=>'reader']);
+        $call('correlate_requests',['application_id'=>1])->assertSee('Stream2')->assertSee('shared-test');
+        DB::table('members')->where('project_id',2)->delete();
+        $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');
         DB::table('events')->where('id',1)->update(['facets'=>json_encode(['geo.country_code'=>'SE','geo.asn'=>'AS29518','geo.private'=>'false','context.hidden'=>'privateField'])]);
         foreach (['geo_distribution'=>'SE','geo_top_countries'=>'SE','geo_top_asn'=>'AS29518','geo_search'=>'Event1'] as $tool=>$expected) {
             $call($tool,['application_id'=>1,'query'=>'geo.country_code:SE'])->assertSee($expected)->assertDontSee('privateField');
