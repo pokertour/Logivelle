@@ -88,3 +88,7 @@ Both analysis tools are read-only and use the same [ten-minute window and limits
 ### Dashboard comparison (0.31)
 
 `log_statistics` accepts an optional boolean `compare` (default false). When enabled, `current` and `previous` contain `total`, `groups_count`, `pending` and `errors` for adjacent equal UTC windows using the same application, stream and query filters. Both respect live OAuth membership. Pending uses the current status of incidents in each window. The existing top groups describe the current interval. Saved widths, pins and comparison preferences are available in `list_dashboards` settings under its existing owner or application sharing rules. TV playback is a local display action with no MCP write surface.
+
+### Search and archive performance (0.32)
+
+Exact HTTP status predicates in existing search, statistics and geographic tools reuse the SQLite status index. Tool schemas, application permissions and archive retrieval limits are unchanged. Benchmarks are local development commands with synthetic input and have no MCP access.

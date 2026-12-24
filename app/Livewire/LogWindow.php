@@ -108,7 +108,10 @@ trait LogWindow
         if ($from) {
             $query->whereBetween('e.received', [$from, $to]);
         }
-        foreach (['e.parse_state' => $this->parseState, 'e.release_name' => $this->releaseFilter, 'e.http_status' => $this->httpCode] as $column => $value) {
+        if ($this->httpCode !== '') {
+            \App\Explorer::statusFilter($query, $this->httpCode);
+        }
+        foreach (['e.parse_state' => $this->parseState, 'e.release_name' => $this->releaseFilter] as $column => $value) {
             if ($value !== '') {
                 $query->where($column, $value);
             }

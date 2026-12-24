@@ -259,11 +259,18 @@ class Archive
                 foreach ($issues as $row) {
                     DB::table('issues')->where('id', $row->issue_id)->whereNull('summary')->update(['summary' => $row->message]);
                 }
-                foreach ($chunk as $event => $payload) {
-                    $written = DB::table('events')->where('id', $event)->whereNull('block_id')->update(['block_id' => $id, 'payload' => '', 'message' => '', 'json_bytes' => strlen($payload)]);
-                    if (! $written) {
-                        throw new RuntimeException('Event changed during compaction');
-                    }
+                // MariaDB evaluates assignments left-to-right. Measure before clearing payload.
+                $length = DB::getDriverName() === 'sqlite'
+                    ? 'length(cast(payload as blob))'
+                    : 'octet_length(payload)';
+                $written = DB::table('events')->whereIn('id', array_keys($chunk))->whereNull('block_id')->update([
+                    'json_bytes' => DB::raw($length),
+                    'block_id' => $id,
+                    'payload' => '',
+                    'message' => '',
+                ]);
+                if ($written !== count($chunk)) {
+                    throw new RuntimeException('Event changed during compaction');
                 }
                 DB::table('log_blocks')->where('id', $id)->update(['ready' => true]);
             });

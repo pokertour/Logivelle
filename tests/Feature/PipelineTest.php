@@ -27,6 +27,29 @@ class PipelineTest extends TestCase
         $this->actingAs(User::factory()->create(['admin' => true]));
     }
 
+    public function test_indexed_http_filter_preserves_scope_and_archived_payload_sizes(): void
+    {
+        $this->freezeSecond();
+        foreach (\App\Operations::LEVELS as $n => $level) {
+            $this->withToken('key1')->postJson('/api/v1/events', [
+                'message' => 'Échec '.str_repeat('à', $n), 'level' => $level, 'http_status' => 503,
+            ])->assertCreated();
+        }
+        $this->withToken('key1')->postJson('/api/v1/events', ['message'=>'Other','level'=>'info'])->assertCreated();
+        $this->withToken('key2')->postJson('/api/v1/events', ['message'=>'Private','level'=>'error','http_status'=>503])->assertCreated();
+        $before = DB::table('events')->pluck('payload','id');
+        $this->assertSame(0, Archive::compact());
+        foreach (DB::table('events as e')->join('issues as i','i.id','e.issue_id')->get(['e.*','i.stream_id']) as $row) {
+            $this->assertSame(strlen($before[$row->id]), (int)$row->json_bytes);
+            $this->assertSame($before[$row->id], Archive::payload($row));
+        }
+        Livewire::test(Console::class, ['project'=>1])
+            ->set('httpCode','503')->assertViewHas('stats',fn($s)=>$s->total===8)->assertDontSee('Private')
+            ->set('httpCode','')->set('search','http_status:503 AND message~Échec')->assertViewHas('stats',fn($s)=>$s->total===8)
+            ->set('search','-status:503')->assertViewHas('stats',fn($s)=>$s->total===1)
+            ->set('search','status:503 OR message~Other')->assertViewHas('stats',fn($s)=>$s->total===9);
+    }
+
     public function test_native_rules_keep_masked_source_and_separate_text_usage(): void
     {
         Livewire::test(Pipeline::class, ['project'=>1])

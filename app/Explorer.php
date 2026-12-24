@@ -193,6 +193,15 @@ final class Explorer
         });
     }
 
+    public static function statusFilter(Builder $query, string $value): void
+    {
+        // SQLite can seek events_status_window only with its leading level key.
+        if ($query->getConnection()->getDriverName() === 'sqlite') {
+            $query->whereIn('e.level', Operations::LEVELS);
+        }
+        $query->where('e.http_status', $value);
+    }
+
     private static function predicate($q, $col, $field, $op, $value): void
     {
         if ($op === '~') {
@@ -208,6 +217,8 @@ final class Explorer
                 $lower = 'lv_lower';
             }
             $q->whereRaw("$lower($col) like ? escape '!'", [$pattern]);
+        } elseif ($op === '=' && in_array($field, ['status', 'http_status'], true)) {
+            self::statusFilter($q, $value);
         } elseif ($op === '=') {
             $q->whereRaw("$col = ?", [$value]);
         } elseif (in_array($field, ['status', 'http_status', 'bytes', 'id'])) {
