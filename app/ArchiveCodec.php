@@ -44,11 +44,14 @@ final class ArchiveCodec
         $command = ['/usr/bin/zstd', '-q', '-c', '-T1', '-M8MB', $decode ? '-d' : '-3'];
         $process = new Process($command, null, ['ZSTD_CLEVEL' => false, 'ZSTD_NBTHREADS' => false], $input, 15);
         $output = '';
+        // stop() and the Process destructor may drain more bytes after an exception.
+        $overflow = false;
         $limit = self::LIMIT + ($decode ? 0 : 65536);
         try {
-            $process->disableOutput()->mustRun(function ($type, $bytes) use (&$output, $limit) {
-                if ($type === Process::OUT) {
+            $process->disableOutput()->mustRun(function ($type, $bytes) use (&$output, &$overflow, $limit) {
+                if (!$overflow && $type === Process::OUT) {
                     if (strlen($output) + strlen($bytes) > $limit) {
+                        $overflow = true;
                         throw new RuntimeException('Archive exceeds size limit');
                     }
                     $output .= $bytes;

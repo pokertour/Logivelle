@@ -85,6 +85,6 @@ Python 3.9+ and system libzstd are only needed for this experiment. Each synthet
 | Zstandard 3 | 33,887,272 | 2.88 s | 0.96 s |
 | Zstandard 6 | 35,391,697 | 9.00 s | 0.88 s |
 
-Zstandard 3 used 8.5% fewer bytes than gzip 6 on this fixture. Level 6 was larger than level 3 here. Results depend on the corpus. Starting with 0.32.1, the Docker image defaults to Zstandard 3. The benchmark excludes CLI startup and verification overhead. See [archive compression](pipeline.md#archive-compression).
+Zstandard 3 used 8.5% fewer bytes than gzip 6 on this fixture. Level 6 was larger than level 3 here. Results depend on the corpus. Starting with 0.32.2, the Docker image defaults to Zstandard 3. The benchmark excludes CLI startup and verification overhead. See [archive compression](pipeline.md#archive-compression).
 
 The existing scheduler compacts pending events every five minutes. The payload-clearing step now uses one guarded update per block instead of one per event. Byte counts are measured before clearing the text. If any row was already compacted or removed, the transaction rolls back. Indexed fields and issue summaries remain searchable without unpacking raw blocks.

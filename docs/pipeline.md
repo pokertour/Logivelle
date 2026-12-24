@@ -130,4 +130,4 @@ The Docker image includes the Zstandard CLI. On a manual install, install `/usr/
 
 ### Rollback
 
-A stopped batch can leave both formats in use. To reverse it, select gzip and enable conversion again. Before deploying a gzip-only version, stop ingestion, finish conversion for every application, run cleanup with `php artisan logivelle:compact` and verify no Zstandard rows remain in log_blocks. The migration refuses rollback if any remain. Restore backups containing Zstandard with version 0.32.1 or later and the decoder installed.
+A stopped batch can leave both formats in use. To reverse it, select gzip and enable conversion again. Before deploying a gzip-only version, stop ingestion, finish conversion for every application, run cleanup with `php artisan logivelle:compact` and verify no Zstandard rows remain in log_blocks. The migration refuses rollback if any remain. Restore backups containing Zstandard with version 0.32.2 or later and the decoder installed.

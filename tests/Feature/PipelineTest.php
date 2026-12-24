@@ -67,9 +67,16 @@ class PipelineTest extends TestCase
             $this->markTestSkipped('Requires /usr/bin/zstd');
         }
         $frame = \App\ArchiveCodec::encode(str_repeat('x',1048576),'zstd');
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Archive exceeds size limit');
-        \App\ArchiveCodec::decode(str_repeat($frame,9),'zstd');
+        for ($i = 0; $i < 3; $i++) {
+            try {
+                \App\ArchiveCodec::decode(str_repeat($frame, 12), 'zstd');
+                $this->fail('Oversized output accepted');
+            } catch (\RuntimeException $error) {
+                $this->assertSame('Archive exceeds size limit', $error->getMessage());
+            }
+            gc_collect_cycles();
+            $this->assertSame(1048576, strlen(\App\ArchiveCodec::decode($frame, 'zstd')));
+        }
     }
 
     public function test_indexed_http_filter_preserves_scope_and_archived_payload_sizes(): void
