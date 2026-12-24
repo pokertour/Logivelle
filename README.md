@@ -32,6 +32,8 @@ Connect a trusted MCP client to **https://your-logivelle-host/mcp**. Register th
 
 ## GeoIP and maps
 
+**[Dashboard guide](docs/dashboards.md)** — resize widgets, compare two periods, share an application view and rotate your favorites in TV mode.
+
 **[Advanced monitors](docs/monitors.md)** combine visual AND/OR conditions, adaptive thresholds, scheduled maintenance and one-time escalation. Review the most recent decisions in each monitor’s history.
 
 **[Log insights](docs/insights.md)** groups recent errors, compares deployments, correlates request IDs across accessible applications and flags unusual traffic or authentication failures in your inbox. No external AI service is required.
@@ -236,7 +238,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.30.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.31.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

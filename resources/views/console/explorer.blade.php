@@ -1,4 +1,5 @@
-<div class="studio" x-data="{panel:'',drag:null,full:false,tools:false}" @dashboard-tools.window="tools=$event.detail.open" :class="{'wall':full,'tools-open':tools}"  x-trap.noscroll.inert="full" @keydown.escape.window="full=false" @fullscreenchange.document="if(!document.fullscreenElement)full=false">
+<div class="studio" x-data="dashboardStudio()" @dashboard-tools.window="tools=$event.detail.open" :class="{'wall':full,'tools-open':tools,'tv-mode':tv,'tv-loading':tv&&!ready}" x-trap.noscroll.inert="full" @keydown.escape.window="if(full)leave()" @fullscreenchange.document="if(!document.fullscreenElement && full)leave()">
+    @include('console.tv')
     <div class="search-line">
         <flux:icon.magnifying-glass class="size-5 shrink-0"/>
         <div class="relative min-w-0 flex-1" x-data="queryAssist()" @click.outside="shown=false">
@@ -58,8 +59,15 @@
                 <button class="btn" @click="navigator.clipboard.writeText(location.origin+'/{{ $project }}?view={{ $viewId }}').then(()=>$dispatch('toast',{message:@js(__('Copied'))})).catch(()=>panel='link')">{{ __('Copy saved link') }}</button>
             @endif
             @if($viewId)<x-link class="btn" :href="($project?'/'.$project:'/').'?view='.$viewId" :title="__('Saved view link')"><flux:icon.link class="size-4"/></x-link>@endif
+            <button class="btn" wire:click="$toggle('compare')" aria-pressed="{{ $compare?'true':'false' }}" @disabled($since==='')>{{ __('Compare') }}</button>
+            <button class="btn" @click="panel=panel==='tv'?'':'tv'"><flux:icon.tv class="size-4"/>{{ __('TV mode') }}</button>
             <button class="btn" aria-label="{{ __('Full screen') }}" :aria-pressed="full" title="{{ __('Full screen') }}" @click="if(full){if(document.fullscreenElement)document.exitFullscreen();full=false}else{full=true;$el.closest('.studio').requestFullscreen?.().catch(()=>{})}"><flux:icon.arrows-pointing-out class="size-4"/></button>
         </div>
+    </div>
+    <div class="studio-controls" x-cloak x-show="panel==='tv'">
+        <span>{{ __('Only starred dashboards rotate. Select a saved view and click the star to include it.') }}</span>
+        @foreach($views->where('starred',1) as $fav)<span class="tech-tag">★ {{ $fav->name }}</span>@endforeach
+        <button class="btn primary" @click="start()" @disabled(!$views->contains('starred',1))>{{ __('Start rotation') }}</button>
     </div>
     <div x-show="panel==='link'" x-cloak><input readonly aria-label="{{ __('Saved view link') }}" class="ctrl w-full" @focus="$el.select()" value="{{ url('/'.$project).'?view='.$viewId }}"></div>
     <form x-cloak x-show="panel==='save'" wire:submit="saveView" class="studio-controls">
@@ -89,15 +97,19 @@
         <small class="muted">{{ __('Exact field match with : or =, contains with ~. AND takes priority over OR. Use context.*, tags.* or exception.* for indexed JSON fields.') }}</small>
     </div>
     @unless(\App\Explorer::valid($search))<p role="alert" class="health-warning caution">{{ __('Invalid query') }}</p>@endunless
-    <div class="board">
+    <div class="board" :inert="tv">
         @foreach($cards as $i=>$widget)
-            <article wire:key="widget-{{ $widget['key'] }}" @class(['data-sheet','wide'=>$widget['wide']]) @dragover.prevent @drop.prevent="if(drag!==null)$wire.arrange(drag,'move',{{ $i }});drag=null">
+            <article wire:key="widget-{{ $widget['key'] }}" class="data-sheet span-{{ $widget['width'] ?? ($widget['wide'] ? 4 : 2) }}" @dragover.prevent @drop.prevent="if(drag!==null)$wire.arrange(drag,'move',{{ $i }});drag=null">
                 <div class="sheet-heading">
-                    <b draggable="true" @dragstart="drag={{ $i }};$event.dataTransfer.setData('text/plain',String(drag))" @dragend="drag=null">⠿ {{ $widget['field'] }}</b>
+                    <b draggable="true" @dragstart="drag={{ $i }};$event.dataTransfer.setData('text/plain',String(drag))" @dragend="drag=null"><span x-show="!tv">⠿ </span>{{ $widget['field'] }}</b>
                     <div class="flex items-center gap-2">
                         @if($i)<button aria-label="{{ __('Move earlier') }} · {{ $widget['field'] }}" title="{{ __('Move earlier') }}" wire:click="arrange({{ $i }},'move',{{ $i-1 }})">←</button>@endif
                         @if(!$loop->last)<button aria-label="{{ __('Move later') }} · {{ $widget['field'] }}" title="{{ __('Move later') }}" wire:click="arrange({{ $i }},'move',{{ $i+1 }})">→</button>@endif
-                        <button aria-label="{{ __('Resize') }} · {{ $widget['field'] }}" title="{{ __('Resize') }}" wire:click="arrange({{ $i }},'resize')">↔</button>
+                        <select class="widget-width" aria-label="{{ __('Resize') }} · {{ $widget['field'] }}" wire:change="arrange({{ $i }},'width',Number($event.target.value))">
+                            @foreach([1,2,3,4] as $span)<option value="{{ $span }}" @selected(($widget['width']??($widget['wide']?4:2))===$span)>{{ $span*25 }}%</option>@endforeach
+                        </select>
+                        <button title="{{ __('Pin current filters') }}" aria-label="{{ __('Pin current filters') }}" wire:click="arrange({{ $i }},'pin')"><flux:icon.bookmark class="size-4"/></button>
+                        @if(isset($widget['filters']))<button title="{{ __('Follow dashboard filters') }}" aria-label="{{ __('Follow dashboard filters') }}" wire:click="arrange({{ $i }},'unpin')"><flux:icon.arrow-path class="size-4"/></button>@endif
                         <button aria-label="{{ __('Remove') }} · {{ $widget['field'] }}" title="{{ __('Remove') }}" wire:click="arrange({{ $i }},'remove')">×</button>
                     </div>
                 </div>
@@ -121,7 +133,7 @@
             </article>
         @endforeach
     </div>
-    <div class="dashboard-activity mt-4 space-y-4">
+    <div  :inert="tv" class="dashboard-activity mt-4 space-y-4">
         <small x-show="full" x-cloak class="muted">{{ $current?->name ?? __('Overview') }} · {{ $start }} → {{ $end }} UTC</small>
         @include('console.activity')
     </div>

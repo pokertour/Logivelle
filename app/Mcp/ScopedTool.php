@@ -30,6 +30,7 @@ abstract class ScopedTool extends Tool
             $fields['before_id'] = $schema->integer()->description('Exclusive cursor for the next page, descending IDs.');
         }
         if ($this instanceof Statistics) {
+            $fields['compare'] = $schema->boolean()->description('Include totals for the preceding equal UTC window.');
             $fields['group_by'] = $schema->string()->description('level, stream, env, status, release or indexed JSON field.');
         }
 
@@ -38,7 +39,7 @@ abstract class ScopedTool extends Tool
 
     public function handle(Request $request): Response
     {
-        $args = $request->validate(['application_id' => 'required|integer|min:1', 'query' => 'sometimes|string|max:500', 'stream_id' => 'sometimes|integer|min:1', 'event_id' => ($this instanceof Event ? 'required' : 'sometimes').'|integer|min:1', 'hours' => 'sometimes|integer|min:1|max:2160', 'group_by' => 'sometimes|string|max:100', 'before_id' => 'sometimes|integer|min:1']);
+        $args = $request->validate(['compare'=>'sometimes|boolean','application_id' => 'required|integer|min:1', 'query' => 'sometimes|string|max:500', 'stream_id' => 'sometimes|integer|min:1', 'event_id' => ($this instanceof Event ? 'required' : 'sometimes').'|integer|min:1', 'hours' => 'sometimes|integer|min:1|max:2160', 'group_by' => 'sometimes|string|max:100', 'before_id' => 'sometimes|integer|min:1']);
         $user = $request->user();
         $project = (int) $args['application_id'];
         if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
@@ -103,10 +104,22 @@ abstract class ScopedTool extends Tool
         if (! Explorer::valid($args['query'] ?? '')) {
             return Response::error('Invalid query');
         }
-        Operations::search($events, $args['query'] ?? '')->where('e.received', '>=', now()->subHours((int) ($args['hours'] ?? 24)));
+        Operations::search($events, $args['query'] ?? '');
         if (isset($args['stream_id'])) {
             $events->where('s.id', $args['stream_id']);
         }
+        $hours = (int) ($args['hours'] ?? 24);
+        $end = now()->toImmutable()->startOfSecond();
+        $start = $end->subHours($hours);
+        $comparison = [];
+        if ($this instanceof Statistics && ($args['compare'] ?? false)) {
+            $scoped = (clone $events)->join('projects as p', 'p.id', 's.project_id');
+            $comparison = [
+                'current' => Operations::dashboardStats((clone $scoped)->whereBetween('e.received', [$start, $end])),
+                'previous' => Operations::dashboardStats($scoped->where('e.received', '>=', $start->subHours($hours)->subSecond())->where('e.received', '<', $start)),
+            ];
+        }
+        $events->whereBetween('e.received', [$start, $end]);
         if ($this instanceof GeoDistribution) {
             return Response::json(\App\Geo::distribution($events));
         }
@@ -125,7 +138,7 @@ abstract class ScopedTool extends Tool
             }
             $total = (clone $events)->count();
 
-            return Response::json(['total' => $total, 'groups' => $events->selectRaw("$col as label, count(*) as hits")->groupByRaw($col)->orderByDesc('hits')->limit(25)->get()]);
+            return Response::json($comparison + ['total' => $total, 'groups' => $events->selectRaw("$col as label, count(*) as hits")->groupByRaw($col)->orderByDesc('hits')->limit(25)->get()]);
         }
         if (isset($args['before_id'])) {
             $events->where('e.id', '<', $args['before_id']);

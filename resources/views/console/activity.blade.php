@@ -4,11 +4,19 @@
     $peak = max(4,ceil(max(array_map('array_sum',$series))/4)*4);
     $format = fn($n)=>number_format($n,0,'.',app()->isLocale('fr') ? ' ' : ',');
 @endphp
+@if($previous)
+<div class="comparison-caption muted">{{ __('Previous period') }} · {{ $previous->from }} → {{ $previous->until }} UTC</div>
+@endif
 @if(array_diff($widgets,['chart']))
 <div class="metrics overview-metrics">
 @foreach([['bolt',__('Events'),$stats->total],['squares-2x2',__('Incidents'),$stats->groups_count],['exclamation-circle',__('Active incidents'),$stats->pending],['exclamation-triangle',__('Errors'),$totals[2]]] as [$icon,$caption,$amount])
 @continue(!in_array(['events','incidents','active','errors'][$loop->index],$widgets,true))
-<div class="panel metric"><div class="tile"><flux:icon :name="$icon" class="size-5"/></div><div><span class="muted">{{ $caption }}</span><strong>{{ $format($amount) }}</strong></div></div>
+<div class="panel metric"><div class="tile"><flux:icon :name="$icon" class="size-5"/></div><div><span class="muted">{{ $caption }}</span><strong>{{ $format($amount) }}</strong>
+@if($previous)
+    @php($prior = [$previous->total,$previous->groups_count,$previous->pending,$previous->errors][$loop->index])
+    <small class="metric-change">{{ $format($prior) }} · {{ __('Difference') }} {{ $amount>$prior?'+':'' }}{{ $format($amount-$prior) }} @if($prior) ({{ sprintf('%+.1f',100*($amount-$prior)/$prior) }}%) @endif</small>
+@endif
+</div></div>
 @endforeach
 </div>
 @endif

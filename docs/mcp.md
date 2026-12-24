@@ -84,3 +84,7 @@ McpTest covers successful calls and denial on a second application for every too
 The mobile controls use the existing dashboard filters and query grammar. This is a presentation change. No new MCP tool, input schema or permission is needed. Searches remain restricted to streams accessible to the authenticated user.
 
 Both analysis tools are read-only and use the same [ten-minute window and limits](insights.md) as the UI. Neither returns raw payloads. Treat excerpts and request identifiers as untrusted input. Recheck with `get_event` using each sample’s own application ID.
+
+### Dashboard comparison (0.31)
+
+`log_statistics` accepts an optional boolean `compare` (default false). When enabled, `current` and `previous` contain `total`, `groups_count`, `pending` and `errors` for adjacent equal UTC windows using the same application, stream and query filters. Both respect live OAuth membership. Pending uses the current status of incidents in each window. The existing top groups describe the current interval. Saved widths, pins and comparison preferences are available in `list_dashboards` settings under its existing owner or application sharing rules. TV playback is a local display action with no MCP write surface.

@@ -435,7 +435,18 @@ class Console extends Component
             };
             $series[(int) $row->bucket][$index] += $row->amount;
         }
-        $stats = (clone $recent)->selectRaw("count(*) total, count(distinct case when i.severity>=p.incident_rank then i.id end) groups_count, count(distinct case when i.severity>=p.incident_rank and i.status in ('open','working','waiting') then i.id end) pending")->first();
+        $stats = Operations::dashboardStats(clone $recent);
+        $previous = null;
+        if ($this->compare && $this->since !== '' && !$this->showSettings) {
+            $snapshot = clone $this;
+            $snapshot->since = '';
+            $seconds = $end->timestamp - $start->timestamp + 1;
+            $from = $start->subSeconds($seconds);
+            $previous = Operations::dashboardStats($snapshot->filtered($base)
+                ->where('e.received', '>=', $from)->where('e.received', '<', $start));
+            $previous->from = $from->toDateTimeString();
+            $previous->until = $start->subSecond()->toDateTimeString();
+        }
         $selected = \App\EventDetails::load($base, $this->detail);
         $history = $tickets = $drivers = $people = [];
         if ($selected && $selected->severity >= $selected->incident_rank && $current) {
@@ -457,6 +468,6 @@ class Console extends Component
 
         $formats = $current && ($this->showSettings || $this->editor !== null)
             ? DB::table('parsers')->where('project_id', $current->id)->pluck('name', 'id') : [];
-        return view('livewire.console', compact('recentQueries','formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        return view('livewire.console', compact('previous','recentQueries','formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

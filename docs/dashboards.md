@@ -1,0 +1,16 @@
+# Dashboard controls
+
+On Overview or an application dashboard, open the three-dot menu on mobile. Select a saved view or start from a template.
+
+- Move a widget by dragging its heading or using the arrows. Choose 25%, 50%, 75% or 100% width. Smaller screens adapt to two or one column.
+- The bookmark on a widget captures the current filters and period, replacing any previous pin. Use the reset arrow to follow the dashboard again. The pinned label applies its filters to the dashboard.
+- Select **Compare** for the previous period, then save the view to remember the setting. The overview metrics show the prior count and signed difference. Percentages are omitted for a zero baseline. Comparisons use the same filters and the immediately preceding non-overlapping interval, with inclusive UTC seconds. All time has no previous window. Incident state reflects current status for incidents seen in each window. Retention can reduce historical counts.
+- **Save view** persists layout, pins, filters and comparison. Use another name for a copy. Application administrators can share with current application members and copy a signed-in link. Overview views are personal.
+
+## TV mode
+
+Star the saved views to display within this application or Overview. Review the list in **TV mode**, then start rotation. Only your favorites in that scope participate, in name order. Personal favorites are also visible on the screen. Check that the audience is authorized. The browser remains signed in.
+
+Select 15, 30, 60 or 120 seconds. Pause stops rotation, not normal refresh. Use Next to advance or Exit to restore the prior filters, layout and pagination. If the browser declines full screen, the dashboard fills the page. A hidden tab skips advances.
+
+![TV dashboard](images/tv-fr.png)

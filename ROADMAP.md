@@ -36,6 +36,7 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P3.1 · Compact mobile dashboards, time and filter sheets (0.28)
 - [x] P3.2 · Local log insights, anomaly notices and scoped request correlation (0.29)
 - [x] P3.3 · Visual conditions, dynamic thresholds, escalation and maintenance (0.30)
+- [x] P3.4 · Dashboard sizing, comparison windows and favorite rotation (0.31)
 
 - [ ] Cross-application correlation subject to the user's permissions
 - [ ] Volume anomaly detection and scheduled reports

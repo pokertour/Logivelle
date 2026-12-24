@@ -928,3 +928,19 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .rule-options[open]{width:100%}
 .rule-options summary{color:var(--accent);cursor:pointer}
 .rule-options .pattern-row{margin-top:8px;font-size:13px}
+
+.widget-width{font:12px var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:4px}
+.metric-change,.comparison-caption{font:12px var(--mono);overflow-wrap:anywhere}
+.metric-change{display:block;color:var(--accent);margin-top:5px}
+.board .span-4{grid-column:1/-1}
+@container(min-width:960px){
+ .board{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .board .span-2{grid-column:span 2}
+ .board .span-3{grid-column:span 3}
+}
+@container(min-width:641px) and (max-width:959px){.board .span-3{grid-column:1/-1}}
+.board .sheet-heading>div{flex-wrap:wrap}
+.studio.tv-mode>:not(.tv-bar,.board,.dashboard-activity),.tv-mode .sheet-heading>div,.tv-mode .chart-help{display:none!important}
+.tv-mode .board,.tv-mode .dashboard-activity{pointer-events:none}
+.tv-bar{position:sticky;top:0;z-index:5;gap:12px;flex-wrap:wrap;background:var(--paper);padding-block:12px;border-bottom:1px solid var(--line)}
+.tv-mode .rank + button,.tv-loading .board,.tv-loading .dashboard-activity,.tv-loading .tv-bar strong{display:none}

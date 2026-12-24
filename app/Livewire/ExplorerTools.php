@@ -11,6 +11,37 @@ trait ExplorerTools
 {
     private const FILTERS = ['search', 'mode', 'source', 'level', 'env', 'appFilter', 'status', 'fieldName', 'fieldValue', 'since', 'startAt', 'endAt', 'parseState', 'releaseFilter', 'httpCode'];
 
+    public bool $compare = false;
+
+    #[Locked]
+    public ?array $beforeTv = null;
+
+    public function nextScreen(): void
+    {
+        $ids = $this->views()->whereIn('id', DB::table('explorer_favorites')
+            ->where('user_id', auth()->id())->select('view_id'))
+            ->orderBy('name')->orderBy('id')->pluck('id')->all();
+        if (!$ids) {
+            $this->stopScreens();
+            return;
+        }
+        $this->beforeTv ??= $this->only(array_merge(self::FILTERS, [
+            'cards', 'compare', 'viewId', 'viewName', 'shareView', 'paginators',
+        ]));
+        $at = array_search($this->viewId, $ids, true);
+        $next = $at === false ? 0 : ($at + 1) % count($ids);
+        $this->openView($ids[$next]);
+    }
+
+    public function stopScreens(): void
+    {
+        $this->access();
+        foreach ($this->beforeTv ?? [] as $field => $value) {
+            $this->$field = $value;
+        }
+        $this->beforeTv = null;
+    }
+
     #[Locked]
     public array $cards = [];
 
@@ -159,7 +190,7 @@ trait ExplorerTools
             $this->manage();
         }
         $data = ['name' => trim($this->viewName), 'shared' => $this->shareView,
-            'settings' => json_encode($this->only(self::FILTERS) + ['cards' => $this->cards], JSON_THROW_ON_ERROR)];
+            'settings' => json_encode($this->only(self::FILTERS) + ['cards' => $this->cards, 'compare' => $this->compare], JSON_THROW_ON_ERROR)];
         $own = $this->views()->where('user_id', auth()->id())->where('name', $data['name'])->first();
         if ($own && $own->id !== $this->viewId) {
             $this->reportError('viewName', __('Choose another name'));
@@ -177,7 +208,7 @@ trait ExplorerTools
     public function openView(int $id): void
     {
         $this->clearFilters();
-        $this->reset('cards', 'viewId', 'viewName', 'shareView', 'mode');
+        $this->reset('compare', 'cards', 'viewId', 'viewName', 'shareView', 'mode');
         if (! $id) {
             return;
         }
@@ -186,6 +217,7 @@ trait ExplorerTools
         foreach (array_merge(self::FILTERS, ['cards']) as $field) {
             $this->$field = $values[$field];
         }
+        $this->compare = (bool) ($values['compare'] ?? false);
         $this->viewId = $id;
         $this->viewName = $view->name;
         $this->shareView = (bool) $view->shared && $view->user_id === auth()->id();
@@ -226,7 +258,18 @@ trait ExplorerTools
         if (! isset($this->cards[$index])) {
             return;
         }
+        if ($action === 'pin') {
+            $this->cards[$index]['filters'] = $this->only(self::FILTERS);
+        }
+        if ($action === 'unpin') {
+            unset($this->cards[$index]['filters']);
+        }
+        if ($action === 'width' && in_array($target, [1, 2, 3, 4], true)) {
+            $this->cards[$index]['width'] = $target;
+            $this->cards[$index]['wide'] = $target === 4;
+        }
         if ($action === 'resize') {
+            unset($this->cards[$index]['width']);
             $this->cards[$index]['wide'] = ! $this->cards[$index]['wide'];
         }
         if ($action === 'remove') {

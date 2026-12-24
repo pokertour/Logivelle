@@ -236,6 +236,7 @@
   "Account created": "Compte créé",
   "Current password": "Actuel",
   "Change": "Modifier",
+  "Difference": "Écart",
   "Password changed": "Mot de passe modifié",
   "Events": "Événements",
   "Distinct groups": "Groupes distincts",
@@ -1048,5 +1049,14 @@
     "Alert history": "Historique des alertes",
     "Notification suppressed": "Notification limitée",
     "Threshold": "Seuil",
-    "Average": "Moyenne"
+    "Average": "Moyenne",
+    "Compare": "Comparer",
+    "TV mode": "Mode TV",
+    "Rotation interval": "Intervalle de rotation",
+    "Next dashboard": "Tableau suivant",
+    "Exit": "Quitter",
+    "Only starred dashboards rotate. Select a saved view and click the star to include it.": "Seuls les favoris défilent. Sélectionnez une vue enregistrée et cliquez sur l’étoile pour l’inclure.",
+    "Start rotation": "Démarrer la rotation",
+    "Pin current filters": "Épingler les filtres actuels",
+    "Follow dashboard filters": "Suivre les filtres du tableau de bord"
 }

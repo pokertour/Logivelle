@@ -34,6 +34,11 @@ class Operations
             ->join('streams as s', 's.id', '=', 'i.stream_id')->where('s.project_id', $project);
     }
 
+    public static function dashboardStats($query): object
+    {
+        return $query->selectRaw("count(*) total, count(distinct case when i.severity>=p.incident_rank then i.id end) groups_count, count(distinct case when i.severity>=p.incident_rank and i.status in ('open','working','waiting') then i.id end) pending, count(case when e.level in ('error','critical','alert','emergency') then 1 end) as errors")->first();
+    }
+
     public static function check(): void
     {
         DB::table('monitors as m')->join('streams as s', 's.id', '=', 'm.stream_id')

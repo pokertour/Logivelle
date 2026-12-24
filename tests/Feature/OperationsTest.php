@@ -214,6 +214,31 @@ class OperationsTest extends TestCase
         $readerView->call('completions')->assertForbidden();
     }
 
+    public function test_dashboard_rotation_and_filtered_comparison(): void
+    {
+        $this->freezeSecond();
+        $this->event('Older');
+        DB::table('events')->update(['received'=>now()->subHours(25)]);
+        $this->event('Other',2);
+        $this->event('Today');
+        $board = Livewire::test(\App\Livewire\Console::class,['project'=>1])
+            ->set('compare',true)->assertViewHas('previous',fn($s)=>$s->total===1 && $s->errors===1)
+            ->set('search','Today')->assertViewHas('previous',fn($s)=>$s->total===0)
+            ->call('addCard')->call('arrange',0,'width',3)->call('arrange',0,'pin')
+            ->set('viewName','A')->call('saveView')->call('favorite');
+        $a = $board->get('viewId');
+        $board->call('arrange',0,'unpin')->call('arrange',0,'width',1)
+            ->set('viewName','B')->call('saveView')->call('favorite');
+        $b = $board->get('viewId');
+        $board->call('openView',0)->set('env','unsaved')->call('nextScreen')
+            ->assertSet('viewId',$a)->assertSet('compare',true)->assertSet('cards.0.width',3)
+            ->assertSet('cards.0.filters.search','Today')
+            ->call('nextScreen')->assertSet('viewId',$b)->assertSet('cards.0.width',1)
+            ->call('nextScreen')->assertSet('viewId',$a)->call('stopScreens')
+            ->assertSet('viewId',null)->assertSet('env','unsaved')->assertSet('compare',false);
+        Livewire::test(\App\Livewire\Console::class,['project'=>2])->call('nextScreen')->assertSet('viewId',null);
+    }
+
     public function test_saved_dashboards_scope_and_restore(): void
     {
         $this->event('Checkout');
