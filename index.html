@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#090c12">
 <meta property="og:image" content="https://raw.githubusercontent.com/pokertour/Logivelle/gh-pages/assets/english.png">
 <link rel="icon" href="assets/logivelle.png">
-<link rel="stylesheet" href="style.css?v=0321">
-<script src="site.js?v=0321" defer></script>
+<link rel="stylesheet" href="style.css?v=0330">
+<script src="site.js?v=0330" defer></script>
 </head>
 <body>
 <header><nav>
@@ -32,12 +32,14 @@
 <button aria-pressed="true" data-image="english" data-alt="Checkout dashboard with event counts, hourly activity and searchable logs">Overview</button>
 <button aria-pressed="false" data-image="inspector" data-alt="Event details open alongside the filtered logs">Log inspector</button>
 <button aria-pressed="false" data-image="insights" data-alt="Error patterns and deployment comparisons for Checkout">Insights</button>
+<button aria-pressed="false" data-image="investigation" data-alt="Checkout security timeline with synthetic sign-in events">Security</button>
+<button aria-pressed="false" data-image="privacy" data-alt="Privacy controls and preview of pseudonymized events">Privacy</button>
 <button aria-pressed="false" data-image="board" data-alt="TV mode with log levels, streams and period changes">TV mode</button>
 <button aria-pressed="false" data-image="rules" data-alt="Monitor builder with conditions, escalation and cooldown">Alerts</button>
 <button aria-pressed="false" data-image="storage" data-alt="Zstandard and gzip usage with optional background conversion">Archives</button>
 <button aria-pressed="false" data-image="agents" data-alt="Agent enrollment and host inventory">Agents</button>
 </div>
-<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0321"><img src="assets/english.png?v=0321" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0330"><img src="assets/english.png?v=0330" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
 <p id="caption" aria-live="polite">Filter by application, stream, severity and time range.</p>
 </section>
 <section class="features">
@@ -49,6 +51,11 @@
 <article><b>04 / COMPARE</b><h2>Check a deployment</h2><p>Compare error counts before and after a release. Follow shared request IDs across the applications you can access.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/insights.md">Log insights <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
 <article><b>05 / DISPLAY</b><h2>Build a team dashboard</h2><p>Size widgets, pin filters and compare periods. Share a view with your team or rotate favorites on a wall display.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/dashboards.md">Dashboard guide <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
 <article><b>06 / ARCHIVE</b><h2>Choose how logs are stored</h2><p>Use Zstandard or gzip per application. Convert existing blocks in the background with verification before each switch.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/pipeline.md#archive-compression">Archive settings <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+</section>
+<section class="features">
+<article><b>07 / PROTECT</b><h2>Control personal data</h2><p>Preview masked events, limit GeoIP precision and set privacy defaults by application or stream.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/privacy.md">Privacy controls ↗</a></article>
+<article><b>08 / REVIEW</b><h2>Investigate sign-ins</h2><p>Review repeated login failures, improbable travel and watchlist matches on a timeline.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/investigation.md">Security investigation ↗</a></article>
+<article><b>09 / MCP</b><h2>Limit AI access</h2><p>Restrict OAuth clients to event metadata and protected identities, including for historical events.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/mcp.md">MCP permissions ↗</a></article>
 </section>
 <section class="split" id="agent">
 <div><b>LOGIVELLE AGENT</b><h2>Collect from the host.</h2><p>Read Docker containers, journald, files and UDP syslog. The agent buffers events on disk when the network drops and retries after reconnecting.</p>
@@ -69,7 +76,7 @@
   umask 077
   mkdir logivelle
   cd logivelle
-  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.32.2
+  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.33.0
   curl -fsSLo compose.yaml "$base/compose.yaml"
   curl -fsSLo setup.sh "$base/setup.sh"
   sh setup.sh sqlite http://localhost:8080
