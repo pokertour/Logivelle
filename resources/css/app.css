@@ -923,3 +923,8 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
  .pattern-row>summary span:last-child{grid-column:2;font-size:12px}
  .pattern-row .btn{white-space:normal;max-width:100%}
 }
+
+.rule-options{min-width:0;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.rule-options[open]{width:100%}
+.rule-options summary{color:var(--accent);cursor:pointer}
+.rule-options .pattern-row{margin-top:8px;font-size:13px}

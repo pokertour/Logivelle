@@ -44,6 +44,15 @@ abstract class ScopedTool extends Tool
         if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
             return Response::error('Application unavailable');
         }
+        if ($this instanceof MonitorHistory) {
+            return Response::json(DB::table('monitors as m')->join('streams as s','s.id','m.stream_id')
+                ->where('s.project_id',$project)->where('s.deleting',false)->latest('m.id')->limit(50)
+                ->get(['m.id','m.name','m.stream_id','m.kind','m.minutes','m.threshold','m.firing','m.multiplier',
+                    'm.escalate_after','m.cooldown','m.mute_from','m.mute_until','m.transitions'])
+                ->each(function ($row) {
+                    $row->transitions = json_decode($row->transitions ?? '[]', true);
+                }));
+        }
         if ($this instanceof Insights) {
             return Response::json(\App\Insights::report($user, $project));
         }

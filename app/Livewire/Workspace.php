@@ -44,6 +44,10 @@ class Workspace extends Component
     public string $geoQuery = '';
     public string $geoGroup = '';
 
+    public int $multiplier = 0;
+    public int $cooldown = 0;
+    public int $escalation = 0;
+
     public int $threshold = 10;
 
     public string $level = 'error';
@@ -108,6 +112,9 @@ class Workspace extends Component
             'name' => ['required', 'string', 'max:60', Rule::unique('monitors')->where('stream_id', $this->stream)],
             'stream' => 'required|integer',
             'minutes' => 'required|integer|between:1,43200',
+            'multiplier' => 'required|integer|between:0,100',
+            'cooldown' => 'required|integer|between:0,43200',
+            'escalation' => 'required|integer|between:0,43200',
             'threshold' => 'required|integer|between:1,10000000',
             'geoQuery' => 'nullable|string|max:500',
             'geoGroup' => 'nullable|in:country,new',
@@ -121,12 +128,55 @@ class Workspace extends Component
         }
         $id = DB::table('monitors')->insertGetId([
             'name' => $this->name, 'kind' => $this->kind, 'stream_id' => $this->stream, 'minutes' => $this->minutes,
+            'multiplier' => $this->kind === 'count' && !$this->geoGroup ? $this->multiplier : 0,
+            'cooldown' => $this->cooldown,
+            'escalate_after' => $this->escalation,
             'geo_query' => $this->kind==='count' ? trim($this->geoQuery) ?: null : null,
             'geo_group' => $this->kind==='count' ? $this->geoGroup ?: null : null,
             'threshold' => $this->threshold, 'level' => $this->level, 'environment' => $this->kind === 'count' && trim($this->environment) !== '' ? trim($this->environment) : null, 'created_at' => now(),
         ]);
         Security::record('monitor.created', 'monitor:'.$id);
         $this->reset('name');
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function updatePolicy(int $id, int $factor, int $delay, int $quiet): void
+    {
+        $this->application();
+        abort_unless($this->admin(), 403);
+        $monitor = DB::table('monitors')->whereIn('stream_id', $this->streams()->select('id'))->find($id);
+        abort_unless($monitor, 404);
+        validator(compact('factor', 'delay', 'quiet'), [
+            'factor' => 'integer|between:0,100',
+            'delay' => 'integer|between:0,43200',
+            'quiet' => 'integer|between:0,43200',
+        ])->validate();
+        DB::table('monitors')->where('id', $id)->update([
+            'multiplier' => $monitor->kind === 'count' && ! $monitor->geo_group ? $factor : 0,
+            'escalate_after' => $delay,
+            'cooldown' => $quiet,
+        ]);
+        Security::record('monitor.policy', 'monitor:'.$id);
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    public function maintenance(int $id, ?string $start = null, ?string $end = null): void
+    {
+        $this->application();
+        abort_unless($this->admin(), 403);
+        if ($start !== null || $end !== null) {
+            validator(compact('start', 'end'), [
+                'start' => 'required|date_format:Y-m-d\\TH:i',
+                'end' => 'required|date_format:Y-m-d\\TH:i|after:start|after:now',
+            ])->validate();
+        }
+        $monitor = DB::table('monitors')->whereIn('stream_id', $this->streams()->select('id'))->find($id);
+        abort_unless($monitor, 404);
+        DB::table('monitors')->where('id', $id)->update([
+            'mute_from' => $start ? str_replace('T', ' ', $start).':00' : null,
+            'mute_until' => $end ? str_replace('T', ' ', $end).':00' : null,
+        ]);
+        Security::record('monitor.maintenance', 'monitor:'.$id);
         $this->dispatch('toast', message: __('Saved'));
     }
 

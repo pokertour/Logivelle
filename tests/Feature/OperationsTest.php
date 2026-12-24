@@ -52,6 +52,49 @@ class OperationsTest extends TestCase
         Livewire::test(Workspace::class, ['project' => 1, 'tab' => 'monitors'])->call('addMonitor')->assertForbidden();
     }
 
+    public function test_dynamic_monitor_maintenance_escalation_and_rate_limit(): void
+    {
+        $this->freezeSecond();
+        $panel = Livewire::test(Workspace::class, ['project'=>1,'tab'=>'monitors'])
+            ->set('stream',1)->set('name','Checkout')->set('threshold',1)
+            ->set('geoQuery','status>=500 AND message~"Failure" OR status=504')
+            ->set('multiplier',2)->set('escalation',1)->set('cooldown',30)
+            ->call('addMonitor')->assertHasNoErrors();
+        for ($i=0;$i<6;$i++) {
+            $this->event('Failure');
+        }
+        DB::table('events')->update(['received'=>now()->subMinutes(14)]);
+        $this->event('Other');
+        $this->event('Failure');
+        Operations::check();
+        $this->assertDatabaseHas('monitors',['firing'=>false]);
+        $panel->call('maintenance',1,now()->format('Y-m-d\TH:i'),now()->addMinute()->format('Y-m-d\TH:i'))->assertHasNoErrors();
+        $this->event('Failure');
+        Operations::check();
+        $this->assertDatabaseHas('monitors',['firing'=>false]);
+        $this->travel(1)->minute();
+        Operations::check();
+        $this->assertDatabaseHas('monitors',['firing'=>true]);
+        $this->travel(1)->minute();
+        Operations::check();
+        Operations::check();
+        $this->assertEquals(1,DB::table('notices')->where('kind','Monitor escalated')->count());
+        $this->travel(4)->minutes();
+        Operations::check();
+        for ($i=0;$i<4;$i++) {
+            $this->event('Failure');
+        }
+        Operations::check();
+        $history=json_decode(DB::table('monitors')->value('transitions'),true);
+        $this->assertCount(4,$history);
+        $this->assertTrue($history[0]['limited']);
+        $this->assertEquals(2,$history[3]['threshold']);
+        $panel->call('$refresh')->assertSee(__('Monitor escalated'))->call('updatePolicy',1,4,0,10)->assertHasNoErrors();
+        $this->assertDatabaseHas('monitors',['id'=>1,'multiplier'=>4,'cooldown'=>10]);
+        $this->actingAs(User::factory()->create(['admin'=>true]));
+        Livewire::test(Workspace::class,['project'=>2,'tab'=>'monitors'])->call('maintenance',1)->assertNotFound();
+    }
+
     public function test_monitor_transitions_and_delivery()
     {
         $this->postJson('/notifications', ['project_id' => 1, 'channel' => 'email', 'monitor_alerts' => true])->assertSessionHasNoErrors();

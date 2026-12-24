@@ -47,6 +47,11 @@ class McpTest extends TestCase
         $this->postJson('/mcp', $list, $headers)->assertOk()->assertSee('search_logs')->assertDontSee('list_sources');
         $call = fn ($name, $arguments, $status = 200) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => compact('name', 'arguments')], $headers)->assertStatus($status);
         DB::table('events')->update(['request_id'=>'shared-test']);
+        foreach ([1,2] as $stream) {
+            DB::table('monitors')->insert(['stream_id'=>$stream,'name'=>'Rule'.$stream,'kind'=>'count','threshold'=>1,'minutes'=>5,'level'=>'error','created_at'=>now()]);
+        }
+        $call('monitor_history',['application_id'=>1])->assertSee('Rule1')->assertDontSee('Rule2');
+        $call('monitor_history',['application_id'=>2])->assertSee('Application unavailable');
         $call('log_insights',['application_id'=>1])->assertSee('Event1')->assertDontSee('Event2');
         $call('correlate_requests',['application_id'=>1])->assertSee('correlations')->assertDontSee('Stream2');
         foreach (['log_insights','correlate_requests'] as $name) {

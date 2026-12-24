@@ -39,6 +39,10 @@ class Operations
         DB::table('monitors as m')->join('streams as s', 's.id', '=', 'm.stream_id')
             ->select('m.*', 's.project_id', 's.heartbeat')->chunkById(100, function ($monitors) {
                 foreach ($monitors as $m) {
+                    if (MonitorPolicy::muted($m)) {
+                        continue;
+                    }
+                    $reason = [];
                     $cutoff = now()->subMinutes($m->minutes);
                     if ($m->kind === 'count') {
                         $levels = array_slice(self::LEVELS, array_search($m->level, self::LEVELS, true));
@@ -54,28 +58,27 @@ class Operations
                                     ->whereRaw("$country is not null")->selectRaw("$country as code")->distinct()->pluck('code');
                                 $window->whereNotIn(DB::raw($country),$past);
                             }
-                            $firing = $window->selectRaw("$country as code")->groupByRaw($country)->havingRaw('count(*) >= ?',[(int)$m->threshold])->first() !== null;
+                            $highest = $window->selectRaw("$country as code, count(*) as hits")->groupByRaw($country)->orderByDesc('hits')->first();
+                            $count = (int) ($highest->hits ?? 0);
+                            $reason['country'] = $highest->code ?? null;
                         } else {
-                            $firing = $window->count() >= $m->threshold;
+                            $count = $window->count();
                         }
+                        $threshold = $m->threshold;
+                        if ($m->multiplier) {
+                            $past = $matches->where('e.received','>',$cutoff->copy()->subMinutes(6*$m->minutes))->where('e.received','<=',$cutoff);
+                            $total = $past->count();
+                            $reason['baseline'] = round($total/6,2);
+                            $threshold = max($threshold, (int) ceil($total*$m->multiplier/6));
+                        }
+                        $reason += ['count'=>$count, 'threshold'=>$threshold];
+                        $firing = $count >= $threshold;
                     } else {
                         $stamp = $m->kind === 'heartbeat' ? $m->heartbeat : $m->last_ping;
+                        $reason = ['last_signal'=>$stamp,'failed'=>(bool)$m->failed];
                         $firing = $m->failed || max($stamp ?? '', $m->created_at) <= $cutoff->toDateTimeString();
                     }
-                    if ($firing === (bool) $m->firing) {
-                        continue;
-                    }
-                    DB::transaction(function () use ($m, $firing) {
-                        if (! DB::table('monitors')->where('id', $m->id)->where('firing', ! $firing)->update(['firing' => $firing, 'changed_at' => now()])) {
-                            return;
-                        }
-                        Notices::publish($m->project_id, $firing ? 'Monitor triggered' : 'Monitor recovered', monitor: $m->name);
-                        $critical = $m->kind !== 'count' || in_array($m->level, ['critical', 'alert', 'emergency']);
-                        $subs = DB::table('subscriptions')->where('project_id', $m->project_id)->where('monitor_alerts', true)->when(! $critical, fn ($q) => $q->where('critical', false));
-                        foreach ($subs->pluck('id') as $id) {
-                            DB::table('monitor_notices')->updateOrInsert(['monitor_id' => $m->id, 'subscription_id' => $id], ['firing' => $firing, 'created_at' => now()]);
-                        }
-                    });
+                    MonitorPolicy::transition($m, $firing, $reason);
                 }
             }, 'm.id', 'id');
     }
@@ -85,10 +88,10 @@ class Operations
         foreach (DB::table('monitor_notices')->orderBy('id')->limit(50)->get() as $notice) {
             $monitor = DB::table('monitors')->find($notice->monitor_id);
             $sub = DB::table('subscriptions')->find($notice->subscription_id);
-            if ($monitor && $sub && $sub->monitor_alerts && DB::table('streams')->where('project_id', $sub->project_id)->where('id', $monitor->stream_id)->exists()) {
-                Alerts::send($sub, false, $notice->firing ? 'Monitor triggered' : 'Monitor recovered', $monitor->name);
+            if ($monitor && !MonitorPolicy::muted($monitor) && $sub && $sub->monitor_alerts && DB::table('streams')->where('project_id', $sub->project_id)->where('id', $monitor->stream_id)->exists()) {
+                Alerts::send($sub, false, $notice->escalated ? 'Monitor escalated' : ($notice->firing ? 'Monitor triggered' : 'Monitor recovered'), $monitor->name);
             }
-            DB::table('monitor_notices')->where('id',$notice->id)->where('firing',$notice->firing)->delete();
+            DB::table('monitor_notices')->where('id',$notice->id)->where('firing',$notice->firing)->where('escalated',$notice->escalated)->delete();
         }
     }
 }

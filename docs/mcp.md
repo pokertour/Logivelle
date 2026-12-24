@@ -16,6 +16,7 @@ Docker creates and persists Passport keys under /data/oauth on first web startup
 
 | Tool | Arguments | Scope |
 | --- | --- | --- |
+| `monitor_history` | `application_id` (required integer) | Lists up to 50 newest monitors in an accessible application, including thresholds, UTC maintenance, escalation settings and the last 30 state changes per monitor. Excludes deleting streams, credentials, raw events and notification destinations. |
 | `log_insights` | `application_id` (required integer) | Current application access required. Returns UTC snapshot, volume and login signals, up to 50 error fingerprints with sample IDs and five deployment comparisons. |
 | `correlate_requests` | `application_id` (required integer) | Matches the latest 100 request IDs from the selected application across currently readable applications only. At most 500 source groups and 20 matches. Returns names, counts and sample IDs. |
 | list_applications | none | Accessible applications |

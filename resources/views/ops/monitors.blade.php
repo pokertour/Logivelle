@@ -13,9 +13,11 @@
 <label>{{ __('Minimum level') }}<select class="ctrl" wire:model="level">@foreach(['debug','info','notice','warning','error','critical','alert','emergency'] as $severity)<option>{{ $severity }}</option>@endforeach</select></label>
 <label>{{ __('Advanced search') }}<input class="ctrl" wire:model="geoQuery" maxlength="500" placeholder="-geo.country_code:FR"></label>
 @error('geoQuery')<p role="alert">{{ $message }}</p>@enderror
-<label>{{ __('Count events') }}<select class="ctrl" wire:model="geoGroup"><option value="">{{ __('All events') }}</option><option value="country">{{ __('Per country') }}</option><option value="new">{{ __('Per country unseen in the preceding 30 days') }}</option></select></label>
+<label>{{ __('Count events') }}<select class="ctrl" wire:model.live="geoGroup"><option value="">{{ __('All events') }}</option><option value="country">{{ __('Per country') }}</option><option value="new">{{ __('Per country unseen in the preceding 30 days') }}</option></select></label>
 <label>{{ __('Environment') }}<input class="ctrl" placeholder="{{ __('All environments') }}" wire:model="environment" maxlength="80"></label>
+@include('ops.conditions')
 @endif
+@include('ops.policy')
 <button class="btn primary">{{ __('Create') }}</button>
 </form>
 @if($kind!=='count')
@@ -37,7 +39,9 @@
 @else
 {{ $m->kind==='cron'?'Cron':'Heartbeat' }} · {{ $m->minutes }} min · {{ __('Last signal') }} {{ ($m->kind==='cron'?$m->last_ping:$streams[$m->stream_id]->heartbeat) ?: '—' }}
 @endif
-</p></div>
+</p>
+@include('ops.history')
+</div>
 <div class="flex items-center flex-wrap gap-3">
 <span class="state {{ $m->firing?'open':'resolved' }}">{{ $m->firing?__('Triggered'):__('Monitoring') }}</span>
 <small>{{ $m->changed_at }}</small>

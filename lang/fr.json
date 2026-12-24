@@ -1031,5 +1031,22 @@
     "Shared request IDs": "Identifiants de requête partagés",
     "Matching IDs across accessible streams suggest a possible link. Check the events to confirm.": "Un identifiant commun à plusieurs flux accessibles indique un lien possible. Vérifiez les événements pour le confirmer.",
     "No shared request IDs found.": "Aucun identifiant de requête partagé.",
-    "Insufficient history": "Historique insuffisant"
+    "Insufficient history": "Historique insuffisant",
+    "Build a condition": "Construire une condition",
+    "Combine with": "Combiner avec",
+    "Operator": "Opérateur",
+    "AND runs before OR. Edit the expression in Advanced search.": "AND (et) est prioritaire sur OR (ou). Modifiez l’expression dans la recherche avancée.",
+    "Thresholds and notifications": "Seuils et notifications",
+    "Average multiplier": "Multiplicateur de la moyenne",
+    "Escalate after (min)": "Escalade après (min)",
+    "Notification cooldown (min)": "Délai entre notifications (min)",
+    "Zero disables each option. Escalation includes critical channels once per alert.": "La valeur zéro désactive l’option. L’escalade inclut les canaux critiques une fois par alerte.",
+    "The threshold is the higher of the minimum count and the previous six windows’ average times the multiplier.": "Le seuil retenu est le plus élevé entre le minimum défini et la moyenne des six périodes précédentes multipliée par le coefficient.",
+    "Monitor escalated": "Escalade d’alerte",
+    "Schedule": "Planifier",
+    "Cancel maintenance": "Annuler la maintenance",
+    "Alert history": "Historique des alertes",
+    "Notification suppressed": "Notification limitée",
+    "Threshold": "Seuil",
+    "Average": "Moyenne"
 }
