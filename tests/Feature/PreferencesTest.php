@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Alerts;
 use App\Models\User;
+use App\Security;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -52,9 +53,67 @@ class PreferencesTest extends TestCase
         $this->post('/login', ['email' => $u->email, 'password' => 'password', 'remember' => '1'])->assertRedirect('/two-factor-challenge')->assertCookieMissing(auth()->guard()->getRecallerName());
         $this->assertGuest();
         $this->get('/two-factor-challenge')->assertOk();
-        $this->post('/two-factor-challenge', ['recovery_code' => $backup])->assertRedirect('/')->assertCookie(auth()->guard()->getRecallerName());
+        $challenge = $this->post('/two-factor-challenge', ['recovery_code' => $backup])->assertRedirect('/')->assertCookie(auth()->guard()->getRecallerName());
         $this->assertAuthenticatedAs($u);
         $this->assertNotContains($backup, $u->fresh()->recoveryCodes());
+        $name = auth()->guard()->getRecallerName();
+        $this->flushSession();
+        auth()->forgetGuards();
+        $this->withCookie($name, $challenge->getCookie($name)->getValue())->get('/profile')
+            ->assertOk()->assertSessionMissing('auth.password_confirmed_at');
+        $this->assertAuthenticatedAs($u);
+        $this->assertTrue(auth()->viaRemember());
+    }
+
+    public function test_remembered_browser_survives_idle_dashboard_and_session_loss(): void
+    {
+        $user = User::factory()->create();
+        config(['session.lifetime' => 120]);
+        $name = auth()->guard()->getRecallerName();
+        $login = $this->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => '1']);
+        $cookie = $login->getCookie($name);
+        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, $cookie->getExpiresTime(), 5);
+        $this->withCookie($name, $cookie->getValue());
+        // Livewire polls keep the session stored but do not count as user activity.
+        $this->withSession(['last_seen' => now()->subMinutes(121)->timestamp, 'auth.password_confirmed_at' => time()])
+            ->get('/profile')->assertOk()->assertSessionMissing('auth.password_confirmed_at');
+        $this->assertAuthenticatedAs($user);
+        $this->flushSession();
+        auth()->forgetGuards();
+        $this->get('/profile')->assertOk()->assertSessionMissing('auth.password_confirmed_at');
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue(auth()->viaRemember());
+    }
+
+    public function test_idle_browser_cannot_use_revoked_or_different_accounts_cookie(): void
+    {
+        $user = User::factory()->create();
+        $name = auth()->guard()->getRecallerName();
+        $cookie = $this->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => '1'])->getCookie($name);
+        $this->withCookie($name, $cookie->getValue());
+        $this->actingAs(User::factory()->create())->withSession(['last_seen' => 1])->get('/profile')->assertRedirect('/login');
+        $this->assertGuest();
+        Security::revokeOthers($user->id);
+        $this->actingAs($user->fresh())->withSession(['last_seen' => 1])->get('/profile')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_idle_unremembered_device_does_not_revoke_another_device(): void
+    {
+        $user = User::factory()->create(['remember_token' => 'other-device']);
+        $this->actingAs($user)->withSession(['last_seen' => 1])->get('/profile')->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertSame('other-device', $user->fresh()->remember_token);
+    }
+
+    public function test_strict_idle_policy_still_forces_login_even_with_a_remember_cookie(): void
+    {
+        DB::table('security_policy')->update(['idle_minutes' => 5]);
+        $user = User::factory()->create();
+        $name = auth()->guard()->getRecallerName();
+        $cookie = $this->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => '1'])->getCookie($name);
+        $this->withCookie($name, $cookie->getValue())->withSession(['last_seen' => now()->subMinutes(6)->timestamp])->get('/profile')->assertRedirect('/login');
+        $this->assertGuest();
     }
 
     public function test_persistent_login_is_opt_in_and_revocable()
@@ -67,7 +126,7 @@ class PreferencesTest extends TestCase
         $this->post('/logout');
         $this->post('/login', $credentials + ['remember' => '1'])->assertCookie($cookie);
         $this->assertNotNull($user->fresh()->remember_token);
-        \App\Security::revokeOthers($user->id);
+        Security::revokeOthers($user->id);
         $this->assertNull($user->fresh()->remember_token);
     }
 

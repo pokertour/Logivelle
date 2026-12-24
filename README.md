@@ -18,7 +18,7 @@ These screenshots use fictional data. Switch between English and French in the h
 
 [Sign-in screen](docs/images/connexion.png) · [Mobile dashboard](docs/images/mobile.png)
 
-On a trusted device, select **Remember me for 30 days** at password sign-in. Complete two-factor authentication if prompted. Explicit sign-out, enforced idle logout and session revocation invalidate remembered logins across devices. Other active sessions have their own lifetime.
+On a trusted device, select **Remember me for 30 days** at password sign-in. Complete two-factor authentication if prompted. With the default idle policy, a valid remember cookie survives inactivity, including an open polling dashboard. Idle expiry clears recent password confirmation. A shorter administrator timeout than SESSION_LIFETIME still enforces logout on an idle session. Explicit sign-out, enforced idle logout and session revocation invalidate remembered logins across devices. Other active sessions have their own lifetime.
 
 | Personal inbox | Ingestion diagnostics | Instance health |
 | --- | --- | --- |
@@ -230,7 +230,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.27.3
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.27.4
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

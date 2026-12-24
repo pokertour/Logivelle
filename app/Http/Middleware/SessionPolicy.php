@@ -17,9 +17,20 @@ class SessionPolicy
 
         $policy = Security::policy();
         $session = $request->session();
-        if ($session->get('session_version', 0) !== (int) $user->session_version
-            || $session->get('last_seen', now()->timestamp) + $policy->idle_minutes * 60 <= now()->timestamp) {
-            auth()->logout();
+        $revoked = $session->get('session_version', 0) !== (int) $user->session_version;
+        $idle = $session->get('last_seen', now()->timestamp) + $policy->idle_minutes * 60 <= now()->timestamp;
+        if ($idle && ! $revoked && $policy->idle_minutes >= config('session.lifetime')
+            && $this->rememberedHere($request)) {
+            // Polling kept the session alive. Drop step-up privileges just as a
+            // fresh remembered login would, without invalidating the tab's CSRF token.
+            $session->forget(['auth.password_confirmed_at', 'local_challenge']);
+            $session->put('last_seen', now()->timestamp);
+        } elseif ($revoked || $idle) {
+            if ($revoked || $policy->idle_minutes < config('session.lifetime')) {
+                auth()->logout();
+            } else {
+                auth()->logoutCurrentDevice();
+            }
             $session->invalidate();
             $session->regenerateToken();
 
@@ -48,5 +59,24 @@ class SessionPolicy
         }
 
         return $response;
+    }
+
+    private function rememberedHere(Request $request): bool
+    {
+        $guard = auth()->guard('web');
+        $cookie = $request->cookie($guard->getRecallerName());
+        $user = $request->user();
+        if (! is_string($cookie) || ! $user->getRememberToken()) {
+            return false;
+        }
+
+        // Match the encrypted SessionGuard recaller to this account and its current credentials.
+        $expected = implode('|', [
+            $user->getAuthIdentifier(),
+            $user->getRememberToken(),
+            $guard->hashPasswordForCookie($user->getAuthPassword()),
+        ]);
+
+        return hash_equals($expected, $cookie);
     }
 }
