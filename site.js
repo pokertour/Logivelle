@@ -10,16 +10,28 @@ for (let i=0; i<29; i++) {
 const captions = {
   english:'Filter by application, stream, severity and time range.',
   inspector:'Inspect a single event while keeping your place in the results.',
+  insights:'Spot recurring errors and compare the impact of a deployment.',
+  board:'Rotate favorite dashboards and compare metrics with the previous period.',
+  rules:'Build conditions, set adaptive thresholds and escalate persistent alerts.',
+  storage:'Review stored bytes by codec and optionally convert existing archives.',
   agents:'Check agent versions, connections and queued logs by host.'
 }
 const buttons = document.querySelectorAll('.views button')
 const screenLink = document.querySelector('#screen')
+const mobile = window.matchMedia('(max-width: 600px)')
+const updateLink = () => {
+  const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0321'
+}
+mobile.addEventListener('change', updateLink)
+updateLink()
 for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
-  screenLink.href = 'assets/'+image+'.png'
+  updateLink()
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0321'
   const img = screenLink.querySelector('img')
-  img.src = screenLink.href
+  img.src = 'assets/'+image+'.png?v=0321'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })

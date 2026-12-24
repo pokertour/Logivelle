@@ -70,3 +70,15 @@ nav a:hover,a:hover,button:hover{color:var(--mint)}
 @media(max-width:410px){nav a[href="#agent"]{display:none}.actions{flex-wrap:wrap}h1{font-size:12.4vw}.route{font-size:11px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}#signal path:nth-child(4n){stroke-dasharray:3 10;animation:travel 16s linear infinite}}
 @keyframes travel{to{stroke-dashoffset:-260}}
+.views{flex-wrap:wrap;row-gap:6px}
+.views button{min-height:42px}
+#caption{min-height:3.2em}
+@media(min-width:861px){.features+.features{padding-top:48px}}
+@media(max-width:600px){.views button{padding:8px 10px}.views{gap:4px}#caption{margin-bottom:28px}}
+.out{width:.9em;height:.9em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.6}
+@media(max-width:600px){
+ #screen{max-width:398px;margin-inline:auto}
+ #screen img{aspect-ratio:390/844}
+ #tour{scroll-margin-top:12px}
+ #screen span{position:static;display:block;margin:6px auto 2px;width:fit-content}
+}
