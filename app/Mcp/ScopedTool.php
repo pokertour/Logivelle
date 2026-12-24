@@ -45,6 +45,9 @@ abstract class ScopedTool extends Tool
         if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
             return Response::error('Application unavailable');
         }
+        if ($this instanceof ArchiveUsage) {
+            return Response::json(['codecs' => \App\Archive::breakdown($project)]);
+        }
         if ($this instanceof MonitorHistory) {
             return Response::json(DB::table('monitors as m')->join('streams as s','s.id','m.stream_id')
                 ->where('s.project_id',$project)->where('s.deleting',false)->latest('m.id')->limit(50)

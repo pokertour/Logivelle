@@ -261,6 +261,19 @@ class Pipeline extends Component
         $this->validatedDefinition();
     }
 
+    public function compression(string $codec, bool $convert = false): void
+    {
+        abort_unless($this->storage && auth()->user()->admin, 403);
+        $app = $this->application();
+        $stopping = !$convert && $app->repack && $app->archive_codec === $codec;
+        abort_unless($stopping || $codec === 'gzip' || ($codec === 'zstd' && \App\ArchiveCodec::available()), 422);
+        DB::table('projects')->where('id',$this->project)->update([
+            'archive_codec'=>$codec, 'repack'=>$convert, 'repack_failed'=>false,
+        ]);
+        \App\Security::record('storage.compression','project:'.$this->project.'/'.$codec.($convert?'/convert':''));
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
     public function activate()
     {
         abort_unless(auth()->user()->admin, 403);
@@ -342,7 +355,7 @@ class Pipeline extends Component
         if ($this->storage) {
             abort_unless(auth()->user()->admin, 403);
             $targets = $this->query('destinations')->get(['id', 'name', 'driver']);
-            return view('livewire.storage', compact('app', 'targets'));
+            return view('livewire.storage', compact('app', 'targets') + ['codecs'=>Archive::breakdown($this->project)]);
         }
         $admin = $this->admin();
         $streams = $this->query('streams')->get(['id', 'name', 'parser_id', 'preset', 'retention_hours']);

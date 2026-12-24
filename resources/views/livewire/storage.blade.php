@@ -1,5 +1,6 @@
 <section class="card space-y-4">
 <h2><flux:icon.archive-box class="cue purple"/>{{ __('Archive storage') }} · {{ $app->name }}</h2>
+@include('livewire.compression')
 <p>{{ __('New blocks use the selected destination. Keep previous destinations accessible until their blocks expire.') }}</p>
 <form wire:submit="activate" class="line">
 <select class="ctrl grow" aria-label="{{ __('Destination') }}" wire:model="target"><option value="">{{ __('Database') }}</option>

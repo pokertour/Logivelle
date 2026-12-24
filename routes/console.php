@@ -24,7 +24,8 @@ Artisan::command('logivelle:prune', function () {
     return Archive::prune() ? 1 : 0;
 });
 Artisan::command('logivelle:compact {--blocks=100}', function () {
-    return Archive::compact(max(1, (int) $this->option('blocks'))) ? 1 : 0;
+    $failures = Archive::compact(max(1, (int) $this->option('blocks')));
+    return ($failures + Archive::repack()) ? 1 : 0;
 });
 Schedule::command('logivelle:prune')->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::command('logivelle:compact')->everyFiveMinutes()->withoutOverlapping(30);
@@ -78,7 +79,7 @@ Artisan::command('logivelle:index-fields {--limit=10000}', function () {
                 try {
                     if ($row->block_id && $block!==[$row->block_id,$row->stream_id]) {
                         $record=DB::table('log_blocks')->where('stream_id',$row->stream_id)->find($row->block_id);
-                        $cache=json_decode(gzdecode(Archive::read($record),8388608),true,512,JSON_THROW_ON_ERROR);
+                        $cache=json_decode(Archive::decoded($record),true,512,JSON_THROW_ON_ERROR);
                         $block=[$row->block_id,$row->stream_id];
                     }
                     $data=json_decode($row->block_id ? $cache[$row->id] : $row->payload,true,512,JSON_THROW_ON_ERROR);

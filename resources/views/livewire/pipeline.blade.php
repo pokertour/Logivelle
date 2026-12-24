@@ -9,11 +9,11 @@ $size = function($n) {
 <div class="line"><h1><flux:icon.circle-stack class="cue green"/>{{ $app->name }} / {{ __('Parsing & storage') }}</h1>
 <x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div>
 <div class="metrics">
-@foreach([__('Received')=>$size($stats->input),__('JSON before gzip')=>$size($stats->packed),__('Compressed')=>$size($stats->compressed),__('Space saved')=>$stats->packed?round(100*(1-$stats->compressed/$stats->packed),1).' %':'—'] as $label=>$value)
+@foreach([__('Received')=>$size($stats->input),__('JSON before compression')=>$size($stats->packed),__('Compressed')=>$size($stats->compressed),__('Space saved')=>$stats->packed?round(100*(1-$stats->compressed/$stats->packed),1).' %':'—'] as $label=>$value)
 <div class="panel metric"><div class="tile"><flux:icon :name="['arrow-down-tray','document-text','archive-box','chart-pie'][$loop->index]" class="size-5"/></div><div><span class="muted">{{ $label }}</span><strong>{{ $value }}</strong></div></div>
 @endforeach
 </div>
-<p class="muted">{{ __('Retained events only. Received counts request bodies since the upgrade. Savings compare archived JSON with gzip and exclude SQL indexes.') }}</p>
+<p class="muted">{{ __('Retained events only. Received counts request bodies since the upgrade. Savings compare archived JSON with stored blocks and exclude SQL indexes.') }}</p>
 <div class="line">
 <span>{{ __('Total') }} · <b>{{ $stats->total }}</b></span>
 <span>{{ __('Native JSON') }} · <b>{{ $stats->native_count??0 }}</b></span>

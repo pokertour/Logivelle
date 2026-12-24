@@ -64,10 +64,10 @@ Text requests split on newlines unless the multiline option is enabled. Batch st
 
 Compose starts the scheduler automatically. For a source installation run the Laravel scheduler every minute. Every five minutes, the scheduler prunes expired events and compacts local details. A stream can override application retention with 1–87,600 hours. Clear the override to inherit 1–3,650 days. Changes apply to existing history. Expiration uses five-minute UTC buckets and occurs on the next successful cleanup after the whole bucket expires. A stopped scheduler leaves data in place.
 
-Each gzip level 6 block contains up to 500 event payloads for one stream and one time bucket. The target is 2 MiB of normalized input per block. A JSON map associates event IDs with serialized payloads. Blocks use the database by default. Before replacing local details, Logivelle reads back the stored block and checks its SHA-256 digest and bytes. A failed transfer keeps the event details in SQL for retry. The searchable message is shared per issue after compaction. Time, level, environment and group metadata stay in SQL. Selecting an event reads only its block.
+Each compressed block contains up to 500 event payloads for one stream and one time bucket. The target is 2 MiB of normalized input per block. A JSON map associates event IDs with serialized payloads. Blocks use the database by default. Before replacing local details, Logivelle reads back the stored block and checks its SHA-256 digest and bytes. A failed transfer keeps the event details in SQL for retry. The searchable message is shared per issue after compaction. Time, level, environment and group metadata stay in SQL. Selecting an event reads only its block.
 
 - **Received** counts HTTP body bytes for retained events since this upgrade, including batch framing. A request with accepted rows attributes its bytes across them. Fully excluded or invalid requests add zero. Legacy intake sizes are unknown.
-- **JSON before gzip** sums normalized payload bytes for compacted rows, including legacy records. **Compressed** sums actual gzip object lengths. **Space saved** compares these two measurements. Small or unique logs can expand.
+- **JSON before compression** sums normalized payload bytes for compacted rows, including legacy records. **Compressed** sums actual stored object lengths. **Space saved** compares these two measurements. Small or unique logs can expand.
 - Metrics exclude SQL rows, indexes, filesystem allocation, object-store metadata, backups and deleted object versions. SQLite normally reuses freed pages. Its file size may not decrease. Schedule an offline VACUUM with sufficient free disk space only if necessary.
 - **Pending** counts uncompacted records. **Matched** and **Unmatched** cover parsed retained records only. Native events bypass these counters.
 
@@ -112,3 +112,22 @@ Select a stream in Parsing & storage. Its text parser handles /logs. Native JSON
 Expand Native JSON rules. Enter context.ip for IP, context.attempted_email for User or context.reason for Category. These are optional examples. Use exact dot paths under context or tags. Mask sensitive paths before indexing. Masks replace only the selected value, not copies elsewhere. For example, set warning when context.reason equals bad_password. Matching is case-sensitive and the first match wins. Changes affect future native events only, including incident grouping and alerting. Existing rows are not backfilled.
 
 Only map values you intend to retain in SQL outside the compressed payload. Mapped scalar values are limited to 255 characters. IPs must be valid. The inspector can display familiar context values without indexing them. Only filter buttons indicate searchable values.
+
+## Archive compression
+
+![Archive compression settings](images/archive-compression.png)
+
+Instance administrators select an application in **Administration → Archive storage**. New blocks default to Zstandard level 3. Choose gzip level 6 if older readers are required. The panel counts referenced, ready blocks and actual stored bytes by codec. A missing codec has no active blocks. Uncompressed JSON and total savings remain available under **Parsing & storage**.
+
+The Docker image includes the Zstandard CLI. On a manual install, install `/usr/bin/zstd` and enable PHP `proc_open` on every worker, scheduler and web host. The app runs a short-lived single-threaded process using pipes, with a 15-second timeout and an 8 MiB decoded block limit. If the executable or proc_open is unavailable, new blocks use gzip. Existing Zstandard blocks still need the decoder. A runtime encoding failure retains uncompressed events for retry.
+
+### Convert existing blocks
+
+1. Back up the database, APP_KEY and external archives. Confirm both readers work on every host and verify archives before switching. Keep the old destinations accessible.
+2. Select the target format, check **Also convert existing blocks in the background** and apply. Leaving the box clear only changes future writes.
+3. The scheduler processes up to ten blocks across the instance per five-minute compaction run. It writes a new object in the original destination, checks its SHA-256 digest and decoded bytes, then atomically switches event references. Old objects are collected on subsequent cleanup. Allow space for both copies and budget for external reads, writes and deletes.
+4. **Stop conversion** leaves completed replacements in place. A failure pauses the affected application. Verify the block and its storage, repair the cause, then submit the conversion again. Already converted blocks are skipped.
+
+### Rollback
+
+A stopped batch can leave both formats in use. To reverse it, select gzip and enable conversion again. Before deploying a gzip-only version, stop ingestion, finish conversion for every application, run cleanup with `php artisan logivelle:compact` and verify no Zstandard rows remain in log_blocks. The migration refuses rollback if any remain. Restore backups containing Zstandard with version 0.32.1 or later and the decoder installed.

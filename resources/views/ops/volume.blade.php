@@ -35,13 +35,13 @@ $saved = $stats->packed ? 100 * (1 - $stats->compressed / $stats->packed) : null
             @else<p class="sheet-note">{{ __('No events') }}</p>@endif
         </section>
         <section class="data-sheet compression">
-            <div class="sheet-heading"><h2>{{ __('Space saved') }}</h2><span class="tech-tag">gzip</span></div>
+            <div class="sheet-heading"><h2>{{ __('Space saved') }}</h2><span class="tech-tag">Zstandard · gzip</span></div>
             <div class="packing">
                 <div class="ring {{ $saved < 0 ? 'caution' : '' }}" style="--pct:{{ max(0, $saved ?? 0) }}%">
                     <strong>{{ $saved === null ? '—' : round($saved,1).'%' }}</strong>
                 </div>
                 <dl>
-                    <dt>{{ __('JSON before gzip') }}</dt><dd>{{ $size($stats->packed) }}</dd>
+                    <dt>{{ __('JSON before compression') }}</dt><dd>{{ $size($stats->packed) }}</dd>
                     <dt>{{ __('Compressed') }}</dt><dd>{{ $size($stats->compressed) }}</dd>
                 </dl>
             </div>

@@ -6,7 +6,9 @@
 
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
-![Global dashboard showing event volume, severity and grouped errors](docs/images/english.png)
+![Application dashboard showing event volume, severity and grouped errors](docs/images/english.png)
+
+**[Archive compression](docs/pipeline.md#archive-compression)** · Docker defaults to Zstandard 3. Existing gzip blocks stay readable. Instance administrators can change the codec and optionally convert older blocks per application. Back up before upgrading and migrate all hosts together.
 
 ## Screenshots
 
@@ -238,7 +240,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.32.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.32.1
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -361,7 +363,7 @@ Requests are limited to 512 KiB and 300 writes per IP per minute. Each applicati
 
 ## Parsing and storage
 
-Open **Streams and settings → Edit** to select a built-in or custom parser and set per-stream expiry. Use **Parsing & storage** to test custom parsers, configure native JSON rules and compare JSON and gzip volumes. Only instance administrators can register or switch destinations under **Administration → Archive storage**. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
+Open **Streams and settings → Edit** to select a built-in or custom parser and set per-stream expiry. Use **Parsing & storage** to test custom parsers, configure native JSON rules and compare JSON and compressed volumes. Only instance administrators can register or switch destinations under **Administration → Archive storage**. [Read the operational guide](docs/pipeline.md) for examples and storage setup.
 
 | New route | Input |
 | --- | --- |

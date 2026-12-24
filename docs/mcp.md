@@ -92,3 +92,7 @@ Both analysis tools are read-only and use the same [ten-minute window and limits
 ### Search and archive performance (0.32)
 
 Exact HTTP status predicates in existing search, statistics and geographic tools reuse the SQLite status index. Tool schemas, application permissions and archive retrieval limits are unchanged. Benchmarks are local development commands with synthetic input and have no MCP access.
+
+### Archive usage (0.32.1)
+
+`archive_usage` takes one required integer `application_id`. It returns `codecs`, a list of compression names, referenced block counts (`blocks`) and compressed bytes (`stored`) for that application. The OAuth user must have current application access. The tool exposes no object paths, credentials, payloads or conversion actions. A missing codec has zero active blocks.

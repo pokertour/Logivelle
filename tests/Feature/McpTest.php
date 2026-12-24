@@ -50,6 +50,8 @@ class McpTest extends TestCase
         foreach ([1,2] as $stream) {
             DB::table('monitors')->insert(['stream_id'=>$stream,'name'=>'Rule'.$stream,'kind'=>'count','threshold'=>1,'minutes'=>5,'level'=>'error','created_at'=>now()]);
         }
+        $call('archive_usage',['application_id'=>1])->assertSee('codecs')->assertDontSee('destination_id');
+        $call('archive_usage',['application_id'=>2])->assertSee('Application unavailable');
         $call('monitor_history',['application_id'=>1])->assertSee('Rule1')->assertDontSee('Rule2');
         $call('monitor_history',['application_id'=>2])->assertSee('Application unavailable');
         $call('log_insights',['application_id'=>1])->assertSee('Event1')->assertDontSee('Event2');

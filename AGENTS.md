@@ -14,3 +14,7 @@
 ## Lightweight deployments
 
 - Evaluate the memory, storage and process cost of each feature. Keep the default SQLite installation self-contained. PostgreSQL and MariaDB deployments add only the database container. Keep Redis optional and disabled by default.
+
+## Release documentation
+
+- For each feature, update the English guides, README and the GitHub Pages product tour on the gh-pages branch. Capture the current UI with synthetic data when screens change. Verify the tour, image links and mobile layout before publishing. Keep the installation example aligned with the released Compose file and setup script.

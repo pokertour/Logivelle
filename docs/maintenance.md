@@ -66,10 +66,12 @@ Open **Administration → Maintenance → Recovery assistant** as an instance ad
 
 The restore test creates a separate database named `logivelle_drill` for PostgreSQL or MariaDB, or a new directory under `/data` for SQLite. It never switches the live database. Preserve volumes and external archives separately. Protect test copies like the original and retire them when no longer needed. Move the previous backup and checksum to secure storage before repeating the procedure. Use a clean drill destination for SQL.
 
-The scheduler checks up to 20 referenced blocks every five minutes, prioritizing unchecked blocks and revisiting blocks older than a day as capacity allows. It verifies storage access, SHA-256, gzip, JSON and the presence of referenced event payloads. External reads can incur costs. Failures are recorded by block ID in server logs and counted on Maintenance. A failed read can also mean temporary storage unavailability. Correct the cause before restoring. For an additional pass over the oldest blocks run:
+The scheduler checks up to 20 referenced blocks every five minutes, prioritizing unchecked blocks and revisiting blocks older than a day as capacity allows. It verifies storage access, SHA-256, gzip or Zstandard decoding, JSON and the presence of referenced event payloads. External reads can incur costs. Failures are recorded by block ID in server logs and counted on Maintenance. A failed read can also mean temporary storage unavailability. Correct the cause before restoring. For an additional pass over the oldest blocks run:
 
     php artisan logivelle:verify-archives --limit=100
 
 Use `--due` for scheduled behavior. The maximum is 1,000 per invocation. A nonzero exit indicates at least one failure or a command error. Verification never repairs or deletes the payloads.
 
 Instance administrators with monitor notifications enabled on an associated application receive host-wide alerts when the reported drop counter increases, and when queued data is at least five minutes old according to the agent clock. Keep clocks synchronized. Offline and buffer pressure alerts take priority over delay. At first check existing positive counters can produce an initial alert. Application users retain only their authorized route diagnostics.
+
+For mixed-format backups, follow the [codec installation and downgrade checklist](pipeline.md#archive-compression).

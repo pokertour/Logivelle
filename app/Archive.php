@@ -92,7 +92,7 @@ class Archive
                 continue;
             }
             try {
-                $data = gzdecode(self::read($block), 8388608);
+                $data = self::decoded($block);
                 $items = json_decode($data, true, 512, JSON_THROW_ON_ERROR);
                 $bad = !is_array($items) || !$items;
                 foreach (DB::table('events')->where('block_id', $id)->pluck('id') as $event) {
@@ -122,7 +122,7 @@ class Archive
             return $event->payload;
         }
         $block = DB::table('log_blocks')->where('stream_id', $event->stream_id)->find($event->block_id) ?? throw new RuntimeException;
-        $json = gzdecode(self::read($block), 8388608);
+        $json = self::decoded($block);
 
         return json_decode($json, true, 512, JSON_THROW_ON_ERROR)[$event->id] ?? throw new RuntimeException;
     }
@@ -232,28 +232,105 @@ class Archive
         return $failures + self::collect();
     }
 
+    public static function decoded($block): string
+    {
+        return ArchiveCodec::decode(self::read($block), $block->codec ?? 'gzip');
+    }
+
+    private static function stage(int $stream, int $project, ?int $destination, string $json, string $codec): int
+    {
+        $body = ArchiveCodec::encode($json, $codec);
+        $suffix = $codec === 'gzip' ? 'gz' : 'zst';
+        $path = "logivelle/$project/$stream/".Str::uuid().'.json.'.$suffix;
+        $stored = $destination ? null : (DB::getDriverName() === 'pgsql' ? '\x'.bin2hex($body) : $body);
+        $id = DB::table('log_blocks')->insertGetId([
+            'stream_id'=>$stream, 'destination_id'=>$destination, 'path'=>$path, 'codec'=>$codec,
+            'checksum'=>hash('sha256',$body), 'body'=>$stored, 'bytes'=>strlen($body), 'created_at'=>now(),
+        ]);
+        try {
+            if (!$destination && DB::getDriverName() === 'sqlite') {
+                DB::table('log_blocks')->where('id',$id)->update(['body'=>DB::raw('CAST(body AS BLOB)')]);
+            }
+            $block = DB::table('log_blocks')->find($id);
+            if ($destination) {
+                self::remote($block)->put($path,$body);
+            }
+            if (self::decoded($block) !== $json) {
+                throw new RuntimeException('Archive round trip failed');
+            }
+
+            return $id;
+        } catch (\Throwable $e) {
+            DB::table('log_blocks')->where('id',$id)->update(['ready'=>true]);
+            throw $e;
+        }
+    }
+
+    public static function breakdown(int $project)
+    {
+        return DB::table('log_blocks as b')->join('streams as s','s.id','b.stream_id')
+            ->where('s.project_id',$project)->where('b.ready',true)
+            ->whereExists(fn($q)=>$q->from('events')->whereColumn('block_id','b.id'))
+            ->groupBy('b.codec')->selectRaw('b.codec, count(*) as blocks, sum(b.bytes) as stored')->get();
+    }
+
+    public static function repack(int $limit = 10): int
+    {
+        $limit = max(1, min(10, $limit));
+        $failed = 0;
+        foreach (DB::table('projects')->where('repack',true)->where('deleting',false)->orderBy('id')->lazyById() as $app) {
+            $pending = DB::table('log_blocks')->where('ready',true)->where('codec','!=',$app->archive_codec)
+                ->whereIn('stream_id',DB::table('streams')->where('project_id',$app->id)->where('deleting',false)->select('id'))
+                ->whereExists(fn($q)=>$q->from('events')->whereColumn('events.block_id','log_blocks.id'));
+            $state = DB::table('projects')->where('id',$app->id)->where('repack',true)->where('archive_codec',$app->archive_codec);
+            try {
+                foreach ((clone $pending)->orderBy('id')->limit($limit)->pluck('id') as $oldId) {
+                    if (!$state->exists()) {
+                        break;
+                    }
+                    $limit--;
+                    $old = DB::table('log_blocks')->find($oldId);
+                    $json = self::decoded($old);
+                    $items = json_decode($json,true,512,JSON_THROW_ON_ERROR);
+                    $ids = DB::table('events')->where('block_id',$oldId)->pluck('id');
+                    foreach ($ids as $event) {
+                        if (!is_string($items[$event] ?? null) || !json_validate($items[$event])) {
+                            throw new RuntimeException('Invalid source archive');
+                        }
+                    }
+                    $newId = self::stage($old->stream_id,$app->id,$old->destination_id,$json,$app->archive_codec);
+                    DB::transaction(function () use ($state,$oldId,$newId,$ids) {
+                        if ((clone $state)->lockForUpdate()->first()) {
+                            $changed = DB::table('events')->where('block_id',$oldId)->update(['block_id'=>$newId]);
+                            if ($changed !== $ids->count()) {
+                                throw new RuntimeException('Archive changed during conversion');
+                            }
+                        }
+                        DB::table('log_blocks')->where('id',$newId)->update(['ready'=>true]);
+                    });
+                }
+                if (!$pending->exists()) {
+                    $state->update(['repack'=>false]);
+                }
+            } catch (\Throwable) {
+                $state->update(['repack'=>false,'repack_failed'=>true]);
+                Log::warning('Archive conversion paused', ['project'=>$app->id]);
+                $failed++;
+            }
+            if ($limit < 1) {
+                break;
+            }
+        }
+
+        return $failed;
+    }
+
     private static function write($stream, $project, $chunk)
     {
         $json = json_encode($chunk, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (strlen($json) > 8388608) {
-            throw new RuntimeException;
-        }
-        $body = gzencode($json, 6);
-        $path = 'logivelle/'.$project->id.'/'.$stream->id.'/'.Str::uuid().'.json.gz';
-        // PDO sends strings as text. Use PostgreSQL's hex bytea input for gzip bytes.
-        $stored = $project->destination_id ? null : (DB::getDriverName() === 'pgsql' ? '\x'.bin2hex($body) : $body);
-        $id = DB::table('log_blocks')->insertGetId(['stream_id' => $stream->id, 'destination_id' => $project->destination_id, 'path' => $path, 'checksum' => hash('sha256', $body), 'body' => $stored, 'bytes' => strlen($body), 'created_at' => now()]);
-        if (! $project->destination_id && DB::getDriverName() === 'sqlite') {
-            DB::table('log_blocks')->where('id', $id)->update(['body' => DB::raw('CAST(body AS BLOB)')]);
-        }
-        $block = DB::table('log_blocks')->find($id);
+        $codec = ArchiveCodec::available() ? $project->archive_codec : 'gzip';
+        $id = self::stage($stream->id,$project->id,$project->destination_id,$json,$codec);
         try {
-            if ($block->destination_id) {
-                self::remote($block)->put($path, $body);
-            }
-            if (self::read($block) !== $body) {
-                throw new RuntimeException;
-            }
             DB::transaction(function () use ($id, $chunk) {
                 $issues = DB::table('events')->whereIn('id', array_keys($chunk))->select('issue_id', 'message')->distinct()->get();
                 foreach ($issues as $row) {

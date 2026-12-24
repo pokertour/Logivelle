@@ -30,7 +30,7 @@ class SnapshotTest extends TestCase
         $copy = new \PDO('sqlite:'.$dir.'/copy');
         $block = $copy->query('SELECT * FROM log_blocks')->fetchObject();
         $this->assertNull($block->destination_id);
-        $this->assertStringContainsString('sample data', gzdecode($block->body));
+        $this->assertStringContainsString('sample data', \App\Archive::decoded($block));
         $backup = new \PDO('sqlite:'.$dir.'/backup');
         $backup->exec("UPDATE log_blocks SET body = 'damaged'");
         try {

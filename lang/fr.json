@@ -1058,5 +1058,17 @@
     "Only starred dashboards rotate. Select a saved view and click the star to include it.": "Seuls les favoris défilent. Sélectionnez une vue enregistrée et cliquez sur l’étoile pour l’inclure.",
     "Start rotation": "Démarrer la rotation",
     "Pin current filters": "Épingler les filtres actuels",
-    "Follow dashboard filters": "Suivre les filtres du tableau de bord"
+    "Follow dashboard filters": "Suivre les filtres du tableau de bord",
+    "Archive compression": "Compression des archives",
+    "Selected": "Sélectionné",
+    "Blocks": "Blocs",
+    "Install /usr/bin/zstd to read Zstandard blocks. New blocks fall back to gzip.": "Installez /usr/bin/zstd pour lire les blocs Zstandard. Les nouveaux blocs utilisent gzip en attendant.",
+    "Conversion paused after an error. Verify archives and storage access before retrying.": "Conversion suspendue après une erreur. Vérifiez les archives et l’accès au stockage avant de réessayer.",
+    "Conversion in progress": "Conversion en cours",
+    "Stop conversion": "Arrêter la conversion",
+    "New blocks": "Nouveaux blocs",
+    "Also convert existing blocks in the background": "Convertir aussi les blocs existants en arrière-plan",
+    "Up to 10 blocks every five minutes. Each replacement is verified before switching. Allow temporary space for both copies.": "Jusqu’à 10 blocs toutes les cinq minutes. Chaque copie est vérifiée avant le remplacement. Prévoyez temporairement de la place pour les deux copies.",
+    "JSON before compression": "JSON avant compression",
+    "Retained events only. Received counts request bodies since the upgrade. Savings compare archived JSON with stored blocks and exclude SQL indexes.": "Événements conservés uniquement. Les octets reçus sont comptés depuis la mise à jour. Le gain compare le JSON archivé aux blocs stockés, hors index SQL."
 }

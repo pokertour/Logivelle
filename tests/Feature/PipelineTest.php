@@ -27,6 +27,51 @@ class PipelineTest extends TestCase
         $this->actingAs(User::factory()->create(['admin' => true]));
     }
 
+    public function test_repack_is_bounded_reversible_and_keeps_source_after_failure(): void
+    {
+        if (!\App\ArchiveCodec::available()) {
+            $this->markTestSkipped('Requires /usr/bin/zstd');
+        }
+        $this->freezeSecond();
+        $ui = Livewire::test(Pipeline::class, ['project'=>1,'storage'=>true])
+            ->call('compression','gzip')->assertHasNoErrors();
+        foreach (['First','Second'] as $message) {
+            $this->withToken('key1')->postJson('/api/v1/events',['message'=>$message,'level'=>'info'])->assertCreated();
+            $this->assertSame(0,Archive::compact());
+        }
+        $ui->call('compression','zstd',true);
+        $this->assertSame(0,Archive::repack(1));
+        $this->assertCount(2,Archive::breakdown(1));
+        $old = DB::table('log_blocks')->where('codec','gzip')->latest('id')->first();
+        DB::table('log_blocks')->where('id',$old->id)->update(['checksum'=>'invalid']);
+        $this->assertSame(1,Archive::repack());
+        $this->assertDatabaseHas('events',['id'=>2,'block_id'=>$old->id]);
+        $this->assertDatabaseHas('projects',['id'=>1,'repack'=>false,'repack_failed'=>true]);
+        DB::table('log_blocks')->where('id',$old->id)->update(['checksum'=>$old->checksum]);
+        $ui->call('compression','zstd',true);
+        $this->artisan('logivelle:compact')->assertSuccessful();
+        $this->assertSame('zstd',Archive::breakdown(1)->sole()->codec);
+        $this->assertSame(0,Archive::verify(10,false)['failed']);
+        $ui->call('compression','gzip',true);
+        $this->assertSame(0,Archive::repack());
+        Archive::collect();
+        $this->assertDatabaseMissing('log_blocks',['codec'=>'zstd']);
+        $this->assertSame(0,Archive::verify(10,false)['failed']);
+        $this->actingAs(User::factory()->create());
+        $ui->call('compression','zstd',true)->assertForbidden();
+    }
+
+    public function test_decoder_rejects_oversized_concatenated_frames(): void
+    {
+        if (!\App\ArchiveCodec::available()) {
+            $this->markTestSkipped('Requires /usr/bin/zstd');
+        }
+        $frame = \App\ArchiveCodec::encode(str_repeat('x',1048576),'zstd');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Archive exceeds size limit');
+        \App\ArchiveCodec::decode(str_repeat($frame,9),'zstd');
+    }
+
     public function test_indexed_http_filter_preserves_scope_and_archived_payload_sizes(): void
     {
         $this->freezeSecond();
@@ -181,7 +226,7 @@ class PipelineTest extends TestCase
 
     public function test_parser_and_storage()
     {
-        $this->get('/1/pipeline')->assertOk()->assertSee('gzip');
+        $this->get('/1/pipeline')->assertOk()->assertSee(__('JSON before compression'));
         $ui = Livewire::test(Pipeline::class, ['project' => 1])->set('name', 'Backend pattern')->set('definition.kind', 'regex')->set('definition.pattern', '^(?<level>\\w+) (?<message>.+)$')->set('sample', 'WARN delayed')->assertSee('warning')->call('saveParser')->assertHasNoErrors();
         $ui->set('parser', 1)->set('hours', 2)->call('assign')->assertHasNoErrors();
         $this->logs('unmatched')->assertStatus(422);
