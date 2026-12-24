@@ -42,6 +42,8 @@ Press Tab to reach **Skip to content**. In the activity chart, move between time
 
 [![Log explorer with stream and severity widgets](docs/images/explorer.png)](docs/images/explorer.png)
 
+**On mobile**, tap the period to change the time window or **Filters** to edit a draft. Use **Add to query** for a country code, ASN or custom field. Tap **Apply** to update results, or swipe the sheet header down to discard edits. The three-dot menu opens dashboard tools. Language and theme are in the sidebar. [Mobile overview](docs/images/dashboard-mobile-fr.png) · [Filter sheet](docs/images/filters-mobile-fr.png)
+
 Start in **Overview** or open an application. Type in the search bar or select **Query guide** to try an example. Unpinned widgets, the main chart and results use the same event filters. Drag across the histogram to zoom, or focus a bucket and press Enter. Open a row to include (+) or exclude (−) a field. **Nearby events** shows up to three events on either side in ingestion order from that stream, ignoring the current filters.
 **Suggestions** sample the latest 60 accessible events for the selected application and stream, independently of the current time window and search. Type `level:` or start a field name. Use the arrow keys and Enter to complete it. Suggestions are limited to 48 fields with up to six sample values each. A missing suggestion does not mean the field is absent. The colored tokens show the current expression. An invalid expression returns no matches.
 
@@ -230,7 +232,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.27.4
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.28.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

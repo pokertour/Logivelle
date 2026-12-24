@@ -4,6 +4,8 @@
 <aside id="navigation" x-trap.noscroll.inert="menu" :class="{shown:menu}" aria-label="{{ __('Navigation') }}">
 <button class="mobile close-nav btn" @click="menu=false" aria-label="{{ __('Close menu') }}"><flux:icon.x-mark class="size-5"/></button>
 <x-brand/>
+<div class="compact-preferences"><x-language/>
+<button class="btn" aria-label="{{ __('Toggle theme') }}" @click="$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button></div>
 <h3>{{ __('Monitoring') }}</h3>
 <x-link class="nav " href="/"><flux:icon.squares-2x2 class="size-5"/> {{ __('Overview') }}</x-link>
 <livewire:bell/>
@@ -51,8 +53,9 @@
 <flux:icon.home class="size-4"/><span>/</span><x-link href="/">{{ __('Monitoring') }}</x-link> <span>/</span><b>{{ $title }}</b></div>
 <div class="flex items-center gap-4">
 @if(request()->routeIs('home'))<span class="refresh"><i></i> {{ __('Refresh') }} · 30 s</span>@endif
-<x-language/>
-<button class="btn" aria-label="{{ __('Toggle theme') }}" @click="$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button>
+<div class="wide-preferences flex items-center gap-4"><x-language/>
+<button class="btn" aria-label="{{ __('Toggle theme') }}" @click="$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button></div>
+<x-link class="compact-inbox btn" href="/inbox" aria-label="{{ __('Inbox') }}"><flux:icon.bell class="size-5"/></x-link>
 </div></header>
 <div class="page-content" tabindex="-1" x-ref="content">{{ $slot }}</div>
 </main></div>

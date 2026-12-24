@@ -318,6 +318,46 @@ class Console extends Component
         }
     }
 
+    public function applyDashboardFilters(array $draft): bool
+    {
+        $inputs = ['search', 'source', 'appFilter', 'level', 'env', 'parseState', 'releaseFilter', 'httpCode', 'status'];
+        $values = [];
+        foreach (array_merge($inputs, ['country', 'asn', 'field', 'value']) as $key) {
+            $value = $draft[$key] ?? '';
+            abort_unless(is_string($value) && mb_strlen($value) <= 500, 422);
+            $values[$key] = trim($value);
+        }
+        try {
+            foreach (['source', 'appFilter'] as $id) {
+                if ($values[$id] !== '' && ! preg_match('/^[1-9][0-9]{0,17}$/D', $values[$id])) {
+                    throw new \InvalidArgumentException;
+                }
+            }
+            $query = $values['search'];
+            foreach ([['geo.country_code', strtoupper($values['country'])], ['geo.asn', strtoupper($values['asn'])], [$values['field'], $values['value']]] as [$field, $term]) {
+                if ($term !== '') {
+                    $query = \App\Explorer::refine($query, $field, $term, false);
+                }
+            }
+            if (! \App\Explorer::valid($query) || ($values['field'] !== '' && $values['value'] === '')) {
+                throw new \InvalidArgumentException;
+            }
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+        $values['search'] = $query;
+        foreach ($inputs as $key) {
+            $this->$key = $values[$key];
+        }
+        if ($draft['removeField'] ?? false) {
+            $this->reset('fieldName', 'fieldValue');
+        }
+        $this->detail = null;
+        $this->resetPage();
+
+        return true;
+    }
+
     public function clearFilters(): void
     {
         $this->reset('fieldName','fieldValue','parseState', 'httpCode', 'releaseFilter', 'appFilter', 'startAt', 'endAt', 'search', 'source', 'env', 'level', 'since', 'status', 'detail');

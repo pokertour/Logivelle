@@ -75,3 +75,7 @@ All four read-only tools require integer `application_id`. Optional inputs are i
 | geo_search | Up to 50 enriched log summaries and geo fields, with optional exclusive integer before_id cursor |
 
 McpTest covers successful calls and denial on a second application for every tool.
+
+### Mobile dashboards (0.28)
+
+The mobile controls use the existing dashboard filters and query grammar. This is a presentation change. No new MCP tool, input schema or permission is needed. Searches remain restricted to streams accessible to the authenticated user.

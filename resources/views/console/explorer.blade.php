@@ -1,4 +1,4 @@
-<div class="studio" x-data="{panel:'',drag:null,full:false}" :class="{'wall':full}" x-trap.noscroll.inert="full" @keydown.escape.window="full=false" @fullscreenchange.document="if(!document.fullscreenElement)full=false">
+<div class="studio" x-data="{panel:'',drag:null,full:false,tools:false}" @dashboard-tools.window="tools=$event.detail.open" :class="{'wall':full,'tools-open':tools}"  x-trap.noscroll.inert="full" @keydown.escape.window="full=false" @fullscreenchange.document="if(!document.fullscreenElement)full=false">
     <div class="search-line">
         <flux:icon.magnifying-glass class="size-5 shrink-0"/>
         <div class="relative min-w-0 flex-1" x-data="queryAssist()" @click.outside="shown=false">
@@ -121,7 +121,7 @@
             </article>
         @endforeach
     </div>
-    <div class="mt-4 space-y-4">
+    <div class="dashboard-activity mt-4 space-y-4">
         <small x-show="full" x-cloak class="muted">{{ $current?->name ?? __('Overview') }} · {{ $start }} → {{ $end }} UTC</small>
         @include('console.activity')
     </div>

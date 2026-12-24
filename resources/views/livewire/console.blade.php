@@ -18,6 +18,7 @@
 </div>
 @else
 <div class="space-y-5" @if(!$selected) wire:poll.visible.30s @endif>
+@include('console.mobile')
 @include('console.period')
 @include('console.explorer')
 @if($current && $setup && $access==='admin' && $agentLinked && !$received)
@@ -28,7 +29,8 @@
 <section class="card space-y-3"><h2><flux:icon.plus-circle class="cue green"/>{{ __('Create your first application') }}</h2><p>{{ __('An application groups logs from one service. Give it a name, then connect a source.') }}</p><livewire:account :welcome="true" key="welcome-account" /></section>
 @endif
 
-<section class="panel journal">
+<section class="panel journal dashboard-journal">
+<input type="search" class="ctrl compact-search" aria-label="{{ __('Search logs') }}" placeholder="{{ __('Search logs') }}" wire:model.live.debounce.400ms="search" maxlength="500">
 <div class="line toolbar">
 <div class="tabs">
 @foreach(['events'=>__('Logs'),'issues'=>__('Incidents')] as $k=>$label)

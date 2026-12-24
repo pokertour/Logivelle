@@ -35,6 +35,19 @@ class IncidentTest extends TestCase
         return Livewire::test(Console::class, ['project' => 1]);
     }
 
+    public function test_dashboard_filter_draft_is_atomic_and_scoped(): void
+    {
+        $this->event();
+        $this->event('info');
+        $this->console()->call('applyDashboardFilters', ['level'=>'error', 'project'=>'99'])
+            ->assertSet('project', 1)->assertSee('Private error')->assertDontSee('Private info')
+            ->call('applyDashboardFilters', ['field'=>'context._raw', 'value'=>'secret'])
+            ->assertSet('level', 'error')->assertSet('search', '')
+            ->call('applyDashboardFilters', ['country'=>'fr', 'asn'=>'AS16276'])
+            ->assertSet('search', 'geo.country_code="FR" geo.asn:"AS16276"')
+            ->call('clearFilters')->assertSee('Private info');
+    }
+
     public function test_threshold_and_access()
     {
         $this->event('info');

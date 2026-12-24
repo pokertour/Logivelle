@@ -1000,5 +1000,12 @@
     "New Docker containers": "Nouveaux conteneurs Docker",
     "Reported → desired": "Configuration signalée → souhaitée",
     "Previous → desired": "Version précédente → souhaitée",
-    "No changes": "Aucun changement"
+    "No changes": "Aucun changement",
+    "Filters": "Filtres",
+    "Dashboard tools": "Options du tableau de bord",
+    "Search logs": "Rechercher dans les logs",
+    "Add to query": "Ajouter à la requête",
+    "Country": "Pays",
+    "Value": "Valeur",
+    "Close": "Fermer"
 }
