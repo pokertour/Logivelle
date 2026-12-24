@@ -7,6 +7,7 @@
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
 ![Application dashboard showing event volume, severity and grouped errors](docs/images/english.png)
+**[Privacy controls](docs/privacy.md)** · Set application and stream policies before ingestion, preview pseudonyms and restrict what AI clients can read. **[Security investigation](docs/investigation.md)** · Review login failures, travel signals and watchlist matches.
 
 **[Archive compression](docs/pipeline.md#archive-compression)** · Docker defaults to Zstandard 3. Existing gzip blocks stay readable. Instance administrators can change the codec and optionally convert older blocks per application. Back up before upgrading and migrate all hosts together.
 
@@ -240,7 +241,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.32.2
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.33.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

@@ -45,6 +45,15 @@ abstract class ScopedTool extends Tool
         if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
             return Response::error('Application unavailable');
         }
+        $mode = \App\Privacy::mcp($project);
+        if ($mode !== 'Original' && !$this instanceof ArchiveUsage) {
+            return ProtectedLogs::read($this,$project,$args,$mode);
+        }
+        if ($this instanceof SecurityTimeline) {
+            $report = \App\Investigation::report($project);
+            $report['rows'] = array_slice($report['rows'],0,50);
+            return Response::json($report);
+        }
         if ($this instanceof ArchiveUsage) {
             return Response::json(['codecs' => \App\Archive::breakdown($project)]);
         }

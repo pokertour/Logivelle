@@ -944,3 +944,5 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .tv-mode .board,.tv-mode .dashboard-activity{pointer-events:none}
 .tv-bar{position:sticky;top:0;z-index:5;gap:12px;flex-wrap:wrap;background:var(--paper);padding-block:12px;border-bottom:1px solid var(--line)}
 .tv-mode .rank + button,.tv-loading .board,.tv-loading .dashboard-activity,.tv-loading .tv-bar strong{display:none}
+
+.privacy-json{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:12px;line-height:1.6;color:var(--accent)}

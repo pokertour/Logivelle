@@ -29,6 +29,9 @@
             @php($done = $item->kind==='Monitor recovered' || ($agent && $item->description==='success'))
             @php($insight = in_array($item->kind, ['Volume spike','Volume drop','Repeated authentication failures'],true))
             @php($url = $agent ? '/admin/agents' : '/'.$item->project_id.($item->issue_id?'?incident='.$item->issue_id:($insight?'/insights':($item->kind==='Ingestion authentication alert'?'/pipeline':'/ops/monitors'))))
+            @if(!$agent && in_array($item->kind, \App\Investigation::TYPES,true))
+                @php($url = "/".$item->project_id."/investigation")
+            @endif
             @if($day !== $date->toDateString())
                 @php($day=$date->toDateString())
                 <div class="mail-day" wire:key="day-{{ $day }}">{{ $date->isToday()?__('Today'):($date->isYesterday()?__('Yesterday'):$date->isoFormat('LL')) }} <span>UTC</span></div>

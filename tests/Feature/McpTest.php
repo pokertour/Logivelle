@@ -50,6 +50,9 @@ class McpTest extends TestCase
         foreach ([1,2] as $stream) {
             DB::table('monitors')->insert(['stream_id'=>$stream,'name'=>'Rule'.$stream,'kind'=>'count','threshold'=>1,'minutes'=>5,'level'=>'error','created_at'=>now()]);
         }
+        DB::table('events')->where('id',1)->update(['field_ip'=>'192.0.2.1']);
+        $call('security_timeline',['application_id'=>1])->assertSee('Event1')->assertDontSee('Event2');
+        $call('security_timeline',['application_id'=>2])->assertSee('Application unavailable');
         $call('archive_usage',['application_id'=>1])->assertSee('codecs')->assertDontSee('destination_id');
         $call('archive_usage',['application_id'=>2])->assertSee('Application unavailable');
         $call('monitor_history',['application_id'=>1])->assertSee('Rule1')->assertDontSee('Rule2');
@@ -80,6 +83,13 @@ class McpTest extends TestCase
         $call('list_dashboards', ['application_id'=>1])->assertSee('Pinned report');
         $call('list_dashboards', ['application_id' => 2])->assertSee('Application unavailable');
         $call('get_event', ['application_id' => 1, 'event_id' => 1])->assertSee('Event1');
+        DB::table('privacy_settings')->insert(['scope'=>'stream:1','project_id'=>1,'stream_id'=>1,'settings'=>'{"mcp":"Pseudonymized"}']);
+        $call('get_event',['application_id'=>1,'event_id'=>1])->assertSee('ip_')->assertDontSee('192.0.2.1')->assertDontSee('Event1');
+        $call('search_logs',['application_id'=>1,'query'=>'192.0.2.1'])->assertSee('Restricted by privacy policy');
+        $call('log_statistics',['application_id'=>1,'group_by'=>'context.ip'])->assertSee('Restricted by privacy policy');
+        $call('security_timeline',['application_id'=>1])->assertSee('Restricted by privacy policy');
+        $call('search_logs',['application_id'=>2])->assertSee('Application unavailable');
+        DB::table('privacy_settings')->delete();
         $call('log_statistics', ['application_id' => 1])->assertSee('error');
         DB::table('agents')->insert(['name' => 'sensitive-machine', 'digest' => hash('sha256', 'agent-key')]);
         foreach ([1, 2] as $i) {

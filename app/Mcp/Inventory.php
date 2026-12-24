@@ -32,6 +32,9 @@ final class Inventory extends Tool
         if (! $request->user()->admin) {
             return Response::error('Forbidden');
         }
+        if (DB::table('privacy_settings')->get(['settings'])->contains(fn ($row) => in_array(json_decode($row->settings,true)['mcp'] ?? '', ['Masked','Pseudonymized'],true))) {
+            return Response::error('Restricted by privacy policy');
+        }
         $args = $request->validate(['agent_id' => 'sometimes|integer|min:1']);
         $agents = DB::table('agents');
         if (! isset($args['agent_id'])) {

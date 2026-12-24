@@ -124,3 +124,7 @@ Route::post('/admin/agents/{agent}/settings', [\App\AgentSettings::class, 'save'
     ->whereNumber('agent')->middleware(['auth','throttle:30,1,agent-settings']);
 
 Route::view('/{project}/insights', 'insights')->whereNumber('project')->middleware('auth');
+Route::view('/{project}/investigation', 'investigation')->whereNumber('project')->middleware('auth');
+
+Route::view('/admin/privacy', 'privacy')->middleware('auth');
+Route::view('/{project}/privacy', 'privacy')->whereNumber('project')->middleware('auth');

@@ -39,6 +39,8 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P3.4 · Dashboard sizing, comparison windows and favorite rotation (0.31)
 - [x] P3.5 · SQLite search scaling, batched archive writes and gzip/Zstandard comparison (0.32)
 - [x] P3.5.1 · Zstandard archives and optional verified conversion in both directions (0.32.2)
+- [x] P3.6 · Security timeline, login signals and watchlists (0.33.0)
+- [x] P3.7 · Optional privacy profiles, field exclusions, pseudonyms and protected MCP access (0.33.0)
 
 - [ ] Cross-application correlation subject to the user's permissions
 - [ ] Volume anomaly detection and scheduled reports

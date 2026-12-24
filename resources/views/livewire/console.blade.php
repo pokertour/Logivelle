@@ -8,6 +8,9 @@
 <x-link class="btn" :href="'/'.$current->id.($showSettings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $showSettings?__('Back to events'):__('Streams and settings') }}</x-link></div>
 @endif
 </div>
+@if(!$current && auth()->user()->admin && !DB::table("projects")->exists() && !DB::table("privacy_settings")->where("scope","instance")->exists())
+<x-link class="btn" href="/admin/privacy"><flux:icon.lock-closed class="cue green"/>{{ __("Choose a privacy profile before your first import") }}</x-link>
+@endif
 @php($labels=['auto'=>__('Automatic'),'text'=>__('Plain text'),'json'=>'JSON','php'=>'PHP-FPM','node'=>'Node.js','monolog'=>'Monolog / Symfony','syslog'=>'Syslog'])
 @if($editor !== null && ($access === 'admin' || ($access === 'developer' && $editor === 0)))
 @include('console.stream-editor')

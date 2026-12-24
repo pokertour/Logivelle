@@ -53,6 +53,7 @@ final class Insights
                 ->whereColumn('s.project_id', 'projects.id')->where('s.deleting', false)->where('e.received', '>', $end->subMinutes(70));
         })->chunkById(50, function ($projects) use ($end) {
             foreach ($projects as $project) {
+                Investigation::notify($project->id);
                 $signals = self::signals($project->id, $end);
                 foreach ([$signals['change'], $signals['suspicious'] ? 'Repeated authentication failures' : null] as $kind) {
                     if (! $kind || DB::table('notices')->where('project_id', $project->id)->where('kind', $kind)

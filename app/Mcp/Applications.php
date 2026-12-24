@@ -17,6 +17,10 @@ final class Applications extends Tool
 
     public function handle(Request $request): Response
     {
-        return Response::json(Alerts::projects($request->user())->where('deleting', false)->orderBy('name')->get(['id', 'name']));
+        return Response::json(Alerts::projects($request->user())->where('deleting', false)->orderBy('name')->get(['id', 'name'])->each(function ($row) {
+            if (\App\Privacy::mcp($row->id) !== 'Original') {
+                unset($row->name);
+            }
+        }));
     }
 }

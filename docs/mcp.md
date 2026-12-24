@@ -96,3 +96,9 @@ Exact HTTP status predicates in existing search, statistics and geographic tools
 ### Archive usage (0.32.2)
 
 `archive_usage` takes one required integer `application_id`. It returns `codecs`, a list of compression names, referenced block counts (`blocks`) and compressed bytes (`stored`) for that application. The OAuth user must have current application access. The tool exposes no object paths, credentials, payloads or conversion actions. A missing codec has zero active blocks.
+
+## Protected applications
+
+The read-only `security_timeline` tool accepts `{"application_id":1}`. It rechecks current OAuth membership and returns the newest 50 matching rows, counts and a truncation flag for the 24-hour [investigation](investigation.md). It does not expose a watchlist management API.
+
+[Privacy](privacy.md) is enforced server-side on each call. There is no MCP tool for reading or changing the policy. With protected access, application and stream lists return IDs for protected resources. Event details and searches expose only IDs, receipt time, level, HTTP status and protected indexed IP and user fields when present. MCP tokens use a separate purpose and application rotation policy. Messages, payloads, names, arbitrary filters, comparisons and non-level grouping are unavailable. Use an empty query and optional time, stream or cursor filters. Level statistics and archive usage remain available. Other scoped tools including the timeline are denied. Global agent inventory is unavailable while any stored policy requests protected MCP access. Original mode retains the existing OAuth boundaries and may disclose personal data.
