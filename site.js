@@ -12,6 +12,8 @@ const captions = {
   inspector:'Inspect a single event while keeping your place in the results.',
   intelligence:"Select an anomaly and trace the request across applications you can access.",
   insights:'Spot recurring errors and compare the impact of a deployment.',
+  waves:"Stage updates by group, wave and UTC window. Check buffer peaks before proceeding.",
+  quick:"Find applications, pin shortcuts or search logs with Ctrl K or Cmd K.",
   investigation:"Review sign-in failures, travel signals and watchlist matches.",
   privacy:"Preview pseudonyms and choose which event details AI clients can access.",
   board:'Rotate favorite dashboards and compare metrics with the previous period.',
@@ -25,7 +27,7 @@ const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0350'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0360'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -33,9 +35,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0350'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0360'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0350'
+  img.src = 'assets/'+image+'.png?v=0360'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
