@@ -316,6 +316,7 @@ aside > * { flex-shrink:0 }
 .fold:hover,.fold[aria-expanded=true]{background:var(--soft);color:var(--accent)}
 .fold[aria-expanded=true] svg{transform:rotate(180deg)}
 .branch{margin:4px 0 6px 18px;padding-left:9px;border-left:1px solid var(--line)}
+.branch .branch{margin-inline-start:9px;padding-inline-start:6px}
 aside .branch .nav{font-size:12px;padding:7px 10px;min-height:32px;height:auto}
 .notice-count{margin-left:auto;background:var(--accent);color:var(--paper);padding:1px 7px;border-radius:20px;font:12px var(--mono)}
 .notice-row{display:flex;align-items:center;gap:14px;padding:16px 20px;overflow-wrap:anywhere}

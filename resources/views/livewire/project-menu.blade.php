@@ -10,12 +10,14 @@
 @endforeach
 <details @if(request()->is($p->id.'/insights',$p->id.'/investigation',$p->id.'/pipeline',$p->id.'/privacy',$p->id.'/ops/monitors',$p->id.'/ops/releases',$p->id.'/ops/volume',$p->id.'/data',$p->id.'/diagnostics')) open @endif>
 <summary class="nav">{{ __('More tools') }} <flux:icon.chevron-down class="size-3"/></summary>
+<div class="branch">
 @if(auth()->user()->admin || in_array($p->id,$managedProjects))
 <x-link class="nav" href="/{{ $p->id }}/privacy">{{ __("Privacy") }}</x-link>
 @endif
 @foreach(['insights'=>'Log insights','investigation'=>'Security investigation','pipeline'=>'Parsing & storage','ops/monitors'=>'Monitors & rules','ops/releases'=>'Deployments','ops/volume'=>'Storage volume','data'=>'Exports and API','diagnostics'=>'Ingestion diagnostics'] as $path=>$label)
 <x-link class="nav" href="/{{ $p->id }}/{{ $path }}">{{ __($label) }}</x-link>
 @endforeach
+</div>
 </details>
 </nav></section>
 @endforeach
