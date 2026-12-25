@@ -64,7 +64,17 @@ class McpTest extends TestCase
         }
         DB::table('members')->insert(['user_id'=>$user->id,'project_id'=>2,'role'=>'reader']);
         $call('correlate_requests',['application_id'=>1])->assertSee('Stream2')->assertSee('shared-test');
+        $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertSee('Stream2')->assertSee('Event2');
+        $call('detect_anomalies',['application_id'=>1])->assertSee('signals')->assertDontSee('Stream2');
+        DB::table('privacy_settings')->insert(['scope'=>'project:2','project_id'=>2,'settings'=>'{"mcp":"Masked"}']);
+        $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertDontSee('Stream2')->assertDontSee('Event2');
+        $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');
+        DB::table('privacy_settings')->where('scope','project:2')->delete();
         DB::table('members')->where('project_id',2)->delete();
+        $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertDontSee('Stream2');
+        $call('event_timeline',['application_id'=>1,'event_id'=>2])->assertSee('Event unavailable');
+        $call('event_timeline',['application_id'=>2,'event_id'=>2])->assertSee('Application unavailable');
+        $call('detect_anomalies',['application_id'=>2])->assertSee('Application unavailable');
         $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');
         DB::table('events')->where('id',1)->update(['facets'=>json_encode(['geo.country_code'=>'SE','geo.asn'=>'AS29518','geo.private'=>'false','context.hidden'=>'privateField'])]);
         foreach (['geo_distribution'=>'SE','geo_top_countries'=>'SE','geo_top_asn'=>'AS29518','geo_search'=>'Event1'] as $tool=>$expected) {

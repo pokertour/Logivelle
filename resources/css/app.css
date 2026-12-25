@@ -946,3 +946,13 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .tv-mode .rank + button,.tv-loading .board,.tv-loading .dashboard-activity,.tv-loading .tv-bar strong{display:none}
 
 .privacy-json{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:12px;line-height:1.6;color:var(--accent)}
+
+.intel-signal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:12px 6px;text-align:left;border-top:1px solid var(--line)}
+.intel-signal:hover,.intel-signal:focus-visible,.intel-selected{background:var(--wash)}
+.intel-step{position:relative;padding:12px 14px;border-left:2px solid var(--line);overflow-wrap:anywhere;line-height:1.9}
+.intel-step:before{content:"";position:absolute;left:-5px;top:21px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.intel-selected{border-color:var(--accent)}
+.intel-selected:before{background:var(--accent)}
+.intel-step .green,.intel-signal .green{color:var(--accent)}
+.intel-level{display:inline-block;font:11px var(--mono);padding:3px 6px;border:1px solid currentColor;border-radius:4px;margin-right:5px}
+.intel-step{line-height:1.55;padding-block:10px}

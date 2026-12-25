@@ -42,8 +42,9 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P3.6 · Security timeline, login signals and watchlists (0.33.0)
 - [x] P3.7 · Optional privacy profiles, field exclusions, pseudonyms and protected MCP access (0.33.0)
 
-- [ ] Cross-application correlation subject to the user's permissions
-- [ ] Volume anomaly detection and scheduled reports
+- [x] P4.0 · Cross-application request, trace, account, IP and optional time correlation (0.35.0)
+- [x] P4.1 · On-demand anomaly detection with evidence and priorities (0.35.0)
+- [ ] P4.2 · Scheduled reports
 - [ ] Additional read-only MCP analysis tools and parser templates
 - [ ] Maintenance windows
 - [x] P5 · HTTP range benchmarks, OTLP HTTP JSON logs, stream settings transfer, SQLite recovery and managed agent retry coordination (0.34.0 and agent 0.14.0)

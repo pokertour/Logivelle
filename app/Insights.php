@@ -118,9 +118,9 @@ final class Insights
             'deployments' => $deployments->all()];
     }
 
-    public static function correlations(User $user, int $project): array
+    public static function correlations(User $user, int $project, bool $mcp = false): array
     {
-        $allowed = Alerts::projects($user)->where('deleting', false);
+        $allowed = Intelligence::allowed($user, $mcp);
         abort_unless((clone $allowed)->find($project), 403);
         $end = CarbonImmutable::now();
         $ids = self::events($project, $end)->whereNotNull('e.request_id')->groupBy('e.request_id')

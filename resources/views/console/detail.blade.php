@@ -42,6 +42,7 @@
 @endif
 <time class="muted">{{ $selected->received }} UTC</time>
 <div class="flex items-center flex-wrap gap-3"><span class="badge {{ $selected->level }}">{{ $selected->level }}</span><h2>{{ $selected->message }}</h2></div>
+<x-link class="btn w-fit" :href="'/'.$selected->project_id.'/intelligence?event='.$selected->id"><flux:icon.bolt class="size-4 green"/>{{ __('Trace this event') }}</x-link>
 @if($selected->request_id)<x-link class="btn w-fit" :href="'/'.$selected->project_id.'/ops/tail?q='.rawurlencode('request_id:'.$selected->request_id)">{{ __('Related events') }} · {{ $selected->request_id }} →</x-link>@endif
 @if($access==='admin' && $current)
 @if($native)
