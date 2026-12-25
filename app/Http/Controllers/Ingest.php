@@ -118,7 +118,9 @@ class Ingest
         } else {
             abort_unless($request->isJson(), 415);
             $data = $request->json()->all();
-            $data = $request->is('*/batch') ? $data : ['events' => [$data]];
+            $data = $request->is('*/otlp/v1/logs')
+                ? ['events' => \App\OtlpLogs::events($data)]
+                : ($request->is('*/batch') ? $data : ['events' => [$data]]);
         }
         $events = Validator::make($data, [
             'events' => 'required|array|list|min:1|max:50',
@@ -206,6 +208,10 @@ class Ingest
             DB::afterCommit($notify);
         } else {
             $notify();
+        }
+
+        if ($request->is('*/otlp/v1/logs')) {
+            return response()->json((object) []);
         }
 
         return response()->json(['accepted' => count($events), 'excluded' => $excluded], 201);

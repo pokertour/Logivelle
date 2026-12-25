@@ -75,3 +75,22 @@ Use `--due` for scheduled behavior. The maximum is 1,000 per invocation. A nonze
 Instance administrators with monitor notifications enabled on an associated application receive host-wide alerts when the reported drop counter increases, and when queued data is at least five minutes old according to the agent clock. Keep clocks synchronized. Offline and buffer pressure alerts take priority over delay. At first check existing positive counters can produce an initial alert. Application users retain only their authorized route diagnostics.
 
 For mixed-format backups, follow the [codec installation and downgrade checklist](pipeline.md#archive-compression).
+
+## Data transfer
+
+Instance administrators can open **Administration → Data transfer**. Each action checks the current administrator role.
+
+![Stream settings and SQLite restore](images/transfer.png)
+
+### Copy stream settings
+
+Select the source stream, click **Export settings** and copy the JSON. Select an existing destination, paste the document, review the old and new values and confirm. The versioned document contains only a built-in parser preset, GeoIP input path and retention in hours. Null clears an override. Shortening retention can permanently remove events during the next cleanup. Use the parser library for custom parser definitions. Credentials, members, privacy policies, destinations, native mappings and agent configuration are excluded. This is a settings transfer, not a full instance backup.
+
+### SQLite snapshots
+
+1. Allow space for the database, external archive contents and temporary copies. Pause writers and archive maintenance for a consistent recovery point. For large databases use the command line to avoid web timeouts.
+2. Click **Create snapshot**. The server stores a SQLite file and a matching HMAC sidecar under `/data/snapshots` in Docker or `storage/app/private/snapshots` locally. The snapshot contains sensitive information in cleartext. Encrypt both files for off-host storage, protect APP_KEY separately and manage retention manually.
+3. On the same release with the same APP_KEY, put both files in that private directory with their original filenames and appropriate service account permissions. Reload the page. Choose **Restore copy**. The signature, database integrity and archived block checksums are verified. Sessions and bearer sessions are invalidated in the restored copy.
+4. Check the displayed restored file separately. Stop all application processes before any manual switchover and keep the previous database for rollback. Back up external secrets, application volumes and host configuration separately.
+
+PostgreSQL and MariaDB use the native recovery commands under **Maintenance → Recovery assistant**. The web application does not issue administrative database commands or replace live data.

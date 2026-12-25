@@ -31,8 +31,8 @@ for batch in range(1, args.millions * 100 + 1):
     size = batch * 10000
     print(size, 'rows', db.execute('pragma page_count').fetchone()[0]*8192,
           'bytes', round(time.perf_counter()-started, 1), 'elapsed s', flush=True)
-    for name, condition in [('status',''), ('levels',' and level in '+levels)]:
-        sql = 'select count(*) from events where http_status=500 and received>?'+condition
+    for name, predicate, condition in [('status','=',''), ('levels','=',' and level in '+levels), ('range','>=',''), ('range_levels','>=',' and level in '+levels)]:
+        sql = 'select count(*) from events where http_status'+predicate+'500 and received>?'+condition
         params = (size-100000,)
         print(db.execute('explain query plan '+sql, params).fetchall(), flush=True)
         times = []

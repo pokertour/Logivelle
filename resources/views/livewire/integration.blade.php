@@ -16,6 +16,24 @@ $showScript = $multi || $protected;
 @if(!$source->api_only)<x-link class="btn" :href="'/'.$project.'/agents'">Logivelle Agent</x-link>@endif
 <x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div></div>
 @if($direct->isNotEmpty())
+<details class="card space-y-3" wire:ignore.self>
+<summary>OpenTelemetry · OTLP/HTTP JSON</summary>
+<p>{{ __('Send up to 50 log records per request. Use JSON with compression disabled. Each stream has its own exporter.') }}</p>
+@foreach($direct as $otel)
+    @php $alias=$aliases[$otel->id]; @endphp
+    @if($otel->ingest_mode==='standard')
+        @php
+        $var=$multi?'LOGIVELLE_KEY_'.strtoupper($alias):'LOGIVELLE_KEY';
+        $yaml="exporters:\notlphttp/$alias:\n  logs_endpoint: ".json_encode(rtrim(config('app.url'),'/').'/api/otlp/v1/logs',JSON_UNESCAPED_SLASHES)."\n  encoding: json\n  compression: none\n  headers:\n    Authorization: Bearer ".'${env:'.$var.'}';
+        $yaml=str_replace("\n","\n  ",$yaml);
+        @endphp
+        <x-snippet :label="$otel->name" :code="$yaml"/>
+    @else
+        <p>{{ $otel->name }} · {{ __('Use a signing gateway for this stream. Standard collectors cannot sign Logivelle requests.') }}</p>
+    @endif
+@endforeach
+<x-snippet :label="__('AI prompt')" :code="__('Configure OTLP HTTP JSON logs using these exporters. Route each service to exactly one stream. Limit batches to 50 records and 512 KiB. Preserve secret references, authentication and local logs.')"/>
+</details>
 <div class="tabs flex-wrap">
 @foreach($clients as $id=>$name)
 <button type="button" @click="client='{{ $id }}'" :class="{active: client==='{{ $id }}'}" :aria-pressed="client==='{{ $id }}'">{{ $name }}</button>

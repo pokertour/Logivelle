@@ -88,6 +88,7 @@ Route::middleware('auth')->prefix('admin')->controller(App\Http\Controllers\Dire
 });
 
 Route::middleware('auth')->group(function () {
+    Route::view('/admin/portability', 'portability');
     Route::view('/admin/tools', 'panel', ['screen'=>'tools']);
     Route::post('/admin/tools', [App\Http\Controllers\Tools::class,'save'])->middleware('throttle:12,1,tools');
 });

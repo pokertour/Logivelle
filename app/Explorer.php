@@ -222,6 +222,11 @@ final class Explorer
         } elseif ($op === '=') {
             $q->whereRaw("$col = ?", [$value]);
         } elseif (in_array($field, ['status', 'http_status', 'bytes', 'id'])) {
+            // Selective 5xx ranges can use the existing SQLite covering index.
+            if (in_array($field, ['status', 'http_status'], true) && in_array($op, ['>', '>='], true)
+                && (int) $value >= 499 && $q->getConnection()->getDriverName() === 'sqlite') {
+                $q->whereIn('e.level', Operations::LEVELS);
+            }
             $q->whereRaw("$col $op ?", [$value]);
         } else {
             $numeric = match (DB::getDriverName()) {

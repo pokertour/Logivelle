@@ -45,4 +45,5 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [ ] Cross-application correlation subject to the user's permissions
 - [ ] Volume anomaly detection and scheduled reports
 - [ ] Additional read-only MCP analysis tools and parser templates
-- [ ] OpenTelemetry log ingestion and maintenance windows
+- [ ] Maintenance windows
+- [x] P5 · HTTP range benchmarks, OTLP HTTP JSON logs, stream settings transfer, SQLite recovery and managed agent retry coordination (0.34.0 and agent 0.14.0)

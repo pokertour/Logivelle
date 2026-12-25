@@ -88,3 +88,15 @@ Python 3.9+ and system libzstd are only needed for this experiment. Each synthet
 Zstandard 3 used 8.5% fewer bytes than gzip 6 on this fixture. Level 6 was larger than level 3 here. Results depend on the corpus. Starting with 0.32.2, the Docker image defaults to Zstandard 3. The benchmark excludes CLI startup and verification overhead. See [archive compression](pipeline.md#archive-compression).
 
 The existing scheduler compacts pending events every five minutes. The payload-clearing step now uses one guarded update per block instead of one per event. Byte counts are measured before clearing the text. If any row was already compacted or removed, the transaction rolls back. Indexed fields and issue summaries remain searchable without unpacking raw blocks.
+
+## P5 · Selective HTTP ranges
+
+Run `python3 benchmarks/scale.py --millions 100` on a disposable machine with 7 GiB of free RAM. SQLite 3.53.1, two shared CPUs, in-memory projection as described above. Each run checked 1,000 matches for HTTP status at least 500 among the last 100,000 time keys. Values are median milliseconds after one warm-up.
+
+| Rows | Table scan | Existing index with explicit severity set |
+|---:|---:|---:|
+| 1,000,000 | 32.064 | 0.453 |
+| 10,000,000 | 340.804 | 3.609 |
+| 100,000,000 | 3,620.958 | 41.535 |
+
+The SQLite explorer supplies the eight valid severity values for upper-tail status comparisons starting at 499. This lets SQLite seek the level and status columns. The time bound still requires checking indexed candidates. The gain depends on error frequency. No additional index or storage is required. These measurements exclude real payloads, joins, network, ingestion and rendering.

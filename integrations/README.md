@@ -107,3 +107,31 @@ Log::info('Logivelle connection test', ['logivelle_stream' => 'security']);
 ~~~
 
 Confirm both receipts in the intended streams. Local log output alone does not confirm delivery. If only the hybrid test fails, check the selected alias, key directory, clock and [proxy header limits](../docs/ingestion-security.md#hybrid-signatures). Regenerate the examples after changing a stream policy.
+
+## OpenTelemetry logs
+
+Send OTLP/HTTP JSON to `POST /api/otlp/v1/logs`. Select **Integrations → OpenTelemetry** for each stream. A Collector configuration fragment for a standard stream follows. Define the receiver separately. For multiple streams use distinct exporters and route each service to exactly one pipeline.
+
+```yaml
+processors:
+  batch/logivelle:
+    send_batch_size: 50
+    send_batch_max_size: 50
+exporters:
+  otlphttp/logivelle:
+    logs_endpoint: https://logs.example.org/api/otlp/v1/logs
+    encoding: json
+    compression: none
+    headers:
+      Authorization: Bearer ${env:LOGIVELLE_KEY}
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [batch/logivelle]
+      exporters: [otlphttp/logivelle]
+```
+
+Use TLS and a server-side secret. The endpoint applies normal stream authorization, signatures, source restrictions, quota, native mappings and privacy. Signed streams require a signing gateway for the exact path and body. Never relax the stream policy to connect a collector.
+
+This subset accepts 1–50 records per request and 512 KiB before and after mapping. Reduce batch size for large events. It supports string, numeric, boolean, array and key/value bodies, resource attributes, severity numbers, trace ID as request ID, span ID, source time and HTTP response status. Non-string bodies are retained in context. Arrival time drives the explorer. Successful ingestion returns HTTP 200 and `{}`. Unsupported records reject the batch. No protobuf, gRPC, compressed bodies, byte values, metrics or spans. Use a collector to convert formats first.
