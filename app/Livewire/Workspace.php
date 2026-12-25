@@ -75,6 +75,31 @@ class Workspace extends Component
             ->where(fn ($q) => $q->where('user_id', auth()->id())->orWhere('shared', true));
     }
 
+    #[Locked]
+    public int $liveRevision=0;
+
+    #[Locked]
+    public int $lastLiveRender=0;
+
+    public function refreshTail():bool
+    {
+        $this->application();
+        abort_unless($this->tab==='tail',403);
+        if($this->detail!==null || $this->ceiling!==null){
+            $this->skipRender();
+            return false;
+        }
+        $latest=(int)Operations::events($this->project)->where('s.deleting',false)->max('e.id');
+        $changed=$this->liveRevision!==$latest;
+        if(!$changed && now()->timestamp-$this->lastLiveRender<60){
+            $this->skipRender();
+        }else{
+            $this->liveRevision=$latest;
+            $this->lastLiveRender=now()->timestamp;
+        }
+        return $changed;
+    }
+
     public function freeze(?int $visible = null)
     {
         $this->application();

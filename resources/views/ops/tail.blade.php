@@ -1,9 +1,11 @@
-<section class="card space-y-4">
+<section x-data="{ filters:false }" class="card space-y-4">
 <div class="line flex-wrap">
-<span class="state {{ $ceiling===null?'resolved':'ignored' }}">{{ $ceiling===null?__('Live').' · 3 s':__('Paused') }}</span>
+<span class="state {{ $ceiling===null?'resolved':'ignored' }}">{{ $ceiling===null?__('Live').' · 3–15 s':__('Paused') }}</span>
 <span class="muted">{{ __('Latest 60 events · UTC') }}</span>
 <button class="btn" wire:click="freeze({{ $events->first()?->id ?? 0 }})">{{ $ceiling===null?__('Pause'):__('Resume') }}</button>
 </div>
+<button class="btn tail-tools-toggle" @click="filters=!filters" :aria-expanded="filters">{{ __("Filters") }}</button>
+<div class="tail-tools space-y-4" :class="{ 'tail-open': filters }">
 @include('console.period')
 <div class="flex flex-wrap gap-2">@include('console.extra-filters')</div>
 <input class="ctrl w-full" aria-label="{{ __('Advanced search') }}" wire:model.live.debounce.400ms="expression" maxlength="500" placeholder="level:error env:production status:500">
@@ -35,8 +37,9 @@
 @endforeach
 </div>
 @endif
+</div>
 </section>
-<section class="panel" wire:key="{{ $ceiling===null?'running':'paused' }}" @if($ceiling===null && !$selected) wire:poll.visible.3s @endif>
+<section class="panel" wire:key="{{ $ceiling===null && !$selected?'running':'paused' }}" @if($ceiling===null && !$selected) x-data="adaptiveTail()" @endif>
 @forelse($events as $row)
 <button type="button" class="tail-line w-full text-left" wire:key="line-{{ $row->id }}" wire:click="$set('detail',{{ $row->id }})" :aria-expanded="$wire.detail === {{ $row->id }}">
 <time>{{ $row->received }}</time>

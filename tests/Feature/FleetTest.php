@@ -28,6 +28,33 @@ class FleetTest extends TestCase
         }
     }
 
+    public function test_operations_windows_and_wave_gate():void
+    {
+        $this->freezeTime();
+        $this->get('/admin/fleet')->assertOk();
+        $desk=\Livewire\Livewire::test(\App\Livewire\FleetDesk::class)->set('group','edge')->call('save');
+        $desk->set('host',2)->set('group','edge')->set('wave',2)->call('save');
+        $release=['version'=>'0.15.0','bundle'=>'test','attestation'=>'test'];
+        Instance::put('agent_release',$release);
+        $desk->call('deploy','0.15.0','edge')->assertHasNoErrors();
+        $agent=DB::table('agents')->find(2);
+        $this->assertNull(Fleet::sync($agent,[]));
+        DB::table('agents')->where('id',1)->update(['version'=>'0.15.0','seen'=>now()]);
+        $job=Fleet::pending(1)->first();
+        Fleet::finish($job,'failed');
+        $this->assertNull(Fleet::sync($agent,[]));
+        DB::table('agent_jobs')->where('agent_id',1)->update(['state'=>'success']);
+        $desk->set('start',(now()->hour+1)%24)->call('save');
+        $this->assertNull(Fleet::sync($agent,[]));
+        $desk->set('start',now()->hour)->call('save');
+        $this->assertSame('update',Fleet::sync($agent,[])['kind']);
+        DB::table('agents')->where('id',1)->update(['reported_config'=>json_encode(['used'=>40,'ceiling'=>100,'values'=>['buffer_percent'=>50]])]);
+        \App\Waves::sample();
+        $this->assertEquals(50,\App\Waves::history(1)->first()->capacity);
+        $desk->set('host',1)->call('probe',1)->assertSee('80%');
+        $this->actingAs(User::factory()->create())->get('/admin/fleet')->assertForbidden();
+    }
+
     private function sync($extra = [])
     {
         return $this->withToken('key1')->postJson('/api/v1/agents/sync', $extra + ['version' => '0.5.0', 'updater' => true, 'sources' => ['source1'], 'queued' => 0, 'dropped' => 0]);
@@ -249,7 +276,7 @@ class FleetTest extends TestCase
         $this->assertSame('Applied', AgentSettings::status($agent()));
         $this->post($path, ['operation' => 'rollback', 'revision' => 1])->assertRedirect();
         $sync($report)->assertJsonPath('runtime_settings.revision', 2)->assertJsonPath('runtime_settings.values.interval', 15);
-        $this->get('/admin/agents')->assertOk()->assertSee('v0.14.0')->assertSee('DOCKER_GID')->assertSee('SupplementaryGroups=docker')->assertSee('sudo systemctl daemon-reload')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
+        $this->get('/admin/agents')->assertOk()->assertSee('v0.15.0')->assertSee('DOCKER_GID')->assertSee('SupplementaryGroups=docker')->assertSee('sudo systemctl daemon-reload')->assertSee('install.sh --prepare')->assertSee('name="target"', false);
         $this->post($path, ['operation' => 'restore', 'revision' => 2, 'target' => 1])->assertRedirect();
         $this->assertSame(3, AgentSettings::current($agent())['revision']);
         $this->assertSame('staging', AgentSettings::current($agent())['values']['environment']);

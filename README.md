@@ -7,6 +7,8 @@
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
 ![Application dashboard showing event volume, severity and grouped errors](docs/images/english.png)
+**[Fleet operations](docs/fleet-operations.md)** · Stage updates and inspect buffers. **[Quick search](docs/navigation.md)** · Press Ctrl K or Cmd K and pin your most useful destinations.
+
 **[Application intelligence](docs/intelligence.md)** · Trace a request across authorized applications and investigate unusual errors, silent streams, geographic changes and weekly traffic patterns.
 **[OpenTelemetry logs](integrations/README.md#opentelemetry-logs)** · Receive OTLP/HTTP JSON from a collector. **[Data transfer](docs/maintenance.md#data-transfer)** · Copy stream settings and restore SQLite snapshots to a separate file.
 **[Privacy controls](docs/privacy.md)** · Set application and stream policies before ingestion, preview pseudonyms and restrict what AI clients can read. **[Security investigation](docs/investigation.md)** · Review login failures, travel signals and watchlist matches.
@@ -99,7 +101,7 @@ Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) requi
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.14.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.15.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
@@ -243,7 +245,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.35.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.36.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

@@ -89,6 +89,14 @@ trait ExplorerTools
         session()->forget($this->historyKey());
     }
 
+    public function setHomeView():void
+    {
+        $id=$this->views()->find($this->viewId)?->id??abort(404);
+        $user=auth()->user();
+        $user->forceFill(['home_view'=>(int)$user->home_view===$id?null:$id])->save();
+        $this->dispatch('toast',message:__('Saved'));
+    }
+
     public function favorite(): void
     {
         $id = $this->views()->find($this->viewId)?->id ?? abort(404);

@@ -52,3 +52,26 @@ window.geoMap = () => {
         destroy() { removed = true; dispose?.(); }
     };
 };
+
+// Live Tail keeps one request in flight and backs off on idle tabs.
+window.adaptiveTail = () => ({
+    delay: 3000, timer: null, stopped: false,
+    init() { this.schedule() },
+    schedule() {
+        if (this.stopped) return
+        this.timer = setTimeout(async () => {
+            if (document.hidden || !navigator.onLine || this.stopped) {
+                this.schedule()
+                return
+            }
+            try {
+                const changed = await this.$wire.refreshTail()
+                this.delay = changed ? 3000 : Math.min(this.delay * 2, 15000)
+            } catch {
+                this.delay = 15000
+            }
+            this.schedule()
+        }, this.delay)
+    },
+    destroy() { this.stopped = true; clearTimeout(this.timer) },
+})

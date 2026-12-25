@@ -46,5 +46,8 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P4.1 · On-demand anomaly detection with evidence and priorities (0.35.0)
 - [ ] P4.2 · Scheduled reports
 - [ ] Additional read-only MCP analysis tools and parser templates
-- [ ] Maintenance windows
+- [x] Agent update maintenance windows (0.36.0)
 - [x] P5 · HTTP range benchmarks, OTLP HTTP JSON logs, stream settings transfer, SQLite recovery and managed agent retry coordination (0.34.0 and agent 0.14.0)
+- [x] P9 · Managed waves, source diagnostics, templates, revision attribution and buffer history (0.36.0), standalone Windows event forwarding (Agent 0.15.0)
+- [ ] Windows managed enrollment and remote updates
+- [x] P7 · Quick search, pins, sign-in dashboard, compact navigation and adaptive Live Tail (0.36.0)

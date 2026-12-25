@@ -119,6 +119,9 @@ class Fleet
 
                 return null;
             }
+            if ($job->kind === 'update' && Waves::hold($agent, $job->target)) {
+                return null;
+            }
             DB::table('agent_jobs')->where('id', $job->id)->update(['state' => 'running', 'updated_at' => now()]);
 
             return ['id' => $job->id, 'kind' => $job->kind, 'target' => $job->target];

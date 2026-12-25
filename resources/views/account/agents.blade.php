@@ -4,6 +4,7 @@
 @endif
 <section class="card space-y-3">
 <div class="line flex-wrap"><h2><flux:icon.server class="cue blue"/>Agents · {{ $agents->count() }}</h2>
+<x-link class="btn" href="/admin/fleet">{{ __("Fleet operations") }} →</x-link>
 </div>
 <p class="muted">{{ __('Register one agent per host. Only explicitly routed sources can send logs.') }}</p>
 <p class="muted">{{ __('Hybrid enrollment requires Agent 0.6+ and OpenSSL 3.5+ on both hosts.') }}</p>

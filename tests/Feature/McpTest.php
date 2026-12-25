@@ -114,7 +114,7 @@ class McpTest extends TestCase
         DB::table('users')->where('id', $user->id)->update(['admin' => true]);
         auth()->forgetGuards();
         $call('list_sources', [])->assertSee('sensitive-machine');
-        $call('list_sources', ['agent_id' => 1])->assertSee('buffer_percent')->assertDontSee('digest');
+        $call('list_sources', ['agent_id' => 1])->assertSee('buffer_percent')->assertSee('rollout')->assertSee('buffer')->assertDontSee('digest');
         DB::table('users')->where('id', $user->id)->update(['admin' => false]);
         auth()->forgetGuards();
         DB::table('members')->delete();

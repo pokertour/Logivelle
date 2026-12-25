@@ -111,6 +111,16 @@ class Console extends Component
                 }
             }
         }
+        $home=session()->pull('personal_start');
+        if (!$project && session()->has('global_search')) {
+            $this->search=(string)session()->pull('global_search');
+        } elseif (!$project && $home && !request()->query() && ($view=QuickFind::views()->find($home))) {
+            if ($view->project_id) {
+                $this->redirect('/'.$view->project_id.'?view='.$view->id,navigate:true);
+                return;
+            }
+            $this->openView($view->id);
+        }
         if (!$this->showSettings && request()->integer('view')) {
             $this->openView(request()->integer('view'));
         }

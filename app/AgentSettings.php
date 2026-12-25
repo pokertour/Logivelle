@@ -144,10 +144,10 @@ final class AgentSettings
             return;
         }
         $history = $previous['history'] ?? [];
-        array_unshift($history, array_intersect_key($previous, array_flip(['revision', 'values', 'updated'])));
+        array_unshift($history, array_intersect_key($previous, array_flip(['revision', 'values', 'updated', 'actor', 'operation'])));
         $history = array_slice($history, 0, 20);
         $revision = $previous['revision'] + 1;
-        $desired = compact('revision', 'values', 'history') + ['previous' => $previous['values'], 'updated' => now()->toDateTimeString()];
+        $desired = compact('revision', 'values', 'history') + ['actor'=>auth()->id(),'operation'=>$operation,'previous' => $previous['values'], 'updated' => now()->toDateTimeString()];
         DB::table('agents')->where('id', $row->id)->update(['desired_config' => json_encode($desired, JSON_THROW_ON_ERROR)]);
         Security::record('agent.settings.'.$operation, 'agent:'.$row->id.'/revision:'.$revision);
     }

@@ -40,11 +40,11 @@ final class Inventory extends Tool
         if (! isset($args['agent_id'])) {
             return Response::json($agents->get(['id', 'name', 'seen']));
         }
-        $agent = $agents->find($args['agent_id'], ['catalog', 'diagnostics', 'inventory', 'desired_config', 'reported_config']);
+        $agent = $agents->find($args['agent_id'], ['id','cohort','wave','window_start','window_hours','catalog', 'diagnostics', 'inventory', 'desired_config', 'reported_config']);
         if (! $agent) {
             return Response::error('Agent unavailable');
         }
 
-        return Response::json(['diagnostics'=>json_decode($agent->diagnostics??'null'),'configuration' => ['status' => AgentSettings::status($agent), 'desired' => AgentSettings::current($agent), 'reported' => json_decode($agent->reported_config ?? 'null')], 'inventory' => json_decode($agent->inventory ?? '[]'), 'sources' => json_decode($agent->catalog ?? '[]')]);
+        return Response::json(['rollout'=>array_intersect_key((array)$agent,array_flip(['cohort','wave','window_start','window_hours'])),'buffer'=>\App\Waves::history($agent->id),'diagnostics'=>json_decode($agent->diagnostics??'null'),'configuration' => ['status' => AgentSettings::status($agent), 'desired' => AgentSettings::current($agent), 'reported' => json_decode($agent->reported_config ?? 'null')], 'inventory' => json_decode($agent->inventory ?? '[]'), 'sources' => json_decode($agent->catalog ?? '[]')]);
     }
 }

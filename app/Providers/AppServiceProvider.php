@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Event::listen(Login::class, function ($event) {
+            if ($event->user->home_view && !session()->has('url.intended')) session()->put('personal_start', $event->user->home_view);
             session()->put('session_version', (int) $event->user->session_version);
             session()->put('last_seen', now()->timestamp);
             [$id, $at] = session()->pull('local_challenge', [null, 0]);

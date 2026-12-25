@@ -956,3 +956,17 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .intel-step .green,.intel-signal .green{color:var(--accent)}
 .intel-level{display:inline-block;font:11px var(--mono);padding:3px 6px;border:1px solid currentColor;border-radius:4px;margin-right:5px}
 .intel-step{line-height:1.55;padding-block:10px}
+
+.quick-box{position:fixed;inset:10dvh 0 auto;margin:0 auto;width:min(620px,96vw);max-height:85dvh;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 24px 80px #0005;font:14px/1.5 system-ui}
+.quick-box::backdrop{background:#02060bb0}
+.quick-results{overflow:auto;max-height:54dvh;overscroll-behavior:contain}
+.quick-row{display:flex;align-items:center;gap:6px;padding:3px}
+.quick-row:focus-within,.quick-row:hover{background:var(--wash);border-radius:8px}
+.quick-row button[aria-pressed=true],.studio button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+@media(max-width:640px){.quick-box{top:max(env(safe-area-inset-top),8px)}.quick-box input{font-size:16px}.quick-row .btn,.quick-find>.btn{min-height:40px;min-width:40px}.quick-row .nav{min-height:42px}}
+.btn.tail-tools-toggle {display:none}
+@media (max-width:768px) {
+    .btn.tail-tools-toggle {display:inline-flex}
+    .tail-tools:not(.tail-open) {display:none}
+}
+.quick-box .line {display:grid;grid-template-columns:auto minmax(0,1fr) auto}

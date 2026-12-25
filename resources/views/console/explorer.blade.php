@@ -47,6 +47,7 @@
                 @foreach($views as $v)<option value="{{ $v->id }}" @selected($v->id===$viewId)>{{ $v->starred?'★ ':'' }}{{ $v->name }}{{ $v->shared?' · '.__('Shared'):'' }}</option>@endforeach
             </select>
             @if($viewId && $views->firstWhere('id',$viewId))
+                <button class="btn" wire:click="setHomeView" title="{{ __('Open at sign-in') }}" aria-label="{{ __('Open at sign-in') }}" aria-pressed="{{ (int)auth()->user()->home_view===$viewId?'true':'false' }}"><flux:icon.home class="size-4"/></button>
                 <button class="btn" wire:click="favorite" title="{{ __('Favorite') }}" aria-pressed="{{ $views->firstWhere('id',$viewId)->starred?'true':'false' }}">{{ $views->firstWhere('id',$viewId)->starred?'★':'☆' }}</button>
             @endif
             <button class="btn" @click="panel=panel==='widget'?'':'widget'"><flux:icon.plus class="size-4"/>{{ __('Widget') }}</button>

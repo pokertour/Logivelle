@@ -133,3 +133,5 @@ Artisan::command('geo:status', function () {
 });
 
 Schedule::call(fn () => \App\Insights::scan())->name('log-insights')->everyTenMinutes()->withoutOverlapping(15);
+
+Schedule::call(fn () => \App\Waves::sample())->name('fleet-buffer-history')->everyFiveMinutes()->withoutOverlapping(5);

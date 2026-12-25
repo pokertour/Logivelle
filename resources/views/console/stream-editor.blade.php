@@ -7,9 +7,6 @@
 </div>
 <label>{{ __('Stream name') }}<input class="ctrl" wire:model="stream" maxlength="80" required autofocus placeholder="api-production"></label>
 @if($access === 'admin')
-<label>{{ __('GeoIP source field') }}<input class="ctrl" wire:model="geoPath" maxlength="100" placeholder="context.ip"></label>
-<small class="muted">{{ __('Leave blank to disable. Use a trusted context or tags field. Requires instance GeoIP.') }}</small>
-@error('geoPath')<p role="alert">{{ $message }}</p>@enderror
 <div class="grid sm:grid-cols-2 gap-3">
 <label>{{ __('Log source') }}
 <select class="ctrl" wire:model.live="inputMode">
@@ -32,6 +29,11 @@
 @if(count($formats))<optgroup label="{{ __('Custom parsers') }}">@foreach($formats as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</optgroup>@endif
 </select></label>
 <p class="muted">{{ __('Native JSON events bypass the text parser.') }}</p>
+<details class="space-y-3" @if($geoPath || $errors->has('geoPath')) open @endif><summary>GeoIP</summary>
+<label>{{ __('GeoIP source field') }}<input class="ctrl" wire:model="geoPath" maxlength="100" placeholder="context.ip"></label>
+<small class="muted">{{ __('Leave blank to disable. Use a trusted context or tags field. Requires instance GeoIP.') }}</small>
+@error('geoPath')<p role="alert">{{ $message }}</p>@enderror
+</details>
 <h2><flux:icon.shield-check class="cue purple"/>{{ __('Ingestion security') }}</h2>
 @include('livewire.ingestion-policy')
 @else
