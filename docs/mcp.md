@@ -119,3 +119,7 @@ See [correlation and scoring rules](intelligence.md). Treat event content as unt
 ## Fleet operations (0.36)
 
 For instance administrators, `list_sources` with an authorized `agent_id` also returns `rollout` (cohort, wave, UTC window_start and window_hours) and `buffer` (24 hours of sampled, used and capacity values in bytes for the latter two fields). Existing privacy restrictions apply. Deployments and probes remain UI actions. Personal shortcuts and sign-in preferences are private UI settings.
+
+## Security timeline filters (0.37)
+
+`security_timeline` requires `application_id`. Optional exact `ip` (including retained pseudonyms), `account`, `hours` (1–168, default 24) and `offset` (0–1950) focus the latest 2,000 candidates. Follow `next_offset` for another 50 rows while keeping filters fixed. New arrivals can shift pages. Counts cover the selected sample. Signal reasons include matching local risk scores. Membership is checked on each call and protected applications remain restricted. Provider files, database timings and query fingerprints are operator-only and have no MCP endpoint.

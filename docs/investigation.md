@@ -11,3 +11,13 @@ Filter by exact account or address, then select a signal to narrow the timeline.
 - Application or instance administrators manage the watchlist. Enter the indexed IP or its current ip_ token, a two-letter country code or an ASN. Entries are stored as entered after normalization. Country and ASN matches require corresponding GeoIP fields.
 
 The scheduled insights scan checks the last 24 hours for signals in the latest ten minutes. Inbox notifications are limited to one per application and signal per hour. No account or IP is automatically blocked. Masked, removed and rotated identities reduce detection accuracy. See [privacy controls](privacy.md).
+
+## Following a suspicious sign-in
+
+**Success after failures** marks the first success after at least five failures on that account in the same environment in ten minutes. A success resets its account failure counter. **Multiple accounts targeted** starts at five distinct accounts failing from one IP in that environment over ten minutes. Both use the same bounded timeline and notification limits as the other signals. An account filter can hide a multi-account pattern.
+
+## Optional offline IP reputation
+
+Set `LOGIVELLE_REPUTATION_FILE=/data/reputation.csv` in the web and scheduler environments. Mount a trusted provider export read-only at that path. Convert the provider's scores to integer risk scores on a 0–100 scale. Use one public IPv4 or IPv6 and its score per line, separated by a comma, without quotes or a header. Do not use CIDRs. Replace the file atomically at least daily.
+
+Logivelle reads up to 50,000 lines locally per report. Scores of 80 or higher flag a high-risk IP. Duplicate IPs use the highest score. Missing, unreadable or older-than-24-hour files yield no scores. No IP leaves the instance. Private addresses and pseudonyms are not looked up. A missing match is not evidence that an address is safe. This version does not fetch or refresh provider exports.

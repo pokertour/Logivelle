@@ -100,3 +100,21 @@ Run `python3 benchmarks/scale.py --millions 100` on a disposable machine with 7 
 | 100,000,000 | 3,620.958 | 41.535 |
 
 The SQLite explorer supplies the eight valid severity values for upper-tail status comparisons starting at 499. This lets SQLite seek the level and status columns. The time bound still requires checking indexed candidates. The gain depends on error frequency. No additional index or storage is required. These measurements exclude real payloads, joins, network, ingestion and rendering.
+
+## Identity windows
+
+Version 0.37 replaces the single-column IP and account indexes with indexes on the identity, receipt time and event ID. SQLite and PostgreSQL omit null identities. MariaDB indexes all rows. Plan free disk space and a maintenance window for the migration. Index creation can block writes. Each new index is built before removing its predecessor. Back up the database first.
+
+Run `php benchmarks/identity.php` with PDO SQLite, or set `BENCH_DRIVER=pgsql` or `BENCH_DRIVER=mariadb` and export DB_DATABASE, DB_USERNAME and DB_PASSWORD plus DB_HOST and DB_PORT for PostgreSQL or DB_SOCKET for MariaDB. Use a disposable database with permission to create temporary tables. The benchmark inserts two million rows into a temporary table with 100 IP and 200 account keys. It checks every returned ID, selecting the newest 2,001 matches within an 800,001-unit window. Median of five measured runs after warm-up, in milliseconds.
+
+| Database | IP before | IP after | Account before | Account after |
+|---|---:|---:|---:|---:|
+| SQLite in memory | 5.014 | 0.334 | 3.225 | 0.528 |
+| PostgreSQL 17.12 | 6.592 | 1.250 | 3.558 | 1.191 |
+| MariaDB 11.8.9 | 37.484 | 1.079 | 78.560 | 1.588 |
+
+These shared-host runs used memory-backed storage and synthetic numeric times. Compare within each row. The timings exclude joins, full payloads, rendering, concurrent ingestion and archive I/O. They cannot predict dashboard latency. Automatic partitioning remains disabled. The benchmark does not establish a safe partition threshold for mixed per-stream retention or justify changing foreign keys.
+
+Set `LOGIVELLE_SLOW_QUERY_MS=250` to log individual slow Laravel database queries. Restart long-running processes after changing it. The default 0 disables monitoring. The warning records driver, milliseconds and a short hash of the SQL template. It omits SQL text and bound values. Aggregate by fingerprint in your log destination. Avoid feeding these warnings recursively into the same instance.
+
+Archive compaction skips project lookups for idle streams and avoids rewriting existing issue summaries. Existing five-minute expiry buckets, codecs and retention settings remain unchanged.

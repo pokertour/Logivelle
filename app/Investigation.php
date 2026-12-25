@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 final class Investigation
 {
-    public const TYPES = ['Possible brute force', 'Impossible travel', 'Watchlist match'];
+    public const TYPES = ['Possible brute force', 'Impossible travel', 'Watchlist match', 'Success after failures', 'Multiple accounts targeted', 'High-risk IP'];
 
     public static function normalize(string $kind, string $input): ?string
     {
@@ -41,6 +41,8 @@ final class Investigation
     // Callers scope project access before reading. The scheduler has no user context.
     public static function report(int $project, string $ip = '', string $user = '', int $hours = 24): array
     {
+        $scores = Reputation::scores();
+        $targets = [];
         $watch = DB::table('security_watch')->where('project_id', $project)->get(['kind', 'indicator'])
             ->mapWithKeys(fn ($item) => [$item->kind.':'.$item->indicator => true])->all();
         $end = now()->toImmutable();
@@ -70,6 +72,9 @@ final class Investigation
                 }
             }
             $signals = [];
+            if (isset($scores[$address])) {
+                $signals['High-risk IP'] = $scores[$address].'/100';
+            }
             $matches = [];
             foreach (['ip' => $address, 'country' => $country, 'asn' => $asn] as $kind => $value) {
                 if ($value && isset($watch[$kind.':'.$value])) {
@@ -78,6 +83,23 @@ final class Investigation
             }
             if ($matches) {
                 $signals['Watchlist match'] = implode(' · ', $matches);
+            }
+            if ($account !== null && $account !== '') {
+                $accountKey = $row->environment."\0user\0".$account;
+                if ($auth === 'success') {
+                    $attempts = array_filter($failures[$accountKey] ?? [], fn ($t) => $t > $time - 600);
+                    if (count($attempts) >= 5) {
+                        $signals['Success after failures'] = '×'.count($attempts).' / 10 min';
+                    }
+                    unset($failures[$accountKey]);
+                } elseif ($auth === 'failure' && $address) {
+                    $source = $row->environment."\0".$address;
+                    $targets[$source][$account] = $time;
+                    $targets[$source] = array_filter($targets[$source], fn ($t) => $t > $time - 600);
+                    if (count($targets[$source]) >= 5) {
+                        $signals['Multiple accounts targeted'] = '×'.count($targets[$source]).' / 10 min';
+                    }
+                }
             }
             if ($auth === 'failure') {
                 foreach (['ip' => $address, 'user' => $account] as $kind => $identity) {

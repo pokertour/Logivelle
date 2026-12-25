@@ -195,8 +195,8 @@ class Archive
     public static function compact(int $limit = 100): int
     {
         $failures = 0;
-        foreach (DB::table('streams')->orderBy('id')->get() as $stream) {
-            $project = DB::table('projects')->find($stream->project_id);
+        foreach (DB::table('streams')->orderBy('id')->get(['id','project_id']) as $stream) {
+            $project = null;
             $pending = DB::table('events')->whereNull('block_id')->whereIn('issue_id', DB::table('issues')->select('id')->where('stream_id', $stream->id));
             try {
                 while ($limit > 0 && ($first = (clone $pending)->orderBy('received')->value('received'))) {
@@ -215,12 +215,13 @@ class Archive
                     if (! $chunk) {
                         break;
                     }
+                    $project ??= DB::table('projects')->find($stream->project_id);
                     self::write($stream, $project, $chunk);
                     $limit--;
                     DB::table('projects')->where('id', $project->id)->update(['archive_failure' => null]);
                 }
             } catch (\Throwable) {
-                DB::table('projects')->where('id', $project->id)->update(['archive_failure' => now()]);
+                DB::table('projects')->where('id', $stream->project_id)->update(['archive_failure' => now()]);
                 Log::warning('Archive failed, retaining local details', ['stream' => $stream->id]);
                 $failures++;
             }
@@ -332,7 +333,9 @@ class Archive
         $id = self::stage($stream->id,$project->id,$project->destination_id,$json,$codec);
         try {
             DB::transaction(function () use ($id, $chunk) {
-                $issues = DB::table('events')->whereIn('id', array_keys($chunk))->select('issue_id', 'message')->distinct()->get();
+                $issues = DB::table('events as e')->join('issues as i', 'i.id', '=', 'e.issue_id')
+                    ->whereIn('e.id', array_keys($chunk))->whereNull('i.summary')
+                    ->select('e.issue_id', 'e.message')->orderBy('e.id')->get()->unique('issue_id');
                 foreach ($issues as $row) {
                     DB::table('issues')->where('id', $row->issue_id)->whereNull('summary')->update(['summary' => $row->message]);
                 }

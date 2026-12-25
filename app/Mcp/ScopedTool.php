@@ -18,6 +18,12 @@ abstract class ScopedTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         $fields = ['application_id' => $schema->integer()->required()];
+        if ($this instanceof SecurityTimeline) {
+            $fields['ip'] = $schema->string()->description('Exact indexed IP or pseudonym');
+            $fields['account'] = $schema->string()->description('Exact indexed account');
+            $fields['hours'] = $schema->integer()->description('From 1 to 168 hours, default 24');
+            $fields['offset'] = $schema->integer()->description('Rows to skip, 0 to 1950');
+        }
         if ($this instanceof EventTimeline) {
             $fields['event_id'] = $schema->integer()->required();
             $fields['nearby'] = $schema->boolean()->description('Include weak proximity matches within two seconds.');
@@ -61,8 +67,11 @@ abstract class ScopedTool extends Tool
             return Response::json(\App\Intelligence::anomalies($user, $project));
         }
         if ($this instanceof SecurityTimeline) {
-            $report = \App\Investigation::report($project);
-            $report['rows'] = array_slice($report['rows'],0,50);
+            $filters = $request->validate(['ip'=>'sometimes|string|max:45','account'=>'sometimes|string|max:255','hours'=>'sometimes|integer|min:1|max:168','offset'=>'sometimes|integer|min:0|max:1950']);
+            $report = \App\Investigation::report($project, $filters['ip'] ?? '', $filters['account'] ?? '', (int) ($filters['hours'] ?? 24));
+            $offset = (int) ($filters['offset'] ?? 0);
+            $report['next_offset'] = count($report['rows']) > $offset + 50 ? $offset + 50 : null;
+            $report['rows'] = array_slice($report['rows'], $offset, 50);
             return Response::json($report);
         }
         if ($this instanceof ArchiveUsage) {

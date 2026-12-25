@@ -32,6 +32,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Passport::authorizationView('account.oauth');
+        $threshold = config('instance.slow_query_ms');
+        if ($threshold > 0) {
+            DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $query) use ($threshold) {
+                if ($query->time >= $threshold) {
+                    \Illuminate\Support\Facades\Log::warning('Slow database query', [
+                        'driver' => $query->connection->getDriverName(),
+                        'duration_ms' => $query->time,
+                        'fingerprint' => substr(hash('sha256', $query->sql), 0, 16),
+                    ]);
+                }
+            });
+        }
         Passport::defaultScopes(['mcp:use']);
         Passport::tokensExpireIn(new \DateInterval('PT1H'));
         Passport::refreshTokensExpireIn(new \DateInterval('P30D'));

@@ -51,6 +51,9 @@ class McpTest extends TestCase
             DB::table('monitors')->insert(['stream_id'=>$stream,'name'=>'Rule'.$stream,'kind'=>'count','threshold'=>1,'minutes'=>5,'level'=>'error','created_at'=>now()]);
         }
         DB::table('events')->where('id',1)->update(['field_ip'=>'192.0.2.1']);
+        DB::table('events')->where('id',1)->update(['field_user'=>'demo']);
+        $call('security_timeline',['application_id'=>1,'account'=>'other'])->assertDontSee('Event1');
+        $call('security_timeline',['application_id'=>1,'account'=>'demo','hours'=>1])->assertSee('Event1');
         $call('security_timeline',['application_id'=>1])->assertSee('Event1')->assertDontSee('Event2');
         $call('security_timeline',['application_id'=>2])->assertSee('Application unavailable');
         $call('archive_usage',['application_id'=>1])->assertSee('codecs')->assertDontSee('destination_id');

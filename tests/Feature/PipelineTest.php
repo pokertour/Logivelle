@@ -407,17 +407,22 @@ class PipelineTest extends TestCase
 
     public function test_create_configure_and_connect_stream(): void
     {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("SELECT setval(pg_get_serial_sequence('streams','id'), 2)");
+        }
         $ui = Livewire::test(Console::class, ['project'=>1])->call('openStream')
             ->set('stream','audit')->set('format','laravel')->set('inputMode','api')
             ->set('retention',72)->set('ingestMode','signed')->call('saveStream')->assertHasErrors('directKey');
         $this->assertDatabaseCount('streams', 2);
-        $ui->set('directKey', str_repeat('a',64))->call('saveStream')->assertRedirect('/1/integrations/3');
-        $this->assertDatabaseHas('streams',['id'=>3,'api_only'=>true,'preset'=>'laravel','retention_hours'=>72,'ingest_mode'=>'signed']);
-        Livewire::test(\App\Livewire\Integration::class, ['project'=>1,'stream'=>3])
+        $ui->set('directKey', str_repeat('a',64))->call('saveStream')->assertHasNoErrors();
+        $stream = DB::table('streams')->where('project_id', 1)->where('name', 'audit')->sole()->id;
+        $ui->assertRedirect('/1/integrations/'.$stream);
+        $this->assertDatabaseHas('streams',['id'=>$stream,'api_only'=>true,'preset'=>'laravel','retention_hours'=>72,'ingest_mode'=>'signed']);
+        Livewire::test(\App\Livewire\Integration::class, ['project'=>1,'stream'=>$stream])
             ->call('firstKey')->assertDispatched('key-created')->call('firstKey')->assertNotDispatched('key-created');
-        Livewire::test(Console::class, ['project'=>1])->call('openStream',3)->assertSet('format','laravel')
+        Livewire::test(Console::class, ['project'=>1])->call('openStream',$stream)->assertSet('format','laravel')
             ->set('inputMode','agent')->set('retention',null)->call('saveStream')->assertHasNoErrors();
-        $this->assertDatabaseHas('streams',['id'=>3,'agents_only'=>true,'api_only'=>false,'digest'=>null,'retention_hours'=>null]);
+        $this->assertDatabaseHas('streams',['id'=>$stream,'agents_only'=>true,'api_only'=>false,'digest'=>null,'retention_hours'=>null]);
         Livewire::test(Console::class, ['project'=>1])->call('openStream',2)->assertNotFound();
     }
 

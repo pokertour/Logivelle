@@ -1208,5 +1208,8 @@
     "Run diagnostics": "Lancer un diagnostic",
     "Check the service account permissions on this source.": "Vérifiez les droits du compte de service sur cette source.",
     "Peak": "Pic",
-    "Group": "Groupe"
+    "Group": "Groupe",
+    "Success after failures": "Succès après échecs",
+    "Multiple accounts targeted": "Comptes multiples ciblés",
+    "High-risk IP": "IP à risque élevé"
 }

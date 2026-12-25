@@ -51,3 +51,6 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P9 · Managed waves, source diagnostics, templates, revision attribution and buffer history (0.36.0), standalone Windows event forwarding (Agent 0.15.0)
 - [ ] Windows managed enrollment and remote updates
 - [x] P7 · Quick search, pins, sign-in dashboard, compact navigation and adaptive Live Tail (0.36.0)
+- [x] P10 · Follow-up login signals, local reputation export and filtered MCP timeline (0.37.0)
+- [x] P11 · Identity window indexes, three-engine benchmark, optional slow query warnings and archive compaction improvements (0.37.0)
+- [ ] Evaluate partitioning on installations with measured retention bottlenecks

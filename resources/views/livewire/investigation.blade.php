@@ -1,9 +1,9 @@
 <div class="content space-y-5">
     <div class="line flex-wrap gap-3"><h1><flux:icon.shield-check class="cue green"/>{{ $app->name }} / {{ __('Security investigation') }}</h1><button class="btn" wire:click="$refresh"><flux:icon.arrow-path class="size-4"/>{{ __('Refresh') }}</button></div>
-    <div class="grid gap-3 md:grid-cols-3">
+    <div class="grid gap-3 grid-cols-2 md:grid-cols-3">
         @foreach(\App\Investigation::TYPES as $kind)
             <button class="card text-left space-y-2 {{ $signal===$kind?'ring-1 ring-teal-400':'' }}" wire:click="$set('signal','{{ $signal===$kind?'':$kind }}')">
-                <h2><flux:icon.shield-exclamation class="cue {{ ['red','blue','green'][$loop->index] }}"/>{{ __($kind) }}</h2>
+                <h2 class="flex-wrap break-words"><flux:icon.shield-exclamation class="cue {{ ['red','blue','green','red','blue','red'][$loop->index] }}"/>{{ __($kind) }}</h2>
                 <strong class="font-mono text-2xl">{{ $result['counts'][$kind]??0 }}</strong>
             </button>
         @endforeach
