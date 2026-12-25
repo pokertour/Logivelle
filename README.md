@@ -7,6 +7,8 @@
 Logivelle receives JSON events, groups repeated errors and lets each team investigate its own applications. The default installation uses **SQLite, PHP and a scheduled command**. It runs without a separate queue worker or Redis.
 
 ![Application dashboard showing event volume, severity and grouped errors](docs/images/english.png)
+**[Alert controls](docs/monitors.md#incident-notifications-and-maintenance)** · Simulate event rules, detect silent streams, group incidents and review personal deliveries.
+
 **[Security investigation](docs/investigation.md)** · Review risky sign-ins and local IP reputation. [Compare identity searches](docs/performance.md#identity-windows) across SQLite, PostgreSQL and MariaDB.
 
 **[Fleet operations](docs/fleet-operations.md)** · Stage updates and inspect buffers. **[Quick search](docs/navigation.md)** · Press Ctrl K or Cmd K and pin your most useful destinations.
@@ -247,7 +249,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.37.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.38.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -485,7 +487,7 @@ Select **My profile → Notifications**. Choose an application, a minimum severi
 | Telegram | Start the bot in the target chat. Enter its bot token and numeric chat ID. |
 | ntfy.sh | Use a restricted topic, grant the token publish access and subscribe in your ntfy client. A token alone does not make a publicly readable topic private. |
 
-The scheduler checks pending alerts every minute, processing up to 50 at a time. Each new or reopened group at or above the selected level can trigger an alert. Pending alerts are combined per subscription and delivery attempts are limited to one every five minutes. Failed attempts are visible in the panel and have no automatic retry. Membership is checked again before sending. Error alerts include the application name and link. Opt-in monitor alerts also include the monitor name and follow their own transition schedule. Do not send sensitive project names to untrusted services.
+The scheduler checks pending alerts every minute, processing up to 50 at a time. Each new or reopened group at or above the selected level can trigger an alert. Pending incident alerts are combined per subscription. The default five-minute cooldown can be replaced by a grouping interval. Unassigned incident escalation can advance delivery. Use Inbox → Delivery history to retry failed attempts. Membership is checked again before sending. Error alerts include the application name and link. Opt-in monitor alerts also include the monitor name and follow their own transition schedule. Do not send sensitive project names to untrusted services.
 
 [Personal notification settings](docs/images/notifications.png)
 

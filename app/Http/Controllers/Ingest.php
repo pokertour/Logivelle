@@ -145,7 +145,7 @@ class Ingest
         $bytes = strlen($request->getContent());
         $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
         $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
-            $alerts = 0;
+            $alerts = [0,0];
             $rules = !$logs && $stream->native_rules ? json_decode($stream->native_rules, true, flags: JSON_THROW_ON_ERROR) : null;
             $policy = \App\Privacy::resolve(\App\Privacy::layers($project->id,$stream->id),$project->id,$stream->id);
             $privacy = new \App\Privacy($project->id,$policy);
@@ -177,7 +177,8 @@ class Ingest
                     $issue = DB::table('issues')->where($key)->lockForUpdate()->first();
                 }
                 if (Incidents::receive($issue, $project, $e, (bool) $created)) {
-                    $alerts = max($alerts, in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
+                    $alerts[1]++;
+                    $alerts[0] = max($alerts[0], in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
                 }
                 // A repeated event must see updated incident state.
                 $known->forget($hash);
@@ -193,10 +194,9 @@ class Ingest
             return $alerts;
         }, 3);
         $notify = function () use ($count, $project, $stream) {
-            if ($count) {
-                Alerts::queue($project->id, $count === 2);
-            }
-            if ($count && $project->alert) {
+            if (empty($count[0])) return;
+            Alerts::queue($project->id, $count[0] === 2, $stream->id, $count[1]);
+            if ($project->alert && !Alerts::paused($project->id,$stream->id)) {
                 try {
                     RateLimiter::attempt('alert:'.$project->id, 1, fn () => \App\Instance::raw("Nouvelle erreur sur {$project->name} / {$stream->name}. ".url('/'), fn ($m) => $m->to($project->alert)->subject('Logivelle · Nouvelle erreur')), 300);
                 } catch (\Throwable $e) {

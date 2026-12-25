@@ -128,13 +128,50 @@ class Workspace extends Component
         $this->dispatch('toast', message: __('Saved'));
     }
 
-    public function addMonitor()
+    #[Locked]
+    public ?array $simulation = null;
+
+    public function alertPolicy(int $digest, int $delay): void
+    {
+        $this->application();
+        abort_unless($this->admin(),403);
+        validator(compact('digest','delay'),['digest'=>'integer|between:0,1440','delay'=>'integer|between:0,43200'])->validate();
+        DB::table('projects')->where('id',$this->project)->update(['digest_minutes'=>$digest,'unclaimed_minutes'=>$delay]);
+        Security::record('alerts.policy','project:'.$this->project);
+        $this->dispatch('toast',message:__('Saved'));
+    }
+
+    public function scheduleWindow(?int $source, string $start, string $end): void
+    {
+        $this->application();
+        abort_unless($this->admin() && ($source === null || $this->streams()->find($source)),403);
+        validator(compact('start','end'),[
+            'start'=>'required|date_format:Y-m-d\TH:i',
+            'end'=>'required|date_format:Y-m-d\TH:i|after:start|after:now',
+        ])->validate();
+        DB::table('alert_windows')->insert(['project_id'=>$this->project,'stream_id'=>$source,
+            'starts'=>str_replace('T',' ',$start).':00','ends'=>str_replace('T',' ',$end).':00']);
+        Security::record('alerts.window','project:'.$this->project);
+        $this->dispatch('toast',message:__('Saved'));
+    }
+
+    public function cancelWindow(int $id): void
+    {
+        $this->application();
+        abort_unless($this->admin(),403);
+        abort_unless(DB::table('alert_windows')->where('project_id',$this->project)->where('id',$id)->delete(),404);
+        Security::record('alerts.cancel','project:'.$this->project);
+        $this->dispatch('toast',message:__('Saved'));
+    }
+
+    public function addMonitor(bool $preview = false)
     {
         $this->application();
         abort_unless($this->admin(), 403);
+        $this->simulation = null;
         $this->validate([
-            'kind' => 'required|in:count,heartbeat,cron',
-            'name' => ['required', 'string', 'max:60', Rule::unique('monitors')->where('stream_id', $this->stream)],
+            'kind' => 'required|in:count,heartbeat,cron,silence',
+            'name' => $preview ? ['nullable','string'] : ['required', 'string', 'max:60', Rule::unique('monitors')->where('stream_id', $this->stream)],
             'stream' => 'required|integer',
             'minutes' => 'required|integer|between:1,43200',
             'multiplier' => 'required|integer|between:0,100',
@@ -151,7 +188,7 @@ class Workspace extends Component
             $this->addError('geoQuery',__('Invalid query'));
             return;
         }
-        $id = DB::table('monitors')->insertGetId([
+        $draft = [
             'name' => $this->name, 'kind' => $this->kind, 'stream_id' => $this->stream, 'minutes' => $this->minutes,
             'multiplier' => $this->kind === 'count' && !$this->geoGroup ? $this->multiplier : 0,
             'cooldown' => $this->cooldown,
@@ -159,7 +196,15 @@ class Workspace extends Component
             'geo_query' => $this->kind==='count' ? trim($this->geoQuery) ?: null : null,
             'geo_group' => $this->kind==='count' ? $this->geoGroup ?: null : null,
             'threshold' => $this->threshold, 'level' => $this->level, 'environment' => $this->kind === 'count' && trim($this->environment) !== '' ? trim($this->environment) : null, 'created_at' => now(),
-        ]);
+        ];
+        if ($preview) {
+            abort_unless(in_array($this->kind,['count','silence'],true),422);
+            $draft['project_id'] = $this->project;
+            $draft['created_at'] = now()->subMinutes($this->minutes)->toDateTimeString();
+            $this->simulation = Operations::evaluate((object)$draft);
+            return;
+        }
+        $id = DB::table('monitors')->insertGetId($draft);
         Security::record('monitor.created', 'monitor:'.$id);
         $this->reset('name');
         $this->dispatch('toast', message: __('Saved'));
@@ -241,6 +286,8 @@ class Workspace extends Component
             ],
             'monitors' => [
                 'canManage' => $this->admin(),
+                'policy' => $application,
+                'windows' => DB::table('alert_windows')->where('project_id',$this->project)->where('ends','>',now())->orderBy('starts')->get(),
                 'streams' => $this->streams()->get(['id', 'name', 'heartbeat'])->keyBy('id'),
                 'monitors' => DB::table('monitors')->whereIn('stream_id', $this->streams()->select('id'))->latest('id')->get(),
             ],

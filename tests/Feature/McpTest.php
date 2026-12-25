@@ -58,6 +58,8 @@ class McpTest extends TestCase
         $call('security_timeline',['application_id'=>2])->assertSee('Application unavailable');
         $call('archive_usage',['application_id'=>1])->assertSee('codecs')->assertDontSee('destination_id');
         $call('archive_usage',['application_id'=>2])->assertSee('Application unavailable');
+        $call('monitor_history',['application_id'=>1,'include_policy'=>true])->assertSee('digest_minutes')->assertDontSee('Rule2');
+        $call('monitor_history',['application_id'=>2,'include_policy'=>true])->assertSee('Application unavailable');
         $call('monitor_history',['application_id'=>1])->assertSee('Rule1')->assertDontSee('Rule2');
         $call('monitor_history',['application_id'=>2])->assertSee('Application unavailable');
         $call('log_insights',['application_id'=>1])->assertSee('Event1')->assertDontSee('Event2');

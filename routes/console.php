@@ -135,3 +135,9 @@ Artisan::command('geo:status', function () {
 Schedule::call(fn () => \App\Insights::scan())->name('log-insights')->everyTenMinutes()->withoutOverlapping(15);
 
 Schedule::call(fn () => \App\Waves::sample())->name('fleet-buffer-history')->everyFiveMinutes()->withoutOverlapping(5);
+
+Schedule::call(fn () => Alerts::escalate())->name('unclaimed-alerts')->everyMinute()->withoutOverlapping(10);
+Schedule::call(function () {
+    DB::table('alert_history')->where('created_at','<',now()->subDays(30))->delete();
+    DB::table('alert_windows')->where('ends','<',now()->subDays(30))->delete();
+})->name('alert-cleanup')->daily();

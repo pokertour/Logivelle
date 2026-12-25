@@ -3,6 +3,35 @@
         <h1><flux:icon.inbox class="cue green"/>{{ __('Inbox') }}</h1>
         <x-link href="/notifications" class="btn"><flux:icon.adjustments-horizontal class="size-4"/>{{ __('Notification channels') }}</x-link>
     </div>
+    <div class="flex flex-wrap gap-2">
+        <button class="btn" wire:click="$toggle('showHistory')" aria-expanded="{{ $showHistory?'true':'false' }}"><flux:icon.clock class="size-4"/>{{ __('Delivery history') }}</button>
+        <details class="grow">
+            <summary class="btn w-fit">{{ __('Quiet hours') }} · UTC {{ auth()->user()->quiet_start }} {{ auth()->user()->quiet_end }}</summary>
+            <form class="card flex flex-wrap items-end gap-3 mt-2" x-data="{start:@js(auth()->user()->quiet_start ?? ''),end:@js(auth()->user()->quiet_end ?? '')}" @submit.prevent="$wire.quiet(start,end)">
+                <p class="muted w-full">{{ __('Silence personal channels daily. Inbox items remain available. No catch-up messages.') }}</p>
+                <label>{{ __('Start') }}<input class="ctrl" type="time" required x-model="start"></label>
+                <label>{{ __('End') }}<input class="ctrl" type="time" required x-model="end"></label>
+                <button class="btn primary">{{ __('Save') }}</button>
+                <button type="button" class="btn" @click="start=end='';$wire.quiet('','')">{{ __('Disable') }}</button>
+            </form>
+        </details>
+    </div>
+    @if($showHistory)
+    <section class="card space-y-3">
+        <h2>{{ __('Delivery history') }} · UTC</h2>
+        @forelse($attempts as $attempt)
+            <div class="line flex-wrap gap-2 border-b border-current/10 pb-2" wire:key="attempt-{{ $attempt->id }}">
+                <span>{{ $projects[$attempt->project_id] }} · {{ explode(':',$attempt->channel)[0] }}</span>
+                <span>{{ $attempt->test ? __('Test notification') : __($attempt->label) }} ×{{ $attempt->total }}</span>
+                <time class="muted">{{ $attempt->created_at }}</time>
+                <b class="{{ $attempt->result==='Sent'?'text-teal-500':'text-amber-500' }}">{{ __($attempt->result) }}</b>
+                @if($attempt->result==='Failed' && !$attempt->agent)<button class="btn" wire:click="retry({{ $attempt->id }})">{{ __('Retry') }}</button>@endif
+            </div>
+        @empty
+            <p class="muted">{{ __('No delivery attempts in the last 30 days.') }}</p>
+        @endforelse
+    </section>
+    @endif
     @if($denied)
     <x-link class="btn w-fit" href="/admin/security"><flux:icon.exclamation-triangle class="size-4"/>{{ __('Ingestion requests rejected in the last hour') }} ↗</x-link>
     @endif

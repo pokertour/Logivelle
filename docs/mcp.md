@@ -123,3 +123,7 @@ For instance administrators, `list_sources` with an authorized `agent_id` also r
 ## Security timeline filters (0.37)
 
 `security_timeline` requires `application_id`. Optional exact `ip` (including retained pseudonyms), `account`, `hours` (1–168, default 24) and `offset` (0–1950) focus the latest 2,000 candidates. Follow `next_offset` for another 50 rows while keeping filters fixed. New arrivals can shift pages. Counts cover the selected sample. Signal reasons include matching local risk scores. Membership is checked on each call and protected applications remain restricted. Provider files, database timings and query fingerprints are operator-only and have no MCP endpoint.
+
+## Alert controls (0.38)
+
+The read-only `monitor_history` tool accepts optional boolean `include_policy`. Omit it for the original list. With true it returns `monitors`, `policy` (digest_minutes and unclaimed_minutes) and `maintenance` (up to 50 active or upcoming UTC windows with stream_id, starts and ends). A null stream_id covers the application. The new silence monitor reports the last received log in its transitions. OAuth membership and existing privacy restrictions apply. Personal delivery history, retries, quiet hours, drafts and simulations stay in the UI. No MCP mutation is available.

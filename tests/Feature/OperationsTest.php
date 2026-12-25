@@ -259,4 +259,87 @@ class OperationsTest extends TestCase
         Livewire::test($class,['project'=>1])->call('openView',$id)->assertSet('search','level:error')
             ->call('deleteView')->assertForbidden();
     }
+    public function test_preview_silence_maintenance_and_scope(): void
+    {
+        $this->freezeSecond();
+        $this->event('Failure');
+        $panel = Livewire::test(Workspace::class,['project'=>1,'tab'=>'monitors'])
+            ->set('stream',1)->set('threshold',1)->call('addMonitor',true)->assertSet('simulation.0', true);
+        $this->assertDatabaseCount('monitors',0);
+        $panel->set('kind','silence')->call('addMonitor',true)->assertSet('simulation.0',false)
+            ->set('name','Silent')->call('addMonitor')->assertHasNoErrors()
+            ->call('scheduleWindow',1,now()->format('Y-m-d\TH:i'),now()->addHour()->format('Y-m-d\TH:i'))->assertHasNoErrors();
+        $this->travel(6)->minutes();
+        DB::table('streams')->update(['heartbeat'=>now()]);
+        Operations::check();
+        $this->assertDatabaseHas('monitors',['firing'=>false]);
+        $panel->call('cancelWindow',DB::table('alert_windows')->value('id'));
+        Operations::check();
+        $this->assertDatabaseHas('monitors',['firing'=>true]);
+        $this->event('Back');
+        Operations::check();
+        $this->assertDatabaseHas('monitors',['firing'=>false]);
+        $panel->call('scheduleWindow',2,'','')->assertForbidden();
+        $u=User::factory()->create();
+        DB::table('members')->insert(['user_id'=>$u->id,'project_id'=>1,'role'=>'reader']);
+        $this->actingAs($u);
+        Livewire::test(Workspace::class,['project'=>1,'tab'=>'monitors'])->call('alertPolicy',1,2)->assertForbidden();
+    }
+
+    public function test_digest_and_unclaimed_incident(): void
+    {
+        $this->freezeSecond();
+        $this->postJson('/notifications',['project_id'=>1,'channel'=>'email'])->assertSessionHasNoErrors();
+        Livewire::test(Workspace::class,['project'=>1,'tab'=>'monitors'])->call('alertPolicy',2,5);
+        $this->event('Failure');
+        $this->event('Failure');
+        $this->event('Lost connection');
+        \App\Alerts::flush();
+        $this->assertDatabaseCount('alert_history',0);
+        $this->travel(3)->minutes();
+        \App\Alerts::flush();
+        $this->assertDatabaseHas('alert_history',['total'=>2,'result'=>'Sent']);
+        DB::table('issues')->where('id',DB::table('issues')->min('id'))->update(['assignee'=>auth()->id()]);
+        $this->travel(3)->minutes();
+        \App\Alerts::escalate();
+        \App\Alerts::escalate();
+        \App\Alerts::flush();
+        $this->assertSame(1,DB::table('notices')->where('kind','Unclaimed incident')->count());
+        $this->assertDatabaseHas('alert_history',['label'=>'Unclaimed incident','total'=>1]);
+    }
+
+    public function test_quiet_hours_and_private_retry(): void
+    {
+        $this->travelTo(now()->setTime(23,30));
+        $this->postJson('/notifications',['project_id'=>1,'channel'=>'email'])->assertSessionHasNoErrors();
+        $panel=Livewire::test(\App\Livewire\Inbox::class)->call('quiet','22:00','06:00');
+        $sub=DB::table('subscriptions')->first();
+        $this->assertFalse(\App\Alerts::send($sub));
+        $this->assertDatabaseHas('alert_history',['result'=>'Quiet hours']);
+        $this->travel(7)->hours();
+        $sub->settings='broken';
+        $this->assertFalse(\App\Alerts::send($sub));
+        $id=DB::table('alert_history')->where('result','Failed')->value('id');
+        $panel->set('showHistory',true)->call('retry',$id)->assertOk();
+        $this->assertDatabaseHas('alert_history',['result'=>'Sent']);
+        $this->assertFalse(\App\Alerts::send($sub));
+        $id=DB::table('alert_history')->max('id');
+        $this->actingAs(User::factory()->create(['admin'=>true]));
+        Livewire::test(\App\Livewire\Inbox::class)->call('retry',$id)->assertNotFound();
+    }
+
+    public function test_maintenance_filters_only_matching_stream_from_pending_digest(): void
+    {
+        $this->postJson('/notifications',['project_id'=>1,'channel'=>'email'])->assertSessionHasNoErrors();
+        DB::table('streams')->insert(['id'=>5,'name'=>'Other','project_id'=>1,'digest'=>hash('sha256','other')]);
+        \App\Alerts::queue(1,false,1,3);
+        \App\Alerts::queue(1,false,5,2);
+        DB::table('alert_windows')->insert(['project_id'=>1,'stream_id'=>1,'starts'=>now()->subMinute(),'ends'=>now()->addHour()]);
+        \App\Alerts::flush();
+        $this->assertDatabaseHas('alert_history',['total'=>2,'result'=>'Sent']);
+        $this->assertDatabaseCount('deliveries',0);
+        DB::table('alert_windows')->update(['stream_id'=>null]);
+        \App\Alerts::queue(1,true,5);
+        $this->assertDatabaseCount('deliveries',0);
+    }
 }

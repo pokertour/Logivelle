@@ -5,12 +5,61 @@ namespace App\Livewire;
 use App\Alerts;
 use App\Notices;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Inbox extends Component
 {
+    use ToastErrors;
     use WithPagination;
+
+    public bool $showHistory = false;
+
+    public function quiet(string $start, string $end): void
+    {
+        if ($start !== '' || $end !== '') {
+            validator(compact('start', 'end'), [
+                'start' => 'required|date_format:H:i', 'end' => 'required|date_format:H:i|different:start',
+            ])->validate();
+        }
+        auth()->user()->forceFill(['quiet_start' => $start ?: null, 'quiet_end' => $end ?: null])->save();
+        $this->dispatch('toast', message: __('Saved'));
+    }
+
+    private function attempts()
+    {
+        return DB::table('alert_history as h')->join('subscriptions as s', 's.id', 'h.subscription_id')
+            ->where('s.user_id', auth()->id())->whereIn('s.project_id', Alerts::projects(auth()->user())->where('deleting', false)->select('id'))
+            ->where('h.created_at', '>=', now()->subDays(30));
+    }
+
+    public function retry(int $id): void
+    {
+        $row = $this->attempts()->where('h.id', $id)->where('h.result', 'Failed')->where('h.agent', false)->first(['h.*', 's.project_id']) ?? abort(404);
+        $sub = DB::table('subscriptions')->where('user_id', auth()->id())->find($row->subscription_id) ?? abort(404);
+        $stream = null;
+        if ($row->monitor_id) {
+            $stream = DB::table('monitors as m')->join('streams as s', 'm.stream_id', 's.id')
+                ->where('m.id', $row->monitor_id)->where('s.project_id', $row->project_id)->where('s.deleting', false)->value('s.id');
+            abort_unless($stream && $sub->monitor_alerts, 403);
+        }
+        if (Alerts::paused($row->project_id, $stream)) {
+            $this->dispatch('toast', message: __('Maintenance'), type: 'error');
+
+            return;
+        }
+        if (! RateLimiter::attempt('retry-alert:'.auth()->id(), 5, fn () => true, 60)) {
+            $this->dispatch('toast', message: __('Try again in a minute.'), type: 'error');
+
+            return;
+        }
+        if (! DB::table('alert_history')->where('id', $id)->where('result', 'Failed')->update(['result' => 'Retried'])) {
+            return;
+        }
+        $ok = Alerts::send($sub, (bool) $row->test, $row->label, $row->monitor, false, $row->total, $row->monitor_id);
+        $this->dispatch('toast', message: $ok ? __('Sent') : __('Not sent. Check delivery history.'), type: $ok ? 'success' : 'error');
+    }
 
     public bool $unread = false;
 
@@ -44,7 +93,7 @@ class Inbox extends Component
 
     private function discoveries()
     {
-        return DB::table('discovery_alerts')->where('discovery_alerts.user_id',auth()->id());
+        return DB::table('discovery_alerts')->where('discovery_alerts.user_id', auth()->id());
     }
 
     private function includeJobs(): bool
@@ -56,13 +105,13 @@ class Inbox extends Component
     {
         abort_if($id === null && ! $read, 422);
         $changes = ['read_at' => $read ? now() : null];
-        if (! $agent && !$discovery) {
+        if (! $agent && ! $discovery) {
             $this->notices()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
         }
         if ($this->includeJobs() && ($discovery || $id === null)) {
             $this->discoveries()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
         }
-        if ($this->includeJobs() && ((!$discovery && $agent) || $id === null)) {
+        if ($this->includeJobs() && ((! $discovery && $agent) || $id === null)) {
             $this->jobs()->when($id !== null, fn ($q) => $q->where('id', $id), fn ($q) => $q->whereNull('read_at'))->update($changes);
         }
         if ($id === null && $this->unread) {
@@ -79,7 +128,7 @@ class Inbox extends Component
             ->leftJoin('issues as i', 'i.id', 'notices.issue_id')
             ->selectRaw("notices.id, notices.project_id, notices.issue_id, notices.kind, notices.created_at, notices.read_at, p.name, coalesce(notices.monitor,i.summary) as description, 'notice' as source");
         if ($this->includeJobs()) {
-            $feed->unionAll($this->discoveries()->join('agents as a','a.id','discovery_alerts.agent_id')
+            $feed->unionAll($this->discoveries()->join('agents as a', 'a.id', 'discovery_alerts.agent_id')
                 ->selectRaw("discovery_alerts.id, null, null, 'New Docker containers', discovery_alerts.created_at, discovery_alerts.read_at, a.name, discovery_alerts.summary, 'discovery'"));
             $feed->unionAll($this->jobs()->join('agent_jobs as j', 'j.id', 'agent_alerts.job_id')->join('agents as a', 'a.id', 'j.agent_id')
                 ->selectRaw("agent_alerts.id, null, null, j.kind, j.updated_at, agent_alerts.read_at, a.name, j.state, 'agent'"));
@@ -94,8 +143,10 @@ class Inbox extends Component
         }
 
         $denied = auth()->user()->admin && $this->scope === '' && DB::table('security_events')
-            ->where('action','like','ingestion.%')->where('created_at','>=',now()->subHour())->exists();
+            ->where('action', 'like', 'ingestion.%')->where('created_at', '>=', now()->subHour())->exists();
 
-        return view('livewire.inbox', compact('items', 'count', 'projects', 'denied'));
+        $attempts = $this->showHistory ? $this->attempts()->latest('h.id')->limit(50)->get(['h.*', 's.channel', 's.project_id']) : [];
+
+        return view('livewire.inbox', compact('attempts','items', 'count', 'projects', 'denied'));
     }
 }

@@ -18,6 +18,9 @@ abstract class ScopedTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         $fields = ['application_id' => $schema->integer()->required()];
+        if ($this instanceof MonitorHistory) {
+            $fields['include_policy'] = $schema->boolean()->description('Include grouping, incident escalation and upcoming maintenance.');
+        }
         if ($this instanceof SecurityTimeline) {
             $fields['ip'] = $schema->string()->description('Exact indexed IP or pseudonym');
             $fields['account'] = $schema->string()->description('Exact indexed account');
@@ -78,13 +81,20 @@ abstract class ScopedTool extends Tool
             return Response::json(['codecs' => \App\Archive::breakdown($project)]);
         }
         if ($this instanceof MonitorHistory) {
-            return Response::json(DB::table('monitors as m')->join('streams as s','s.id','m.stream_id')
+            $rules = DB::table('monitors as m')->join('streams as s','s.id','m.stream_id')
                 ->where('s.project_id',$project)->where('s.deleting',false)->latest('m.id')->limit(50)
                 ->get(['m.id','m.name','m.stream_id','m.kind','m.minutes','m.threshold','m.firing','m.multiplier',
                     'm.escalate_after','m.cooldown','m.mute_from','m.mute_until','m.transitions'])
                 ->each(function ($row) {
                     $row->transitions = json_decode($row->transitions ?? '[]', true);
-                }));
+                });
+            $options = $request->validate(['include_policy'=>'sometimes|boolean']);
+            if (empty($options['include_policy'])) return Response::json($rules);
+            return Response::json(['monitors'=>$rules,
+                'policy'=>DB::table('projects')->find($project,['digest_minutes','unclaimed_minutes']),
+                'maintenance'=>DB::table('alert_windows')->where('project_id',$project)->where('ends','>',now())
+                    ->where(fn ($q)=>$q->whereNull('stream_id')->orWhereIn('stream_id',DB::table('streams')->where('project_id',$project)->where('deleting',false)->select('id')))
+                    ->orderBy('starts')->limit(50)->get(['stream_id','starts','ends'])]);
         }
         if ($this instanceof Insights) {
             return Response::json(\App\Insights::report($user, $project));

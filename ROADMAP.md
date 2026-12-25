@@ -54,3 +54,4 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P10 · Follow-up login signals, local reputation export and filtered MCP timeline (0.37.0)
 - [x] P11 · Identity window indexes, three-engine benchmark, optional slow query warnings and archive compaction improvements (0.37.0)
 - [ ] Evaluate partitioning on installations with measured retention bottlenecks
+- [x] P6 · Incident grouping, unassigned escalation, maintenance calendar, silent streams, rule preview, personal quiet hours and delivery history (0.38.0)

@@ -22,7 +22,7 @@ class Incidents
         $release = $status === 'waiting' ? ($deployment?->release_name ?? DB::table('events')->where('issue_id', $issue->id)->latest('id')->value('release_name')) : null;
         $until = $hours ? now()->addHours($hours) : null;
         DB::table('issues')->where('id', $issue->id)->update([
-            'status' => $status, 'muted_until' => $until, 'waiting_release' => $release, 'regression' => false,
+            'status' => $status, 'escalate_due'=>null, 'muted_until' => $until, 'waiting_release' => $release, 'regression' => false,
             'resolved_deploy' => $status === 'resolved' ? ($deployment?->id ?? 0) : null,
         ]);
         self::history($issue->id, $reason ?? $status, $until?->toDateTimeString() ?? $deployment?->release_name, $actor);
@@ -45,6 +45,9 @@ class Incidents
                 self::history($issue->id, $regression ? 'regression' : 'reopened', $regression ? $deploy->release_name : null);
                 $trigger = true;
             }
+        }
+        if ($trigger && ($project->unclaimed_minutes ?? 0)) {
+            $data['escalate_due'] = now()->addMinutes($project->unclaimed_minutes);
         }
         DB::table('issues')->where('id', $issue->id)->update($data);
 
