@@ -5,6 +5,8 @@
 [Release checklist](docs/release-readiness.md) · [Roadmap](ROADMAP.md) · [Performance tests](docs/performance.md) · [Recovery assistant](docs/maintenance.md#recovery-assistant-and-archive-checks)
 **[Suggest routes and reprocess history](docs/routing.md#suggest-routes-from-retained-events)** · Analyze local samples, filter noisy input and simulate historical changes. [Inspect neighboring events](docs/navigation.md#explore-surrounding-events) in the drawer.
 
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **[Stream routing](docs/routing.md)** · Split one container into scheduler, error and application streams using ordered rules and a live preview.
 
 
@@ -113,7 +115,7 @@ Optional [hybrid signatures](docs/ingestion-security.md#hybrid-signatures) requi
 
 Register each host in **Administration → Agents**. Save the one-time agent key securely and follow the [Linux or Docker installation guide](https://github.com/pokertour/Logivelle-Agent#managed-installation). Use Logivelle Agent 0.2.0 or later for YAML, Docker labels and persistent queues.
 
-For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.15.0/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
+For Linux, install python3-yaml and python3-cryptography, then [download install.sh](https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.15.1/install.sh) into a private directory. Run `sh install.sh --prepare https://logs.example.org` with your own URL, save the agent key in agent.key (0600), then run `sudo sh install.sh`. The installer fetches and verifies its dependencies. The logivelle-agent account needs system journal read access for journald. See [journal permissions and troubleshooting](https://github.com/pokertour/Logivelle-Agent#reading-ssh-logs-from-journald).
 
 To remove an old systemd installation, run **sudo sh install.sh --cleanup** with installer v0.3.2 or newer. This stops collection while preserving the configuration, keys and queued logs. [Cleanup and reinstall](https://github.com/pokertour/Logivelle-Agent#clean-up-a-previous-linux-installation).
 
@@ -257,7 +259,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.44.1
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.44.2
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -556,3 +558,7 @@ The check refuses redirects and requires HTTPS except on loopback. A login page 
 **Publishing.** The [GitHub Actions workflow](.github/workflows/docker.yml) builds the image and checks Compose startup, the scheduled compactor, health and language isolation between sessions. Pull requests only build and test. Pushes to main publish `latest` and `sha-<full commit SHA>`. For a release, update `VERSION` to X.Y.Z, add English highlights in `docs/releases/vX.Y.Z.md` and push the matching `vX.Y.Z` tag. After publishing the versioned image, a separate job creates the GitHub release with linked commits since the previous tag, the GHCR package and the exact pull command.
 
 **Current scope.** SQLite is the default database. PostgreSQL and MariaDB are available through alternative Compose files. Large event histories can make grouping and search expensive. Benchmark your workload before sizing the host. SDKs, missed-heartbeat alerting and Sentry protocol compatibility are future work.
+
+## License
+
+The original code and documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software. Third-party components retain their own licenses. In particular, livewire/flux declares a proprietary license. Review its terms when distributing builds. See the [Logivelle name and logo policy](https://github.com/pokertour/Logivelle/blob/main/TRADEMARKS.md).

@@ -12,4 +12,4 @@ Instance administrators can open **Administration → Fleet operations**. After 
 
 The scheduler samples recent agents every five minutes and retains seven days of buffer usage. Inspect peaks over 6 hours, 24 hours or a week. Missing samples do not imply an empty queue. Run a source diagnostic and wait for the next sync. For access errors, verify the service account can read the specific file or journal.
 
-[Agent 0.15 for Windows](https://github.com/pokertour/Logivelle-Agent/tree/v0.15.0) forwards new Application or System events using a stream key and a persistent cursor. It starts at the end on first launch. Use Task Scheduler for startup. This standalone collector has no central enrollment or fleet updates.
+[Agent 0.15 for Windows](https://github.com/pokertour/Logivelle-Agent/tree/v0.15.1) forwards new Application or System events using a stream key and a persistent cursor. It starts at the end on first launch. Use Task Scheduler for startup. This standalone collector has no central enrollment or fleet updates.
