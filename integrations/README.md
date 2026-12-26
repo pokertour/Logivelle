@@ -41,13 +41,14 @@ An explicit destination without a key fails locally. No other stream receives th
 
 ## Composer packages
 
-For Laravel 13, add both VCS repositories to the sending application. For standalone PHP 8.2+, register only the first repository and require `logivelle/php:^0.1`.
+Install one package in the sending application. Composer resolves dependencies directly from Packagist.
 
-```sh
-composer config repositories.logivelle-php vcs https://github.com/pokertour/Logivelle-PHP
-composer config repositories.logivelle-laravel vcs https://github.com/pokertour/Logivelle-Laravel
-composer require 'logivelle/laravel:^0.1'
-```
+| Application | Command | Package |
+| --- | --- | --- |
+| Laravel 13 | `composer require logivelle/laravel` | [Laravel SDK](https://packagist.org/packages/logivelle/laravel) |
+| Standalone PHP 8.2+ | `composer require logivelle/php` | [PHP SDK](https://packagist.org/packages/logivelle/php) |
+
+The Laravel SDK includes the PHP client. For standalone PHP, [create a client with explicit stream keys](https://github.com/pokertour/Logivelle-PHP#install-from-packagist). The Artisan commands and Log facade examples below apply to Laravel only.
 
 Set LOGIVELLE_URL and LOGIVELLE_KEY_APP. Add LOGIVELLE_KEY_SECURITY or LOGIVELLE_KEY_SCHEDULE for dedicated channels. Configure the [matching signature mode and private keys](https://github.com/pokertour/Logivelle-PHP#signing-and-mtls) for protected destinations. Remove previous forwarding listeners and clear cached configuration. Run `php artisan logivelle:test` or `php artisan logivelle:test security`. Check the destination in Logivelle.
 
