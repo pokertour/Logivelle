@@ -22,7 +22,7 @@
             <strong class="text-2xl font-mono">{{ $s['failures'] }}</strong>
             <p class="muted">{{ __('Distinct indexed IPs') }} · {{ $s['ips'] }}</p>
             @if($s['suspicious'])<strong class="text-amber-500">{{ __('Repeated authentication failures') }}</strong>@endif
-            @if($s['sample'])<x-link class="btn" href="/{{ $project }}?sample={{ $s['sample'] }}">{{ __('Event') }} #{{ $s['sample'] }} ↗</x-link>@endif
+            @if($s['sample'])<x-link class="btn" href="/{{ $project }}?sample={{ $s['sample'] }}">{{ __('Event') }} #{{ $s['sample'] }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></x-link>@endif
         </section>
     </div>
     <details class="muted"><summary>{{ __('How detection works') }}</summary><p class="mt-2">{{ __('Volume alerts require history and either 3× the average with at least 30 events, or a 75% drop from an average of at least 30. Ten HTTP 401 responses or matching login failure messages trigger a warning. These are signals, not proof of an attack.') }}</p></details>
@@ -40,7 +40,7 @@
                 </summary>
                 @foreach($group['examples'] as $example)
                     <div class="line gap-2 py-2 flex-wrap"><span class="break-all">×{{ $example->hits }} · {{ $example->first_retained ? __('First seen') : __('Recurring') }} · {{ $example->message }}</span>
-                        <x-link class="btn" href="/{{ $project }}?sample={{ $example->sample }}">{{ __('Event') }} #{{ $example->sample }} ↗</x-link>
+                        <x-link class="btn" href="/{{ $project }}?sample={{ $example->sample }}">{{ __('Event') }} #{{ $example->sample }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></x-link>
                     </div>
                 @endforeach
             </details>
@@ -64,7 +64,7 @@
                 <code class="break-all">{{ $link['request_id'] }}</code>
                 <div class="flex flex-wrap gap-2">
                 @foreach($link['sources'] as $source)
-                    <x-link class="btn break-all" href="/{{ $source->application_id }}?sample={{ $source->sample }}">{{ $source->application }} / {{ $source->stream }} · ×{{ $source->hits }} ↗</x-link>
+                    <x-link class="btn break-all" href="/{{ $source->application_id }}?sample={{ $source->sample }}">{{ $source->application }} / {{ $source->stream }} · ×{{ $source->hits }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></x-link>
                 @endforeach
                 </div>
             </div>

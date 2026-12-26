@@ -1,5 +1,5 @@
 @props(['message','phrase'=>'','action'=>null])
-<span x-data="{ typed: '' }">
+<span class="inline-flex max-w-full" x-data="{ typed: '' }">
 <button type="button" class="btn" @click="typed=''; $refs.modal.showModal()">{{ $slot }}</button>
 <dialog class="confirm-box" x-ref="modal" aria-label="{{ $message }}" @click.self="$el.close()">
 <div class="space-y-5 p-6">

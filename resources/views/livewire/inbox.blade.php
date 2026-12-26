@@ -33,7 +33,7 @@
     </section>
     @endif
     @if($denied)
-    <x-link class="btn w-fit" href="/admin/security"><flux:icon.exclamation-triangle class="size-4"/>{{ __('Ingestion requests rejected in the last hour') }} ↗</x-link>
+    <x-link class="btn w-fit" href="/admin/security"><flux:icon.exclamation-triangle class="size-4"/>{{ __('Ingestion requests rejected in the last hour') }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></x-link>
     @endif
     <section class="panel mail-list">
         <div class="mail-toolbar">

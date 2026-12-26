@@ -58,7 +58,7 @@ $dockerHelp=match($discovery['docker']??''){
 </label>
 @if($kind==='docker')
 <small class="block muted">{{ !$available || ($discovery['docker']??'')==='failed' ? $dockerHelp : __('Discover containers by name, image and Compose project.') }}</small>
-<a class="text-teal-500" href="https://github.com/pokertour/Logivelle-Agent#docker-access" target="_blank" rel="noopener">{{ __('Docker setup') }} ↗</a>
+<a class="text-teal-500" href="https://github.com/pokertour/Logivelle-Agent#docker-access" target="_blank" rel="noopener">{{ __('Docker setup') }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></a>
 @if(!$available || ($discovery['docker']??'')==='failed')
 @include('account.docker-systemd')
 @endif

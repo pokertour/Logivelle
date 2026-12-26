@@ -48,6 +48,16 @@ class IncidentTest extends TestCase
             ->call('clearFilters')->assertSee('Private info');
     }
 
+    public function test_switching_application_clears_only_incompatible_streams(): void
+    {
+        DB::table('projects')->insert(['id' => 2, 'name' => 'Warehouse']);
+        Livewire::test(Console::class)->set('source', '1')
+            ->set('appFilter', '1')->assertSet('source', '1')
+            ->set('appFilter', '2')->assertSet('source', '')
+            ->assertDontSee('<option value="1">Shop / API</option>', false)
+            ->set('appFilter', '')->assertSee('<option value="1">Shop / API</option>', false);
+    }
+
     public function test_threshold_and_access()
     {
         $this->event('info');

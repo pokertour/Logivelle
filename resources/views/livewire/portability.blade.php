@@ -13,9 +13,9 @@
             </label>
             <div class="flex flex-wrap gap-2">
                 <button class="btn" wire:click="exportSettings" @disabled(!$current)><flux:icon.arrow-down-tray class="size-4"/>{{ __('Export settings') }}</button>
-                <button class="btn" @click="navigator.clipboard.writeText($wire.document)" @disabled(!$document)>{{ __('Copy') }}</button>
+                <button class="btn" @click="copyLogivelle($refs.configText.value, () => $refs.configText.select())" @disabled(!$document)>{{ __('Copy') }}</button>
             </div>
-            <textarea rows="7" class="ctrl font-mono w-full" wire:model.live.debounce.300ms="document" maxlength="4096" aria-label="JSON" placeholder="{{ __('Paste a stream configuration here') }}"></textarea>
+            <textarea x-ref="configText" rows="7" class="ctrl font-mono w-full" wire:model.live.debounce.300ms="document" maxlength="4096" aria-label="JSON" placeholder="{{ __('Paste a stream configuration here') }}"></textarea>
             @if($current && $incoming)
                 @foreach(['preset'=>'Parser','geo_path'=>'GeoIP','retention_hours'=>'Retention in hours'] as $key=>$label)
                     <div class="line flex-wrap wrap-anywhere"><span class="muted">{{ __($label) }}</span><span>{{ $current->$key??'—' }} → <strong>{{ $incoming[$key]??'—' }}</strong></span></div>

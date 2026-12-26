@@ -24,5 +24,5 @@
 <form data-panel-form method="post" action="/{{ $app->id }}/data/tokens/{{ $token->id }}">@csrf @method('DELETE')<x-confirm :message="__('Revoke key?')">{{ __('Revoke') }}</x-confirm></form></div>
 @endforeach
 </section>
-<a href="https://github.com/pokertour/Logivelle-Agent" target="_blank" rel="noopener noreferrer">Logivelle Agent ↗</a>
+<a class="btn w-fit" href="https://github.com/pokertour/Logivelle-Agent" target="_blank" rel="noopener noreferrer">Logivelle Agent <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></a>
 </div>

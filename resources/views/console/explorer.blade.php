@@ -58,7 +58,7 @@
             <button class="btn" @click="panel=panel==='templates'?'':'templates'">{{ __('Templates') }}</button>
             <button class="btn" @click="panel=panel==='recent'?'':'recent'">{{ __('Recent searches') }}</button>
             @if($viewId && $views->firstWhere('id',$viewId)?->shared)
-                <button class="btn" @click="navigator.clipboard.writeText(location.origin+'/{{ $project }}?view={{ $viewId }}').then(()=>$dispatch('toast',{message:@js(__('Copied'))})).catch(()=>panel='link')">{{ __('Copy saved link') }}</button>
+                <button class="btn" @click="copyLogivelle(location.origin+'/{{ $project }}?view={{ $viewId }}', () => panel='link')">{{ __('Copy saved link') }}</button>
             @endif
             @if($viewId)<x-link class="btn" :href="($project?'/'.$project:'/').'?view='.$viewId" :title="__('Saved view link')"><flux:icon.link class="size-4"/></x-link>@endif
             <button class="btn" wire:click="$toggle('compare')" aria-pressed="{{ $compare?'true':'false' }}" @disabled($since==='')>{{ __('Compare') }}</button>
@@ -129,7 +129,7 @@
                 @if(($widget['title'] ?? '') !== '')<small class="block px-4 pt-2 muted">{{ $widget['field'] }}</small>@endif
                 <div class="p-4 space-y-2">
                     @if(isset($widget['filters']))
-                    <button class="btn max-w-full" wire:click="inspectCard({{ $i }})"><span class="truncate">{{ __('Pinned') }} · {{ $widget['filters']['search'] ?: __('All events') }} · {{ $widget['filters']['since'] }}</span> ↗</button>
+                    <button class="btn max-w-full" wire:click="inspectCard({{ $i }})"><span class="truncate">{{ __('Pinned') }} · {{ $widget['filters']['search'] ?: __('All events') }} · {{ $widget['filters']['since'] }}</span> <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></button>
                     @endif
                     @if(in_array($widget['type'],['countries','heat','points','security']))
                         @include('console.map')

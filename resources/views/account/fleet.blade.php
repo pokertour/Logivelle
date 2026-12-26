@@ -4,11 +4,11 @@
 <form data-panel-form method="post" action="/admin/agents/deploy">@csrf<button class="btn" name="action" value="check">{{ __('Check now') }}</button></form></div>
 @if(isset($release['version']) && ! \App\Fleet::hasProof($release))
 <p>{{ __('This release requires the Linux installer or Docker. Remote updates require a signed package.') }}
-<a class="underline" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} ↗</a></p>
+<a class="underline" href="https://github.com/pokertour/Logivelle-Agent#managed-installation" target="_blank" rel="noopener noreferrer">{{ __('Installation guide') }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></a></p>
 @endif
 @if($agents->contains(fn($item)=>! \App\Fleet::ready($item)))
 <p class="muted">{{ __('Install Agent 0.5.0 or later once with the Linux installer or Docker. Future collector updates are verified automatically without a release key.') }}
-<a class="underline" target="_blank" rel="noopener noreferrer" href="https://github.com/pokertour/Logivelle-Agent#host-setup">{{ __('Host setup') }} ↗</a></p>
+<a class="underline" target="_blank" rel="noopener noreferrer" href="https://github.com/pokertour/Logivelle-Agent#host-setup">{{ __('Host setup') }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></a></p>
 @endif
 <form data-panel-form action="/admin/agents/deploy" method="post" class="space-y-3" x-data="{chosen:[]}" @panel-saved="chosen=[]">@csrf
 <input type="hidden" name="action" value="deploy">

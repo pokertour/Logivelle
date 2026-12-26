@@ -2,7 +2,7 @@
 <section class="card space-y-3">
 <div class="line flex-wrap"><h2><flux:icon.arrow-path class="cue green"/>{{ __('Updates') }} · v{{ config('app.version') }}</h2>
 <form data-panel-form method="post">@csrf<button class="btn" name="action" value="check">{{ __('Check now') }}</button></form></div>
-@if(!empty($updates['tag']))<a href="https://github.com/pokertour/Logivelle/releases/tag/{{ $updates['tag'] }}" target="_blank" rel="noopener noreferrer">{{ $updates['tag'] }} ↗</a>@endif
+@if(!empty($updates['tag']))<a href="https://github.com/pokertour/Logivelle/releases/tag/{{ $updates['tag'] }}" target="_blank" rel="noopener noreferrer">{{ $updates['tag'] }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></a>@endif
 <p class="muted">{{ $updates['checked']??'—' }} UTC · {{ !empty($updates['ok'])?__('Checked'):__('Private repository? Set LOGIVELLE_GITHUB_TOKEN.') }}</p>
 </section>
 @include('account.geo')
@@ -23,7 +23,7 @@
 </div>@endif
 </section>
 <section class="card space-y-2"><h2><flux:icon.circle-stack class="cue purple"/>{{ __('Backup and restore') }}</h2>
-<x-link class="btn" href="/admin/portability">{{ __("Data transfer") }} ↗</x-link>
+<x-link class="btn" href="/admin/portability">{{ __("Data transfer") }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></x-link>
 @php
 $engine=DB::getDriverName();
 $guide=\App\RecoveryGuide::commands($engine);
@@ -42,6 +42,6 @@ $failed=(clone $blocks)->where('check_failed',true)->count();
 <x-snippet :label="__('2. Verify and restore a separate copy')" :code="$guide['restore']"/>
 <p>{{ __('The active database is unchanged. Check the restored data before switching.') }}</p>
 </details>
-<a href="https://github.com/pokertour/Logivelle/blob/main/docs/maintenance.md" target="_blank" rel="noopener noreferrer">{{ __('Documentation') }} ↗</a>
+<a href="https://github.com/pokertour/Logivelle/blob/main/docs/maintenance.md" target="_blank" rel="noopener noreferrer">{{ __('Documentation') }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></a>
 </section>
 </div>

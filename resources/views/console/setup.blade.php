@@ -42,7 +42,7 @@
             <div x-show="key" x-cloak class="space-y-2">
                 <b>{{ __('Copy this key now. It will not be shown again.') }}</b>
                 <pre tabindex="0" x-text="key"></pre>
-                <button class="btn" @click="navigator.clipboard?.writeText(key).then(() => $dispatch('toast',{message:@js(__('Copied'))})).catch(() => $dispatch('toast',{type:'error',message:@js(__('Select and copy the code manually.'))}))" x-show="!!navigator.clipboard">{{ __('Copy') }}</button>
+                <button class="btn" @click="copyLogivelle(key)">{{ __('Copy') }}</button>
                 <button class="btn" @click="key=''">{{ __('Hide') }}</button>
             </div>
             @if($target->ingest_mode==='standard')

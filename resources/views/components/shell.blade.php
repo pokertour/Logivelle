@@ -37,7 +37,7 @@
 </x-link>
 @endif
 @endif
-<a class="build-info" href="https://github.com/pokertour/Logivelle/releases/tag/v{{ config('app.version') }}" target="_blank" rel="noopener noreferrer" title="{{ __('Release notes') }}"><span>Logivelle v{{ config('app.version') }}</span><span>{{ config('app.revision') }} ↗</span></a>
+<a class="build-info" href="https://github.com/pokertour/Logivelle/releases/tag/v{{ config('app.version') }}" target="_blank" rel="noopener noreferrer" title="{{ __('Release notes') }}"><span>Logivelle v{{ config('app.version') }}</span><span>{{ config('app.revision') }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></span></a>
 <div class="identity">
 <x-link href="/profile" class="nav min-w-0">
 <span class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</span>

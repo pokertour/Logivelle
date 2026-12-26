@@ -67,7 +67,7 @@ $showScript = $multi || $protected;
 <div x-cloak x-show="token" class="space-y-2">
 <p>{{ __('Copy this key now. It will not be shown again.') }}</p>
 <pre tabindex="0" x-text="token"></pre>
-<button class="btn" @click="navigator.clipboard.writeText(token).then(()=>$dispatch('toast',{message:@js(__('Copied'))}))" x-show="!!navigator.clipboard">{{ __('Copy') }}</button>
+<button class="btn" @click="copyLogivelle(token)">{{ __('Copy') }}</button>
 <button class="btn" @click="token=''">{{ __('Hide') }}</button>
 </div>
 @if($selected->contains('agents_only',true))

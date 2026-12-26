@@ -75,3 +75,15 @@ window.adaptiveTail = () => ({
     },
     destroy() { this.stopped = true; clearTimeout(this.timer) },
 })
+
+// Clipboard access may be missing on HTTP or denied by the browser.
+window.copyLogivelle = async (value, fallback) => {
+    const {copied, copyError} = document.body.dataset;
+    try {
+        await navigator.clipboard.writeText(value);
+        window.dispatchEvent(new CustomEvent('toast', {detail:{message:copied}}));
+    } catch {
+        fallback?.();
+        window.dispatchEvent(new CustomEvent('toast', {detail:{type:'error', message:copyError}}));
+    }
+};

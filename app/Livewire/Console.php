@@ -323,6 +323,11 @@ class Console extends Component
         if ($key === 'detail') {
             $this->reset('note');
         }
+        if ($key === 'appFilter' && $this->appFilter !== '' && $this->source !== ''
+            && ! DB::table('streams')->where('id', $this->source)
+                ->whereIn('project_id', $this->projects()->where('id', $this->appFilter)->select('id'))->exists()) {
+            $this->reset('source');
+        }
         if ($key === 'mode') {
             $this->reset('status');
         }

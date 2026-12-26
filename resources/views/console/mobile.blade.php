@@ -37,10 +37,16 @@
                 <button class="btn" aria-pressed="{{ $since===$code?'true':'false' }}" @click="$wire.period('{{ $code }}');$refs.times.close()">{{ $label }}</button>
                 @endforeach
             </div>
-            <form class="grid gap-3" @submit.prevent="if($refs.endDate.value>$refs.startDate.value){$wire.period('custom',$refs.startDate.value.padEnd(19,':00'),$refs.endDate.value.padEnd(19,':00'));$refs.times.close()}else{$dispatch('toast',{type:'error',message:@js(__('End must follow start.'))})}">
+            <form class="grid gap-3" x-data="{badRange:false}" @input="badRange=false" @submit.prevent="
+                badRange=$refs.endDate.valueAsNumber <= $refs.startDate.valueAsNumber
+                if(!badRange){
+                    $wire.period('custom',$refs.startDate.value.slice(0,19).padEnd(19,':00'),$refs.endDate.value.slice(0,19).padEnd(19,':00'))
+                    $el.closest('dialog').close()
+                }">
                 <h3>{{ __('Custom period') }} · UTC</h3>
                 <label>{{ __('From') }}<input class="ctrl" x-ref="startDate" type="datetime-local" step="1" required value="{{ ($left??$right->subDay())->format('Y-m-d\TH:i:s') }}"></label>
                 <label>{{ __('To') }}<input class="ctrl" x-ref="endDate" type="datetime-local" step="1" required value="{{ $right->format('Y-m-d\TH:i:s') }}"></label>
+                <p x-cloak x-show="badRange" role="alert" class="health-warning caution">{{ __('End must follow start.') }}</p>
                 <button class="btn primary">{{ __('Apply') }}</button>
             </form>
         </div>
@@ -50,10 +56,10 @@
                 <label>{{ __('Advanced search') }}<textarea class="ctrl" rows="2" maxlength="500" x-model="draft.search" placeholder="level:error AND status:>=500"></textarea></label>
                 @if($fieldName!=='')<label><input type="checkbox" x-model="draft.removeField"> {{ __('Remove') }} · {{ $fieldName }} = {{ $fieldValue }}</label>@endif
                 @foreach($lists as $k=>[$label,$choices])
-                <select class="ctrl" aria-label="{{ $label }}" x-model="draft.{{ $k }}" @if($k==='appFilter') @change="draft.source=''" @endif>
+                <select class="ctrl" aria-label="{{ $label }}" x-model="draft.{{ $k }}" @if($k==='source') x-ref="streams" @endif @if($k==='appFilter') @change="if($event.target.value && $refs.streams.selectedOptions[0]?.dataset.project !== $event.target.value) draft.source=''" @endif>
                     <option value="">{{ $label }}</option>
                     @foreach($choices as $v=>$caption)
-                    <option value="{{ $v }}" @if($k==='source' && !$current) :disabled="!!draft.appFilter && draft.appFilter!='{{ $streams->firstWhere('id',$v)->project_id }}'" @endif>{{ $caption }}</option>
+                    <option value="{{ $v }}" @if($k==='source' && !$current) data-project="{{ $streams->firstWhere('id',$v)->project_id }}" :disabled="!!draft.appFilter && draft.appFilter!='{{ $streams->firstWhere('id',$v)->project_id }}'" @endif>{{ $caption }}</option>
                     @endforeach
                 </select>
                 @endforeach

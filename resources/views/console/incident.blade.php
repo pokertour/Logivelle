@@ -36,7 +36,7 @@
 @php($label=\App\Tickets::DRIVERS[$ticket->driver])
 @if($ticket->state==='created')
 @if($ticket->url)
-<a href="https://{{ substr($ticket->url,8) }}" target="_blank" rel="noopener noreferrer" class="btn">{{ $label }} #{{ $ticket->reference }} ↗</a>
+<a href="https://{{ substr($ticket->url,8) }}" target="_blank" rel="noopener noreferrer" class="btn">{{ $label }} #{{ $ticket->reference }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></a>
 @else<span>{{ $label }} #{{ $ticket->reference }}</span>@endif
 @else
 <span class="muted">{{ $label }} · {{ $ticket->state==='pending'?__('Pending'):__('Verify creation') }}</span>

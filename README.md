@@ -59,6 +59,8 @@ Connect a trusted MCP client to **https://your-logivelle-host/mcp**. Register th
 
 ## Log explorer and dashboards
 
+On Overview, selecting an application narrows the stream list. Changing applications clears an incompatible stream. Mobile filters take effect when you choose **Apply**.
+
 Press Tab to reach **Skip to content**. In the activity chart, move between time intervals with Left and Right, then press Enter or Space to zoom. You can also drag across several intervals. Press Escape to close the mobile menu or exit the full-screen dashboard.
 
 [Mobile dashboard (French UI)](docs/images/dashboard-mobile-fr.png)
@@ -255,7 +257,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.44.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.44.1
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

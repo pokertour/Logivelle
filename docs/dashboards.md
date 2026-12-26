@@ -4,6 +4,7 @@ On Overview or an application dashboard, open the three-dot menu on mobile. Sele
 ![A named level widget on a filtered checkout dashboard](images/studio.png)
 
 
+- Changing the application keeps the selected stream only when it belongs to that application. On mobile, open **Filters** and select **Apply** to commit the draft. Custom periods use UTC and require the end to follow the start.
 - Open **Edit widget** to name a chart and choose the top 3, 5, 8 or 12 values for bars and tables. Clear the title to use the field name. Select **Apply** before **Duplicate** to copy changes. The copy appears alongside the original with independent settings and the same pinned filters. Each view holds up to eight widgets.
 - In advanced search, type `rou` to find `tags.route` when present. Try `status:>=5` for numeric suggestions. Arrow keys select a suggestion and Tab or Enter accepts it. Editing a term preserves subsequent filters.
 
