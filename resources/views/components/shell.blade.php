@@ -1,21 +1,22 @@
-<div class="shell" x-data="{menu:false}" @keydown.escape.window="menu=false" @resize.window="if(innerWidth>=1024)menu=false">
+<div class="shell" x-data="lvAppearance({{ auth()->id() }})" @keydown.escape.window="menu=false" @resize.window="if(innerWidth>=1024)menu=false">
 <button class="skip-main" @click="$refs.content.focus()">{{ __('Skip to content') }}</button>
 <button tabindex="-1" x-cloak x-show="menu" class="backdrop" aria-label="{{ __('Close menu') }}" @click="menu=false"></button>
 <aside id="navigation" x-trap.noscroll.inert="menu" :class="{shown:menu}" aria-label="{{ __('Navigation') }}">
 <button class="mobile close-nav btn" @click="menu=false" aria-label="{{ __('Close menu') }}"><flux:icon.x-mark class="size-5"/></button>
 <x-brand/>
 <div class="compact-preferences"><x-language/>
-<button class="btn" aria-label="{{ __('Toggle theme') }}" @click="$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button></div>
+<button class="btn" aria-label="{{ __('Toggle theme') }}" @click="prefs.skin='';$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button></div>
 <h3>{{ __('Monitoring') }}</h3>
 <x-link class="nav " href="/"><flux:icon.squares-2x2 class="size-5"/> {{ __('Overview') }}</x-link>
 <livewire:bell/>
 <x-link class="nav" href="/reports"><flux:icon.chart-bar class="size-5"/> {{ __("Reports") }}</x-link>
-<h3>Applications</h3>
+<h3>Applications</h3><div class="lv-projects">
 @if(request()->is('admin/applications'))
 <livewire:project-menu/>
 @else
 @include('livewire.project-menu')
 @endif
+</div>
 @if(auth()->user()->admin)
 <livewire:account/>
 <h3>Instance</h3>
@@ -54,11 +55,11 @@
 <div class="flex items-center gap-3"><button class="mobile" aria-controls="navigation" :aria-expanded="menu" @click="menu=true" aria-label="Menu"><flux:icon.bars-3 class="size-5"/></button>
 <flux:icon.home class="size-4"/><span>/</span><x-link href="/">{{ __('Monitoring') }}</x-link> <span>/</span><b>{{ $title }}</b></div>
 <div class="flex items-center gap-4">
-<livewire:quick-find/>
+<button class="btn" aria-label="{{ __('Appearance') }}" title="{{ __('Appearance') }}" @click="$refs.appearance.showModal()"><flux:icon.adjustments-horizontal class="size-4"/></button><livewire:quick-find/>
 @if(request()->routeIs('home'))<span class="refresh"><i></i> {{ __('Refresh') }} · 30 s</span>@endif
 <div class="wide-preferences flex items-center gap-4"><x-language/>
-<button class="btn" aria-label="{{ __('Toggle theme') }}" @click="$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button></div>
+<button class="btn" aria-label="{{ __('Toggle theme') }}" @click="prefs.skin='';$flux.dark = !$flux.dark"><flux:icon.moon class="size-4 dark:hidden"/><flux:icon.sun class="size-4 hidden dark:block"/></button></div>
 <x-link class="compact-inbox btn" href="/inbox" aria-label="{{ __('Inbox') }}"><flux:icon.bell class="size-5"/></x-link>
 </div></header>
 <div class="page-content" tabindex="-1" x-ref="content">{{ $slot }}</div>
-</main></div>
+</main><x-appearance/></div>

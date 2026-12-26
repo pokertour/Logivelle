@@ -14,6 +14,11 @@
                         <button class="btn" aria-label="{{ __('Pin shortcut') }}" aria-pressed="{{ in_array($path,$pins,true)?'true':'false' }}" wire:click="pin('{{ $path }}')">{{ in_array($path,$pins,true)?'★':'☆' }}</button>
                     </div>
                 @endforeach
+                @if($opened && !trim($term))
+                @foreach(array_slice(session('explorer.'.auth()->id().'.global',[]),0,4) as $recent)
+                <div class="quick-row"><button class="nav truncate" data-query="{{ $recent }}" @click="$wire.term=$el.dataset.query;$wire.searchLogs()">↻ {{ $recent }}</button></div>
+                @endforeach
+                @endif
                 @if(trim($term)!=='')<div class="quick-row"><button class="btn primary grow" wire:click="searchLogs">{{ __('Search all accessible logs') }} →</button></div>@endif
             </div>
             <p class="muted">{{ __('Star a shortcut to keep it at the top. Up to 12 shortcuts.') }}</p>

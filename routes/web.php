@@ -134,3 +134,4 @@ Route::view('/{project}/investigation', 'investigation')->whereNumber('project')
 Route::view('/admin/privacy', 'privacy')->middleware('auth');
 Route::view('/{project}/privacy', 'privacy')->whereNumber('project')->middleware('auth');
 Route::view('/{project}/intelligence', 'intelligence')->whereNumber('project')->middleware('auth');
+Route::view('/{project}/pulse', 'pulse')->whereNumber('project')->middleware('auth');

@@ -4,20 +4,21 @@
     $notice = $failure ?: session('toast') ?: ((session('saved') || session('status')) ? __('Done') : null);
 @endphp
 <div class="feedback" x-data="{
-    text: '', failed: false, timer: null,
+    items: [], serial:0,
     show(message, failed) {
-        clearTimeout(this.timer);
-        this.failed = failed;
-        this.text = message;
-        this.timer = setTimeout(() => this.text = '', failed ? 8000 : 4000);
+        const id=++this.serial
+        this.items=[...this.items.slice(-3),{id,message,failed}]
+        setTimeout(()=>this.remove(id),failed?8000:4000)
     },
-    destroy() { clearTimeout(this.timer) }
+    remove(id){this.items=this.items.filter(item=>item.id!==id)}
 }" @toast.window="if (document.querySelector('dialog.log-drawer[open]') === $el.closest('dialog.log-drawer')) show($event.detail.message, $event.detail.type === 'error')"
     @if(!$local && $notice) x-init="show(@js($notice), @js((bool) $failure))" @endif
-    :role="failed ? 'alert' : 'status'">
-    <button type="button" x-show="text" x-cloak x-transition.opacity @click="text=''" :class="{ failed }">
-        <span x-show="failed"><flux:icon.exclamation-circle class="size-5"/></span>
-        <span x-show="!failed"><flux:icon.check-circle class="size-5"/></span>
-        <span x-text="text"></span><flux:icon.x-mark class="size-4"/>
-    </button>
+    aria-live="polite">
+    <template x-for="item in items" :key="item.id">
+        <button type="button" @click="remove(item.id)" :class="{ failed:item.failed }" :role="item.failed?'alert':'status'">
+            <span x-show="item.failed"><flux:icon.exclamation-circle class="size-5"/></span>
+            <span x-show="!item.failed"><flux:icon.check-circle class="size-5"/></span>
+            <span x-text="item.message"></span><flux:icon.x-mark class="size-4"/>
+        </button>
+    </template>
 </div>

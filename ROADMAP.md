@@ -85,3 +85,9 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P21 · Compare seven daily windows and identify new and recurring errors.
 - [x] P22 · Follow correlation IDs, isolate ID matches and locate the first visible linked error.
 - [x] P23 · Detect bursts of distinct denied or missing HTTP paths by origin and environment.
+
+## P31 · Visual workspace (0.46.0)
+
+- [x] Shared appearance controls, dashboard trends and activity calendar, log grouping and JSON inspection.
+- [x] Compact navigation, application pins and icons, recent global searches, expanded map and incident timeline.
+- [x] Per-application Pulse and optional read-only MCP aggregates.

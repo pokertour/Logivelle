@@ -237,6 +237,41 @@ async function journey() {
                     })
                     assert.ok(response.ok())
                 }
+                await page.goto('/1/pulse')
+                await page.getByText('Browser stream',{exact:true}).last().waitFor()
+                await page.getByRole('button',{name:'Pause',exact:true}).click()
+                await page.getByRole('button',{name:'Resume',exact:true}).waitFor()
+                await page.getByRole('button',{name:'Appearance',exact:true}).click()
+                await page.locator('.lv-options select').first().selectOption('midnight')
+                await page.waitForSelector('html[data-skin=midnight]')
+                await page.keyboard.press('Escape')
+                await page.getByRole('button',{name:'Resume',exact:true}).click()
+                await page.getByRole('button',{name:'Pause',exact:true}).waitFor()
+                await page.evaluate(()=>document.activeElement.blur())
+                if (process.env.SHOTS) for (const route of ['pulse','overview']) {
+                    if(route==='overview') {
+                        require('node:child_process').execFileSync('php',['-r',String.raw`require "vendor/autoload.php";
+                            $app=require "bootstrap/app.php";
+                            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+                            if (DB::connection()->getDatabaseName() !== getenv("DB_DATABASE") || basename(getenv("DB_DATABASE")) !== "browser.sqlite") exit(1);
+                            $issue=DB::table("issues")->first()->id;
+                            $batch=[];
+                            for($i=1;$i<24;$i++) for($n=0;$n<8+(($i*7)%17);$n++) {
+                                $batch[]=["issue_id"=>$issue,"environment"=>"production","level"=>$n<($i%4)?"warning":($n===6?"error":"info"),"message"=>"Checkout receipt","received"=>now()->subHours($i),"payload"=>"{}"];
+                            }
+                            foreach(array_chunk($batch,80) as $chunk) DB::table("events")->insert($chunk);`])
+                        await page.goto('/')
+                    }
+                    for (const width of [1440,390]) {
+                        await page.setViewportSize({width,height:width===390?1100:960})
+                        await page.waitForTimeout(500)
+                        await page.screenshot({path:process.env.SHOTS+'/'+route+'-'+width+'.png'})
+                    }
+                }
+                await page.goto('/')
+                await page.getByRole('button',{name:'Activity calendar'}).click()
+                await page.locator('.lv-calendar button').last().waitFor()
+                assert.equal(await page.locator('.lv-calendar button').count(),84)
                 await page.goto('/1/intelligence')
                 await page.locator('[x-ref=timeline] .intel-signal').first().click()
                 await page.getByLabel('Matching IDs only').check()

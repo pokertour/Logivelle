@@ -1,6 +1,7 @@
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import 'tailwindcss';
 @import '../../vendor/livewire/flux/dist/flux.css';
+@import './visual.css';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 @custom-variant dark (&:where(.dark, .dark *));

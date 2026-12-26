@@ -147,3 +147,7 @@ For unrestricted applications, the read-only OAuth tool `get_event` accepts opti
 Search suggestions use a sample of the latest 60 authorized events. Suggestions and widget editing are interactive console features. The MCP interface does not expose a separate sample of values, private widget titles or dashboard editing.
 
 The PHP and Laravel SDKs send existing ingestion events. They add no MCP tools or permissions. Stream keys and signing credentials stay with the sender.
+
+## Pulse and visual preferences
+
+Pass optional boolean `include_pulse: true` to `detect_anomalies` with integer `application_id`. The additional `pulse` snapshot contains application name, UTC time, event, incident and error totals for 60 seconds, active stream count, recently seen agent count and up to 12 stream aggregates. It uses live application membership and the existing MCP privacy gate. It exposes no host credentials or raw payloads. Themes, pins, recent queries and layout controls stay local to the UI. Calendar and chart rendering use existing event data and do not require new permissions.

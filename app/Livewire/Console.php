@@ -38,6 +38,8 @@ class Console extends Component
 
     public string $appFilter = '';
 
+    public bool $calendar = false;
+
     public string $search = '';
 
     public string $level = '';
@@ -428,6 +430,18 @@ class Console extends Component
             $start = $first ? \Carbon\CarbonImmutable::parse($first, 'UTC') : $end->subDay();
             $start = min($start, $end->subDay());
         }
+        $calendarDays = [];
+        if ($this->calendar && !$this->showSettings) {
+            $snapshot = clone $this;
+            $snapshot->since = '';
+            $begin = $end->startOfDay()->subDays(83);
+            $counts = $snapshot->filtered($base)->whereBetween('e.received', [$begin,$end])
+                ->selectRaw('date(e.received) as day_key, count(*) as hits')
+                ->groupByRaw('date(e.received)')->pluck('hits','day_key');
+            for ($day = $begin; $day <= $end; $day = $day->addDay()) {
+                $calendarDays[$day->toDateString()] = $counts[$day->toDateString()] ?? 0;
+            }
+        }
         $width = max(1, (int) ceil(($end->timestamp - $start->timestamp + 1) / 24));
         $epoch = match (DB::getDriverName()) {
             'sqlite' => "cast(strftime('%s', e.received) as integer)",
@@ -450,6 +464,15 @@ class Console extends Component
             };
             $series[(int) $row->bucket][$index] += $row->amount;
         }
+        $trends = [1=>array_fill(0,24,0), 2=>array_fill(0,24,0)];
+        if (!$this->showSettings) {
+            foreach ((clone $recent)->whereColumn('i.severity','>=','p.incident_rank')
+                ->selectRaw("$bucket as slot, count(distinct i.id) as groups_seen, count(distinct case when i.status in ('open','working','waiting') then i.id end) as pending")
+                ->groupByRaw($bucket)->get() as $group) {
+                $trends[1][(int)$group->slot] = $group->groups_seen;
+                $trends[2][(int)$group->slot] = $group->pending;
+            }
+        }
         $stats = Operations::dashboardStats(clone $recent);
         $previous = null;
         if ($this->compare && $this->since !== '' && !$this->showSettings) {
@@ -466,6 +489,13 @@ class Console extends Component
         $history = $tickets = $drivers = $people = [];
         if ($selected && $selected->severity >= $selected->incident_rank && $current) {
             $history = DB::table('incident_history as h')->leftJoin('users as u', 'u.id', '=', 'h.user_id')->where('issue_id', $selected->issue_id)->orderByDesc('h.id')->limit(100)->get(['h.*', 'u.name']);
+            if ($history->isNotEmpty()) {
+                $releases = DB::table('deployments')->where('stream_id',$selected->stream_id)
+                    ->where('environment',$selected->environment)->where('created_at','>=',$history->last()->created_at)
+                    ->latest('id')->limit(20)->get()->map(fn($d)=>(object)['id'=>'release-'.$d->id,'created_at'=>$d->created_at,
+                        'name'=>null,'user_id'=>null,'action'=>'Deployment','note'=>$d->release_name]);
+                $history = $history->concat($releases)->sortByDesc('created_at');
+            }
             $tickets = DB::table('incident_tickets')->where('issue_id', $selected->issue_id)->get()->keyBy('driver');
             $drivers = $access === 'reader' ? [] : Tickets::destinations($this->project);
             $people = $access === 'reader' ? [] : $this->candidates()->pluck('name', 'id');
@@ -483,6 +513,6 @@ class Console extends Component
 
         $formats = $current && ($this->showSettings || $this->editor !== null)
             ? DB::table('parsers')->where('project_id', $current->id)->pluck('name', 'id') : [];
-        return view('livewire.console', compact('previous','recentQueries','formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        return view('livewire.console', compact('calendarDays','trends','previous','recentQueries','formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

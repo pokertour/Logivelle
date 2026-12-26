@@ -1,3 +1,4 @@
+import './appearance';
 import './dashboard-studio';
 import {queryAssist} from "./query-assist";
 window.queryAssist = queryAssist;

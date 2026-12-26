@@ -44,7 +44,7 @@
 <button type="button" class="tail-line w-full text-left" wire:key="line-{{ $row->id }}" wire:click="$set('detail',{{ $row->id }})" :aria-expanded="$wire.detail === {{ $row->id }}">
 <time>{{ $row->received }}</time>
 <span class="badge {{ $row->level }}">{{ $row->level }}</span>
-<span class="min-w-0"><span class="block truncate">{{ $row->message }}</span>
+<span class="min-w-0"><span class="block truncate" title="{{ $row->message }}"><x-log-text :message="$row->message"/></span>
 <small class="muted">{{ $row->stream }} · {{ $row->environment }} @if($row->release_name) · {{ $row->release_name }} @endif @if($row->http_status) · HTTP {{ $row->http_status }} @endif</small></span>
 <code class="truncate muted">{{ $row->request_id ?: '#'.$row->id }}</code>
 </button>

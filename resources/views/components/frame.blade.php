@@ -31,6 +31,7 @@
         request()->is('*/pipeline') => 'Parsing & storage',
         request()->is('*/incidents') => 'Incidents',
         request()->is('*/diagnostics') => 'Ingestion diagnostics',
+        request()->is('*/pulse') => 'Logivelle Pulse',
         request()->is('*/intelligence') => 'Intelligence',
         request()->is('*/investigation') => 'Security investigation',
         request()->is('*/insights') => 'Log insights',

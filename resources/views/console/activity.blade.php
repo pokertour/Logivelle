@@ -11,12 +11,23 @@
 <div class="metrics overview-metrics">
 @foreach([['bolt',__('Events'),$stats->total],['squares-2x2',__('Incidents'),$stats->groups_count],['exclamation-circle',__('Active incidents'),$stats->pending],['exclamation-triangle',__('Errors'),$totals[2]]] as [$icon,$caption,$amount])
 @continue(!in_array(['events','incidents','active','errors'][$loop->index],$widgets,true))
+@php
+    $trend=match($loop->index){
+        0=>array_map('array_sum',$series),
+        3=>array_column($series,2),
+        default=>$trends[$loop->index]
+    };
+    $high=max(1,max($trend));
+@endphp
 <div class="panel metric"><div class="tile"><flux:icon :name="$icon" class="size-5"/></div><div><span class="muted">{{ $caption }}</span><strong>{{ $format($amount) }}</strong>
 @if($previous)
     @php($prior = [$previous->total,$previous->groups_count,$previous->pending,$previous->errors][$loop->index])
     <small class="metric-change">{{ $format($prior) }} · {{ __('Difference') }} {{ $amount>$prior?'+':'' }}{{ $format($amount-$prior) }} @if($prior) ({{ sprintf('%+.1f',100*($amount-$prior)/$prior) }}%) @endif</small>
 @endif
-</div></div>
+</div>
+<svg class="lv-spark" viewBox="0 0 96 30" aria-hidden="true">
+<polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="@foreach($trend as $j=>$n){{ 2+4*$j }},{{ 28-round(25*$n/$high) }} @endforeach"/>
+</svg></div>
 @endforeach
 </div>
 @endif
@@ -28,6 +39,23 @@
 <span><i class="c{{ $i }}"></i>{{ $type }} <b>{{ $format($totals[$i]) }}</b></span>
 @endforeach
 </div></div>
+<button type="button" class="btn mt-2" wire:click="$toggle('calendar')" aria-expanded="{{ $calendar?'true':'false' }}"><flux:icon.calendar class="size-4"/>{{ __('Activity calendar') }}</button>
+@if($calendarDays)
+<div class="lv-calendar">
+    <small class="muted">{{ array_key_first($calendarDays) }} → {{ array_key_last($calendarDays) }} UTC · {{ __('Retained events') }}</small>
+    <div>
+        @foreach($calendarDays as $date=>$hits)
+            <button type="button" aria-label="{{ $date }} · {{ $hits }}" title="{{ $date }} · {{ $hits }}" style="--power:{{ round(8+92*sqrt($hits/max(1,max($calendarDays)))) }}%" wire:click="period('custom','{{ $date }}T00:00:00','{{ $date }}T23:59:59')"></button>
+        @endforeach
+    </div>
+</div>
+@endif
+<div class="lv-heat">
+@foreach($series as $hour=>$values)
+@php($tip=$ticks[$hour].' UTC · '.array_sum($values).' '.__('events'))
+<button title="{{ $tip }}" aria-label="{{ $tip }}" style="--power:{{ round(10+90*sqrt(array_sum($values)/$peak)) }}%" @click="$el.closest('.dashboard-activity').querySelectorAll('.bar')[{{ $hour }}].focus()"></button>
+@endforeach
+</div>
 <p class="chart-help muted" id="chart-help">{{ __('Drag to zoom or use the arrow keys and Enter.') }}</p>
 <div class="chart brush" data-start="{{ $start->timestamp }}" data-width="{{ $width }}" data-end="{{ $end->timestamp }}" role="group" aria-label="{{ __('Activity') }} · UTC" aria-describedby="chart-help" x-data="{cursor:0,a:null,b:null, pick(e){let r=this.$el.getBoundingClientRect();return Math.max(0,Math.min(23,Math.floor(24*(e.clientX-r.left)/r.width)))},zoom(i,j){
  let {start,width,end}=this.$root.dataset; let t=Number(start),w=Number(width),finish=Number(end);

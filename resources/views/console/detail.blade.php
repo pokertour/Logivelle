@@ -88,7 +88,7 @@
             </dd>
         @endforeach
         </dl>
-        @if($i===1)<details class="mt-4"><summary>{{ __('JSON payload') }}</summary><x-snippet :label="__('JSON payload')" :code="$payload"/></details>@endif
+        @if($i===1)<details class="mt-4"><summary>{{ __('JSON payload') }}</summary><div class="lv-tree" wire:ignore wire:key="tree-{{ $selected->id }}" x-data x-init="lvTree($el,$el.dataset.json)" data-json="{{ $payload }}"></div><x-snippet :label="__('JSON payload')"  :code="$payload"/></details>@endif
     </div>
     @endforeach
     <div x-show="tab===2" x-cloak>

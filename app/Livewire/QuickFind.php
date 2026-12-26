@@ -33,7 +33,7 @@ final class QuickFind extends Component
         $projects = Alerts::projects(auth()->user())->where('deleting', false)->orderBy('name')->pluck('name', 'id');
         foreach ($projects as $id => $name) {
             $links['/'.$id] = $name;
-            foreach (['ops/tail' => 'Live', 'intelligence' => 'Intelligence', 'incidents' => 'Incidents', 'insights' => 'Log insights', 'investigation' => 'Security investigation', 'agents' => 'Agents', 'settings' => 'Streams and settings', 'pipeline' => 'Parsing & storage', 'ops/monitors' => 'Monitors & rules', 'ops/volume' => 'Storage volume', 'diagnostics' => 'Ingestion diagnostics'] as $path => $title) {
+            foreach (['ops/tail' => 'Live', 'pulse' => 'Pulse', 'intelligence' => 'Intelligence', 'incidents' => 'Incidents', 'insights' => 'Log insights', 'investigation' => 'Security investigation', 'agents' => 'Agents', 'settings' => 'Streams and settings', 'pipeline' => 'Parsing & storage', 'ops/monitors' => 'Monitors & rules', 'ops/volume' => 'Storage volume', 'diagnostics' => 'Ingestion diagnostics'] as $path => $title) {
                 $links["/$id/$path"] = $name.' / '.__($title);
             }
         }

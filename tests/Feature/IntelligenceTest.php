@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Incidents;
 use App\Intelligence;
+use App\Livewire\Pulse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class IntelligenceTest extends TestCase
@@ -112,8 +115,8 @@ class IntelligenceTest extends TestCase
         $error = $this->event(2, 14, ['level' => 'error', 'facets' => '{"tags.correlation_id":"payment-123"}']);
         $this->event(1, 11, ['level' => 'error']);
         $user = User::factory()->create();
-        foreach ([1,2] as $project) {
-            DB::table('members')->insert(['user_id'=>$user->id,'project_id'=>$project,'role'=>'reader']);
+        foreach ([1, 2] as $project) {
+            DB::table('members')->insert(['user_id' => $user->id, 'project_id' => $project, 'role' => 'reader']);
         }
         $report = Intelligence::timeline($user, 1, $id, true, true, true);
         $this->assertSame([$error, $id], array_column($report['events'], 'id'));
@@ -127,8 +130,25 @@ class IntelligenceTest extends TestCase
 
     public function test_new_incident_requires_an_open_record(): void
     {
-        $this->event(1, 20, ['level'=>'error']);
-        \App\Incidents::history(1, 'open');
+        $this->event(1, 20, ['level' => 'error']);
+        Incidents::history(1, 'open');
         $this->assertContains('New error incident', array_column(Intelligence::anomalies(auth()->user(), 1)['signals'], 'kind'));
+    }
+
+    public function test_pulse_uses_current_access_and_one_minute_only(): void
+    {
+        $this->event(1, 60);
+        $this->event(1, 59, ['level' => 'error']);
+        $this->event(2, 1);
+        $user = User::factory()->create(['admin' => false]);
+        DB::table('members')->insert(['user_id' => $user->id, 'project_id' => 1, 'role' => 'reader']);
+        $this->actingAs($user)->get('/1/pulse')->assertOk()->assertSee('Stream 1')->assertDontSee('Stream 2');
+        $this->get('/2/pulse')->assertForbidden();
+        $data = Pulse::snapshot($user, 1);
+        $this->assertSame(1, (int) $data['events']);
+        $this->assertSame(1, (int) $data['errors']);
+        $component = Livewire::test(Pulse::class, ['project' => 1]);
+        DB::table('members')->where('user_id', $user->id)->delete();
+        $component->call('$refresh')->assertForbidden();
     }
 }

@@ -5,12 +5,12 @@
     $countries=$points->groupBy('code')->map(fn($group)=>$group->sum('hits'))->sortDesc();
 @endphp
 <div class="geo-widget" wire:key="geo-{{ $widget['key'] }}-{{ $i }}-{{ md5($points->toJson()) }}">
-<div class="line flex-wrap"><b>{{ $label }}</b><small class="muted">{{ __('Approximate locations') }} · Natural Earth</small></div>
+<div class="line flex-wrap"><b>{{ $label }}</b><button type="button" class="btn" @click="lvScreen($el.closest('.geo-widget'))" aria-label="{{ __('Full screen') }}"><flux:icon.arrows-pointing-out class="size-4"/></button><small class="muted">{{ __('Approximate locations') }} · Natural Earth</small></div>
 @if($points->isEmpty())
 <p class="muted py-5">{{ __('No mapped events. Check GeoLite2 City, the stream IP field and the selected period.') }}</p>
 @else
 <div class="geo-grid">
-<div wire:ignore x-data="geoMap" data-mode="{{ $mode }}" data-rows="{{ $points->toJson() }}" @country="$wire.drill({{ $i }},$event.detail)">
+<div wire:ignore x-data="geoMap" data-widget="{{ $widget['key'] }}" data-mode="{{ $mode }}" data-rows="{{ $points->toJson() }}" @country="$wire.drill({{ $i }},$event.detail)">
 <div x-ref="map" class="geo-map" aria-label="{{ $label }}"></div>
 <small x-cloak x-show="failed">{{ __('Map unavailable. Use the country list.') }}</small>
 </div>

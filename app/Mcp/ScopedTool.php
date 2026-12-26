@@ -18,6 +18,9 @@ abstract class ScopedTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         $fields = ['application_id' => $schema->integer()->required()];
+        if ($this instanceof Anomalies) {
+            $fields['include_pulse'] = $schema->boolean()->description('Include last-minute stream counts and number of recently seen agents.');
+        }
         if ($this instanceof ActivityReport) {
             $fields['cadence'] = $schema->string()->description('daily, weekly (default), monthly');
             $fields['compare'] = $schema->boolean()->description('Compare with previous period (default true)');
@@ -78,7 +81,13 @@ abstract class ScopedTool extends Tool
             return $result === null ? Response::error('Event unavailable') : Response::json($result);
         }
         if ($this instanceof Anomalies) {
-            return Response::json(\App\Intelligence::anomalies($user, $project));
+            $options = $request->validate(['include_pulse'=>'sometimes|boolean']);
+            $report = \App\Intelligence::anomalies($user, $project);
+            if ($options['include_pulse'] ?? false) {
+                $report['pulse'] = \App\Livewire\Pulse::snapshot($user, $project);
+            }
+
+            return Response::json($report);
         }
         if ($this instanceof SecurityTimeline) {
             $filters = $request->validate(['ip'=>'sometimes|string|max:45','account'=>'sometimes|string|max:255','hours'=>'sometimes|integer|min:1|max:168','offset'=>'sometimes|integer|min:0|max:1950']);

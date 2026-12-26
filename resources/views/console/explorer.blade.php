@@ -108,6 +108,7 @@
                         @if($i)<button aria-label="{{ __('Move earlier') }} · {{ $widget['field'] }}" title="{{ __('Move earlier') }}" wire:click="arrange({{ $i }},'move',{{ $i-1 }})">←</button>@endif
                         @if(!$loop->last)<button aria-label="{{ __('Move later') }} · {{ $widget['field'] }}" title="{{ __('Move later') }}" wire:click="arrange({{ $i }},'move',{{ $i+1 }})">→</button>@endif
                         <button aria-label="{{ __('Edit widget') }}" title="{{ __('Edit widget') }}" :aria-expanded="editing" @click="editing=!editing"><flux:icon.adjustments-horizontal class="size-4"/></button>
+                        <button type="button" class="lv-grip" title="{{ __('Resize') }}" @pointerdown.prevent="$el.setPointerCapture($event.pointerId);$el.dataset.start=$event.clientX" @pointerup="let width=$el.closest('article').parentElement.clientWidth;let delta=Math.round(4*($event.clientX-Number($el.dataset.start))/width);if(delta)$wire.arrange({{ $i }},'width',Math.min(4,Math.max(1,Number($el.nextElementSibling.value)+delta)))">↔</button>
                         <select class="widget-width" aria-label="{{ __('Resize') }} · {{ $widget['field'] }}" wire:change="arrange({{ $i }},'width',Number($event.target.value))">
                             @foreach([1,2,3,4] as $span)<option value="{{ $span }}" @selected(($widget['width']??($widget['wide']?4:2))===$span)>{{ $span*25 }}%</option>@endforeach
                         </select>

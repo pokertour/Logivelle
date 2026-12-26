@@ -62,7 +62,7 @@
 <details open><summary>{{ __('Incident history') }}</summary>
 <div class="incident-history">
 @foreach($history as $entry)
-<div class="person flex flex-wrap gap-2" wire:key="history-{{ $entry->id }}">
+<div data-action="{{ $entry->action }}" class="person flex flex-wrap gap-2" wire:key="history-{{ $entry->id }}">
 <time class="muted">{{ $entry->created_at }}</time>
 <b>{{ $entry->name ?: ($entry->user_id?'#'.$entry->user_id:__('System')) }}</b>
 <span>{{ $states[$entry->action]??__($entry->action) }}</span>

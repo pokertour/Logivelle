@@ -73,7 +73,7 @@ class McpTest extends TestCase
         $call('correlate_requests',['application_id'=>1])->assertSee('Stream2')->assertSee('shared-test');
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertSee('Stream2')->assertSee('Event2');
         $call('event_timeline',['application_id'=>1,'event_id'=>1,'exact'=>true])->assertSee('first_error_id')->assertSee('Stream2');
-        $call('detect_anomalies',['application_id'=>1])->assertSee('daily_median')->assertSee('signals')->assertDontSee('Stream2');
+        $call('detect_anomalies',['application_id'=>1,'include_pulse'=>true])->assertSee('online')->assertSee('daily_median')->assertSee('signals')->assertDontSee('Stream2');
         DB::table('privacy_settings')->insert(['scope'=>'project:2','project_id'=>2,'settings'=>'{"mcp":"Masked"}']);
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertDontSee('Stream2')->assertDontSee('Event2');
         $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');
@@ -82,7 +82,7 @@ class McpTest extends TestCase
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertDontSee('Stream2');
         $call('event_timeline',['application_id'=>1,'event_id'=>2])->assertSee('Event unavailable');
         $call('event_timeline',['application_id'=>2,'event_id'=>2])->assertSee('Application unavailable');
-        $call('detect_anomalies',['application_id'=>2])->assertSee('Application unavailable');
+        $call('detect_anomalies',['application_id'=>2,'include_pulse'=>true])->assertSee('Application unavailable');
         $this->travel(61)->seconds(); // Start a second MCP rate-limit window.
         $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');
         DB::table('events')->where('id',1)->update(['facets'=>json_encode(['geo.country_code'=>'SE','geo.asn'=>'AS29518','geo.private'=>'false','context.hidden'=>'privateField'])]);
