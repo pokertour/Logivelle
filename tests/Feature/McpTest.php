@@ -72,7 +72,8 @@ class McpTest extends TestCase
         DB::table('members')->insert(['user_id'=>$user->id,'project_id'=>2,'role'=>'reader']);
         $call('correlate_requests',['application_id'=>1])->assertSee('Stream2')->assertSee('shared-test');
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertSee('Stream2')->assertSee('Event2');
-        $call('detect_anomalies',['application_id'=>1])->assertSee('signals')->assertDontSee('Stream2');
+        $call('event_timeline',['application_id'=>1,'event_id'=>1,'exact'=>true])->assertSee('first_error_id')->assertSee('Stream2');
+        $call('detect_anomalies',['application_id'=>1])->assertSee('daily_median')->assertSee('signals')->assertDontSee('Stream2');
         DB::table('privacy_settings')->insert(['scope'=>'project:2','project_id'=>2,'settings'=>'{"mcp":"Masked"}']);
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertDontSee('Stream2')->assertDontSee('Event2');
         $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');

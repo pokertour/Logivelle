@@ -87,6 +87,24 @@ class PrivacyTest extends TestCase
         $this->assertEmpty($columns);
     }
 
+    public function test_scan_counts_distinct_paths_in_one_environment(): void
+    {
+        $this->freezeTime();
+        for ($i = 0; $i < 13; $i++) {
+            $this->withToken('key1')->postJson('/api/v1/events', ['message' => 'Missing', 'level' => 'warning', 'context' => [
+                'ip' => '192.0.2.1', 'status' => 404, 'path' => '/page/'.max(2, $i - 1).'?q='.$i,
+            ],
+                'environment' => $i === 1 ? 'dev' : 'production',
+            ])->assertCreated();
+            if ($i === 0) {
+                DB::table('events')->update(['received' => now()->subMinute()]);
+            }
+        }
+        $this->assertSame(1, Investigation::report(1)['counts']['Possible HTTP scan']);
+        $this->assertEmpty(Investigation::report(2)['counts']);
+        $this->get('/1/investigation')->assertOk();
+    }
+
     public function test_security_signals(): void
     {
         $this->get('/1/investigation')->assertOk();

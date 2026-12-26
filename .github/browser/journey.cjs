@@ -230,6 +230,39 @@ async function journey() {
                     await page.waitForTimeout(350)
                     await page.screenshot({path:process.env.SHOTS+'/routing-'+width+'.png'})
                 }
+                for (let n=0;n<5;n++) {
+                    const response = await page.request.post('/api/v1/events',{
+                        headers:{Authorization:'Bearer '+process.env.BROWSER_STREAM},
+                        data:{message:'Checkout timed out',level:'error',context:{correlation_id:'checkout-45'}}
+                    })
+                    assert.ok(response.ok())
+                }
+                await page.goto('/1/intelligence')
+                await page.locator('[x-ref=timeline] .intel-signal').first().click()
+                await page.getByLabel('Matching IDs only').check()
+                await page.getByText('First linked error',{exact:true}).waitFor()
+                await page.getByText(/Include nearby events/).waitFor({state:'hidden'})
+                if (process.env.SHOTS) for (const width of [1440,390]) {
+                    await page.setViewportSize({width,height:width===390?1450:1040})
+                    await page.evaluate(()=>window.scrollTo(0,0))
+                    await page.waitForTimeout(500)
+                    await page.screenshot({path:process.env.SHOTS+'/intelligence-'+width+'.png'})
+                }
+                if (process.env.SHOTS) {
+                    for (let n=0;n<10;n++) {
+                        const result = await page.request.post('/api/v1/events',{
+                            headers:{Authorization:'Bearer '+process.env.BROWSER_STREAM},
+                            data:{message:'Resource not found',level:'warning',context:{ip:'192.0.2.5',status:404,path:'/checkout/'+n}}
+                        })
+                        assert.ok(result.ok())
+                    }
+                    await page.goto('/1/investigation')
+                    for (const width of [1440,390]) {
+                        await page.setViewportSize({width,height:width===390?1450:1040})
+                        await page.waitForTimeout(350)
+                        await page.screenshot({path:process.env.SHOTS+'/investigation-'+width+'.png'})
+                    }
+                }
             }
             for (const path of new Set(screens)) {
                 const response = await page.goto(path)

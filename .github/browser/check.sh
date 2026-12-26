@@ -26,7 +26,7 @@ php -r '
     if (DB::connection()->getDatabaseName() !== getenv("DB_DATABASE") || !App\Models\User::where("admin",true)->exists()) exit(1);
     $id=DB::table("projects")->insertGetId(["name"=>"Browser checkout"]);
     DB::table("streams")->insert(["project_id"=>$id,"name"=>"Docker","preset"=>"json","digest"=>hash("sha256","sample-".getenv("BROWSER_STREAM"))]);
-    DB::table("streams")->insert(["project_id"=>$id,"name"=>"Browser stream","digest"=>hash("sha256",getenv("BROWSER_STREAM"))]);'
+    DB::table("streams")->insert(["project_id"=>$id,"name"=>"Browser stream","native_rules"=>json_encode(["ip"=>"context.ip"] + App\NativeRules::EMPTY_RULES),"digest"=>hash("sha256",getenv("BROWSER_STREAM"))]);'
 php -S "${APP_URL#http://}" -t public > "$dir/server.log" 2>&1 &
 server=$!
 for i in {1..50}; do

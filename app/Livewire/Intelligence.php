@@ -18,12 +18,15 @@ final class Intelligence extends Component
 
     public bool $nearby = false;
 
+    #[Url]
+    public bool $exact = false;
+
     public function render()
     {
         $user = auth()->user();
         $app = Alerts::projects($user)->where('deleting', false)->find($this->project) ?? abort(403);
         $report = Analysis::anomalies($user, $this->project);
-        $timeline = $this->event ? Analysis::timeline($user, $this->project, $this->event, $this->nearby) : null;
+        $timeline = $this->event ? Analysis::timeline($user, $this->project, $this->event, $this->nearby, exact: $this->exact) : null;
 
         return view('livewire.intelligence', compact('app', 'report', 'timeline'));
     }

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 final class Investigation
 {
-    public const TYPES = ['Possible brute force', 'Impossible travel', 'Watchlist match', 'Success after failures', 'Multiple accounts targeted', 'High-risk IP'];
+    public const TYPES = ['Possible brute force', 'Impossible travel', 'Watchlist match', 'Success after failures', 'Multiple accounts targeted', 'High-risk IP', 'Possible HTTP scan'];
 
     public static function normalize(string $kind, string $input): ?string
     {
@@ -42,7 +42,7 @@ final class Investigation
     public static function report(int $project, string $ip = '', string $user = '', int $hours = 24): array
     {
         $scores = Reputation::scores();
-        $targets = [];
+        $paths = $targets = [];
         $watch = DB::table('security_watch')->where('project_id', $project)->get(['kind', 'indicator'])
             ->mapWithKeys(fn ($item) => [$item->kind.':'.$item->indicator => true])->all();
         $end = now()->toImmutable();
@@ -72,6 +72,19 @@ final class Investigation
                 }
             }
             $signals = [];
+            if ($address && in_array((int) $row->http_status, [403, 404], true)) {
+                $path = $fields['context.path'] ?? $fields['tags.route'] ?? '';
+                $path = is_string($path) ? trim(substr($path, 0, strcspn($path, '?#'))) : '';
+                if ($path !== '') {
+                    $origin = $row->environment."\0".$address;
+                    $paths[$origin] = array_filter($paths[$origin] ?? [], fn ($t) => $t > $time - 60);
+                    $distinct = ! isset($paths[$origin][$path]);
+                    $paths[$origin][$path] = $time;
+                    if ($distinct && count($paths[$origin]) >= 10) {
+                        $signals['Possible HTTP scan'] = '×'.count($paths[$origin]).' / 60 s';
+                    }
+                }
+            }
             if (isset($scores[$address])) {
                 $signals['High-risk IP'] = $scores[$address].'/100';
             }

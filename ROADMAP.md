@@ -79,3 +79,9 @@ A checked item has an implementation and a repeatable check. Open items do not h
 ## P20 · Dashboard editing
 
 - [x] Name and duplicate widgets, choose ranking limits, reorder and resize cards, and save layouts for application members.
+
+## Application intelligence (0.45.0)
+
+- [x] P21 · Compare seven daily windows and identify new and recurring errors.
+- [x] P22 · Follow correlation IDs, isolate ID matches and locate the first visible linked error.
+- [x] P23 · Detect bursts of distinct denied or missing HTTP paths by origin and environment.

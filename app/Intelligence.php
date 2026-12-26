@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\DB;
 
 final class Intelligence
 {
+    private const IDS = ['context.trace_id', 'tags.trace_id', 'context.correlation_id', 'tags.correlation_id'];
+    private const ERRORS = ['error', 'critical', 'alert', 'emergency'];
+
     // Apply the target's MCP policy too, even when the caller belongs to both projects.
     public static function allowed(User $user, bool $mcp)
     {
@@ -29,11 +32,11 @@ final class Intelligence
     {
         $fields = self::fields($event);
 
-        return array_unique(array_filter([$event->request_id, $fields['context.trace_id'] ?? null, $fields['tags.trace_id'] ?? null],
+        return array_unique(array_filter([$event->request_id, ...array_intersect_key($fields, array_flip(self::IDS))],
             fn ($key) => is_string($key) && preg_match('/^[a-zA-Z0-9._:-]{1,128}$/D', $key) && ! preg_match('/^(0+|null|unknown|none|-)$/iD', $key)));
     }
 
-    public static function timeline(User $user, int $project, int $id, bool $nearby = false, bool $mcp = false): ?array
+    public static function timeline(User $user, int $project, int $id, bool $nearby = false, bool $mcp = false, bool $exact = false): ?array
     {
         $allowed = self::allowed($user, $mcp);
         if (! (clone $allowed)->find($project)) {
@@ -45,8 +48,9 @@ final class Intelligence
         }
         $at = CarbonImmutable::parse($seed->received);
         $keys = self::keys($seed);
-        $ip = filter_var($seed->field_ip, FILTER_VALIDATE_IP) ? $seed->field_ip : null;
-        $account = $seed->field_user;
+        $nearby = $nearby && ! $exact;
+        $ip = ! $exact && filter_var($seed->field_ip, FILTER_VALIDATE_IP) ? $seed->field_ip : null;
+        $account = $exact ? null : $seed->field_user;
         if (! $account || preg_match('/^(?:\[.*\]|unknown|null|anonymous|guest|ip_[0-9a-f]{24}|user_[0-9a-f]{24}|email_[0-9a-f]{24})$/iD', $account)) {
             $account = null;
         }
@@ -61,7 +65,7 @@ final class Intelligence
         $matches = $query->where('e.id', '<>', $id)->where(function ($q) use ($keys, $at, $account, $ip, $nearby) {
             $q->whereIn('e.request_id', $keys);
             if ($keys) {
-                foreach (['context.trace_id', 'tags.trace_id'] as $name) {
+                foreach (self::IDS as $name) {
                     $q->orWhereIn(DB::raw(Explorer::column($name)), $keys);
                 }
             }
@@ -101,7 +105,15 @@ final class Intelligence
             $rows[] = ['id' => $event->id, 'project' => $event->project, 'application' => $event->application, 'stream' => $event->stream, 'utc' => $event->received, 'level' => $event->level, 'reason' => $reason, 'delta' => $delta, 'message' => mb_substr($event->message, 0, 240)];
         }
 
-        return ['limited' => $matches->count() > 100, 'events' => $rows];
+        $linked = collect($rows)->whereIn('reason', ['Selected event', 'Request or trace']);
+        $failure = $linked->first(fn ($row) => in_array($row['level'], self::ERRORS, true));
+
+        return [
+            'limited' => $matches->count() > 100, 'events' => $rows,
+            'linked_applications' => $linked->pluck('project')->unique()->count(),
+            'first_error_id' => $failure['id'] ?? null,
+            'span_seconds' => $linked->last()['delta'] - $linked->first()['delta'],
+        ];
     }
 
     public static function anomalies(User $user, int $project): array
@@ -158,16 +170,50 @@ final class Intelligence
                 }
             }
         }
-        $weeks = [];
-        foreach ([1, 2] as $i) {
-            $weeks[] = $window($end->subWeeks($i), 10)->count();
+        $opened = $window($end, 10)->whereIn('e.level', self::ERRORS)
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('incident_history as h')
+                ->whereColumn('h.issue_id', 'e.issue_id')->where('h.action', 'open')
+                ->where('h.created_at', '>', $end->subMinutes(10))->where('h.created_at', '<=', $end))
+            ->groupBy('e.issue_id', 's.name')->selectRaw('s.name as stream,count(*) as hits,min(e.id) as sample')
+            ->orderByDesc('hits')->orderBy('e.issue_id')->limit(31)->get();
+        foreach ($opened as $incident) {
+            $add('New error incident', 72, $incident->stream, (int) $incident->hits, 0, $incident->sample);
         }
+
+        // Group by incident fingerprint through the issue ID, without opening payloads.
+        $bursts = $window($end, 10)->whereIn('e.level', self::ERRORS)
+            ->groupBy('e.issue_id', 's.name')->havingRaw('count(*) >= 5')
+            ->selectRaw('e.issue_id, s.name as stream, count(*) as hits, max(e.id) as sample')
+            ->orderByDesc('hits')->orderBy('e.issue_id')->limit(31)->get();
+        if ($bursts->isNotEmpty()) {
+            $previous = $window($end->subMinutes(10), 60)->whereIn('e.level', self::ERRORS)
+                ->whereIn('e.issue_id', $bursts->pluck('issue_id'))->groupBy('e.issue_id')
+                ->selectRaw('e.issue_id, count(*) as hits')->pluck('hits', 'issue_id');
+            foreach ($bursts as $burst) {
+                $reference = ($previous[$burst->issue_id] ?? 0) / 6;
+                if ($burst->hits >= 3 * $reference) {
+                    $add('Repeated error', 85, $burst->stream, (int) $burst->hits, round($reference, 1), $burst->sample);
+                }
+            }
+        }
+
+        // Empty slots may indicate short retention. Do not treat them as normal traffic.
+        $days = [];
+        for ($day = 1; $day <= 7; $day++) {
+            $days[] = $window($end->subDays($day), 10)->count();
+        }
+        $active = collect($days)->filter();
+        $median = $active->count() >= 5 ? $active->median() : null;
+        if ($median >= 10 && $now->volume >= 3 * $median && $current->isNotEmpty()) {
+            $add('Daily volume spike', 75, '', (int) $now->volume, $median, $current->first()->id);
+        }
+        $weeks = [$days[6], $window($end->subWeeks(2), 10)->count()];
         $expected = array_sum($weeks) / 2;
         if (min($weeks) >= 10 && $now->volume >= 3 * $expected && $current->isNotEmpty()) {
             $add('Unusual weekly activity', 65, '', (int) $now->volume, $expected, $current->first()->id);
         }
         $sorted = collect($signals)->sortByDesc('score')->values();
 
-        return ['utc' => $end->toDateTimeString(), 'ready' => $ready, 'weekly_ready' => min($weeks) >= 10, 'limited' => $limited || $sorted->count() > 30, 'volume' => (int) $now->volume, 'errors' => (int) $now->errors, 'signals' => $sorted->take(30)->all(), 'recent' => $recent->all()];
+        return ['utc' => $end->toDateTimeString(), 'ready' => $ready, 'daily_slots' => $active->count(), 'daily_median' => $median, 'weekly_ready' => min($weeks) >= 10, 'limited' => $limited || $bursts->count() > 30 || $sorted->count() > 30, 'volume' => (int) $now->volume, 'errors' => (int) $now->errors, 'signals' => $sorted->take(30)->all(), 'recent' => $recent->all()];
     }
 }

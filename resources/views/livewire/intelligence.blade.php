@@ -6,6 +6,7 @@
     <div class="flex flex-wrap gap-4 items-center muted">
         <span>{{ __('Last 10 minutes') }} · {{ $report['utc'] }} UTC</span>
         <span>{{ __('Events') }} <b>{{ $report['volume'] }}</b></span>
+        <span>{{ __('Daily median') }} <b>{{ $report['daily_median'] ?? '—' }}</b> · {{ $report['daily_slots'] }}/7 {{ __('days') }}</span>
         <span>{{ __('Errors') }} <b>{{ $report['errors'] }}</b></span>
     </div>
     <div class="grid gap-4 xl:grid-cols-5 items-start">
@@ -20,12 +21,13 @@
                     <span class="font-mono">{{ $signal['value'] }} / {{ $signal['baseline'] }}</span>
                 </button>
             @endforeach
-            @if(!$report['ready'])<p class="muted">{{ __('Collect at least 30 events across the preceding hour to build a baseline.') }}</p>
+            @if(!$report['ready'])<p class="muted">{{ __('Collect at least 30 events across the preceding hour to build the hourly baseline.') }}</p>
             @elseif(!$report['signals'])<p>{{ __('No anomalies detected in this window.') }}</p>@endif
             @if($report['limited'])<p class="text-amber-500">{{ __('Up to 30 signals. New values are checked only for complete windows of up to 2,000 events.') }}</p>@endif
             <details>
                 <summary>{{ __('How to read these signals') }}</summary>
                 <p class="muted mt-2">{{ __('Counts use the previous hour per ten minutes. New values were absent in that hour. Weekly activity compares the same UTC slot one and two weeks ago. Priority is a review order, not a probability.') }}</p>
+                <p class="muted mt-2">{{ __('Daily spikes require triple the median of at least five active days in the same UTC slot, with a median of 10 or more. Repeated errors require five occurrences of one issue and triple the prior hourly rate.') }}</p>
                 @if(!$report['weekly_ready'])<p class="muted mt-2">{{ __('Weekly history is insufficient.') }}</p>@endif
             </details>
         </section>
@@ -37,15 +39,25 @@
                 @if($event)<button class="btn" type="button" wire:click="$set('event',null)">{{ __('Recent events') }}</button>@endif
             </form>
             @if($event)
-                <label class="inline-flex gap-2 items-center"><input type="checkbox" wire:model.live="nearby">{{ __('Include nearby events (±2 s)') }}</label>
-                <p class="muted">{{ __('Same environment · request or trace ±5 min · account or IP ±30 s. Timing alone cannot establish a cause.') }}</p>
+                <div class="flex flex-wrap gap-3">
+                <label class="inline-flex gap-2 items-center"><input type="checkbox" wire:model.live="exact">{{ __('Matching IDs only') }}</label>
+                @unless($exact)<label class="inline-flex gap-2 items-center"><input type="checkbox" wire:model.live="nearby">{{ __('Include nearby events (±2 s)') }}</label>@endunless
+                </div>
+                <p class="muted">{{ __('Same environment · request, trace or correlation ID ±5 min. Account and IP matches ±30 s are optional clues.') }}</p>
                 @if(!$timeline)<p>{{ __('Event unavailable') }}</p>
                 @else
+                    <div class="flex flex-wrap gap-3 items-center">
+                        <span class="state resolved">{{ __('Linked applications') }} · {{ $timeline['linked_applications'] }}</span>
+                        <span class="muted">{{ __('Receipt span') }} · {{ $timeline['span_seconds'] }} s</span>
+                    </div>
+                    @if($timeline['first_error_id'])<p class="muted">{{ __('The first visible error on this path is a starting point for investigation. Receipt order cannot prove causality.') }}</p>@endif
                     @if($timeline['limited'])<p>{{ __('Only the first 100 matches are shown.') }}</p>@endif
                     @foreach($timeline['events'] as $item)
                         <article class="intel-step {{ $item['id']===$event?'intel-selected':'' }}">
                             <div class="flex gap-2 flex-wrap items-center">
                                 <time class="font-mono muted">{{ substr($item['utc'],11,8) }} UTC</time>
+                                <small class="font-mono muted">{{ sprintf('%+d', $item['delta']) }} s</small>
+                                @if($item['id']===$timeline['first_error_id'])<strong class="text-amber-500">{{ __('First linked error') }}</strong>@endif
                                 <span class="green">{{ __($item['reason']) }}</span>
                                 <x-link class="ml-auto underline" href="/{{ $item['project'] }}?sample={{ $item['id'] }}">#{{ $item['id'] }}</x-link>
                             </div>

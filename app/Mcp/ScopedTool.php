@@ -33,6 +33,7 @@ abstract class ScopedTool extends Tool
         }
         if ($this instanceof EventTimeline) {
             $fields['event_id'] = $schema->integer()->required();
+            $fields['exact'] = $schema->boolean()->description('Only include request, trace or correlation ID matches and the anchor. Overrides nearby.');
             $fields['nearby'] = $schema->boolean()->description('Include weak proximity matches within two seconds.');
         }
         if ($this instanceof Event) {
@@ -57,7 +58,7 @@ abstract class ScopedTool extends Tool
 
     public function handle(Request $request): Response
     {
-        $args = $request->validate(['context_size'=>'sometimes|integer|between:1,25','nearby'=>'sometimes|boolean','compare'=>'sometimes|boolean','application_id' => 'required|integer|min:1', 'query' => 'sometimes|string|max:500', 'stream_id' => 'sometimes|integer|min:1', 'event_id' => (($this instanceof Event || $this instanceof EventTimeline) ? 'required' : 'sometimes').'|integer|min:1', 'hours' => 'sometimes|integer|min:1|max:2160', 'group_by' => 'sometimes|string|max:100', 'before_id' => 'sometimes|integer|min:1']);
+        $args = $request->validate(['exact'=>'sometimes|boolean','context_size'=>'sometimes|integer|between:1,25','nearby'=>'sometimes|boolean','compare'=>'sometimes|boolean','application_id' => 'required|integer|min:1', 'query' => 'sometimes|string|max:500', 'stream_id' => 'sometimes|integer|min:1', 'event_id' => (($this instanceof Event || $this instanceof EventTimeline) ? 'required' : 'sometimes').'|integer|min:1', 'hours' => 'sometimes|integer|min:1|max:2160', 'group_by' => 'sometimes|string|max:100', 'before_id' => 'sometimes|integer|min:1']);
         $user = $request->user();
         $project = (int) $args['application_id'];
         if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
@@ -73,7 +74,7 @@ abstract class ScopedTool extends Tool
             return ProtectedLogs::read($this,$project,$args,$mode);
         }
         if ($this instanceof EventTimeline) {
-            $result = \App\Intelligence::timeline($user, $project, (int) $args['event_id'], (bool) ($args['nearby'] ?? false), true);
+            $result = \App\Intelligence::timeline($user, $project, (int) $args['event_id'], (bool) ($args['nearby'] ?? false), true, (bool) ($args['exact'] ?? false));
             return $result === null ? Response::error('Event unavailable') : Response::json($result);
         }
         if ($this instanceof Anomalies) {

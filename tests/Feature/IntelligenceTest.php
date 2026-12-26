@@ -82,8 +82,53 @@ class IntelligenceTest extends TestCase
             $this->event(1, 100, ['level' => 'error', 'facets' => '{"exception.class":"Timeout","geo.country_code":"CA","geo.asn":"AS2"}']);
         }
         $r = Intelligence::anomalies(auth()->user(), 1);
-        $this->assertEqualsCanonicalizing(['Error spike', 'New exception', 'New country', 'New ASN', 'Unusual weekly activity'], array_column($r['signals'], 'kind'));
+        $this->assertEqualsCanonicalizing(['Error spike', 'Repeated error', 'New exception', 'New country', 'New ASN', 'Unusual weekly activity'], array_column($r['signals'], 'kind'));
         $this->assertSame(90, $r['signals'][0]['score']);
         $this->get('/1/intelligence')->assertOk();
+    }
+
+    public function test_daily_reference_ignores_empty_slots_and_isolated_outliers(): void
+    {
+        foreach ([1, 2, 3, 4, 5] as $day) {
+            for ($i = 0; $i < ($day === 5 ? 100 : 10); $i++) {
+                $this->event(1, $day * 86400 + 30);
+            }
+        }
+        $this->event(2, 86400 + 30);
+        for ($i = 0; $i < 30; $i++) {
+            $this->event(1, 5);
+        }
+        $report = Intelligence::anomalies(auth()->user(), 1);
+        $this->assertSame(5, $report['daily_slots']);
+        $this->assertEquals(10, $report['daily_median']);
+        $this->assertSame(['Daily volume spike'], array_column($report['signals'], 'kind'));
+        DB::table('events')->where('received', '<', now()->subDays(5))->delete();
+        $this->assertNull(Intelligence::anomalies(auth()->user(), 1)['daily_median']);
+    }
+
+    public function test_exact_path_ignores_coincidences_and_revoked_access(): void
+    {
+        $id = $this->event(1, 10, ['facets' => '{"context.correlation_id":"payment-123"}']);
+        $error = $this->event(2, 14, ['level' => 'error', 'facets' => '{"tags.correlation_id":"payment-123"}']);
+        $this->event(1, 11, ['level' => 'error']);
+        $user = User::factory()->create();
+        foreach ([1,2] as $project) {
+            DB::table('members')->insert(['user_id'=>$user->id,'project_id'=>$project,'role'=>'reader']);
+        }
+        $report = Intelligence::timeline($user, 1, $id, true, true, true);
+        $this->assertSame([$error, $id], array_column($report['events'], 'id'));
+        $this->assertSame($error, $report['first_error_id']);
+        $this->assertSame(4, $report['span_seconds']);
+        $this->assertSame(2, $report['linked_applications']);
+        DB::table('members')->where('project_id', 2)->delete();
+        $this->assertNull(Intelligence::timeline($user, 1, $id, true, true)['first_error_id']);
+        $this->assertNull(Intelligence::timeline($user, 2, $error, true, true, true));
+    }
+
+    public function test_new_incident_requires_an_open_record(): void
+    {
+        $this->event(1, 20, ['level'=>'error']);
+        \App\Incidents::history(1, 'open');
+        $this->assertContains('New error incident', array_column(Intelligence::anomalies(auth()->user(), 1)['signals'], 'kind'));
     }
 }
