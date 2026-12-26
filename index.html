@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#090c12">
 <meta property="og:image" content="https://raw.githubusercontent.com/pokertour/Logivelle/gh-pages/assets/english.png">
 <link rel="icon" href="assets/logivelle.png">
-<link rel="stylesheet" href="style.css?v=0380">
-<script src="site.js?v=0380" defer></script>
+<link rel="stylesheet" href="style.css?v=0390">
+<script src="site.js?v=0390" defer></script>
 </head>
 <body>
 <header><nav>
@@ -38,13 +38,14 @@
 <button aria-pressed="false" data-image="investigation" data-alt="Checkout security timeline with synthetic sign-in events">Security</button>
 <button aria-pressed="false" data-image="privacy" data-alt="Privacy controls and preview of pseudonymized events">Privacy</button>
 <button aria-pressed="false" data-image="board" data-alt="TV mode with log levels, streams and period changes">TV mode</button>
+<button aria-pressed="false" data-image="reports" data-alt="Daily activity report comparing errors across applications">Reports</button>
 <button aria-pressed="false" data-image="rules" data-alt="Incident grouping and UTC maintenance settings">Alerts</button>
 <button aria-pressed="false" data-image="deliveries" data-alt="Personal quiet hours and delivery history">Deliveries</button>
 <button aria-pressed="false" data-image="storage" data-alt="Zstandard and gzip usage with optional background conversion">Archives</button>
 <button aria-pressed="false" data-image="transfer" data-alt="Transfer stream configuration and restore a separate SQLite copy">Data transfer</button>
 <button aria-pressed="false" data-image="agents" data-alt="Agent enrollment and host inventory">Agents</button>
 </div>
-<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0380"><img src="assets/english.png?v=0380" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0390"><img src="assets/english.png?v=0390" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
 <p id="caption" aria-live="polite">Filter by application, stream, severity and time range.</p>
 </section>
 <section class="features">
@@ -66,6 +67,7 @@
 <article><b>10 / CONNECT</b><h2>Send OpenTelemetry logs</h2><p>Route OTLP HTTP JSON batches through your stream authentication and privacy rules.</p><a href="https://github.com/pokertour/Logivelle/blob/main/integrations/README.md#opentelemetry-logs">Collector example ↗</a></article>
 <article><b>11 / RECOVER</b><h2>Test a recovery</h2><p>Copy stream settings and restore SQLite snapshots separately from your active database.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/maintenance.md#data-transfer">Data transfer ↗</a></article>
 <article><b>12 / SCALE</b><h2>Measure query performance</h2><p>Compare IP and account lookups across SQLite, PostgreSQL and MariaDB on two million synthetic rows.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/performance.md">Benchmarks ↗</a></article>
+<article><b>13 / REPORT</b><h2>Review a complete week</h2><p>Compare periods, download HTML or PDF and schedule personal summaries daily, weekly or monthly.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/reports.md">Report guide ↗</a></article>
 </section>
 <section class="split" id="agent">
 <div><b>LOGIVELLE AGENT</b><h2>Collect from the host.</h2><p>Read Docker containers, journald, files and UDP syslog. The agent buffers events on disk and coordinates retries across routes during network outages. Use the standalone Windows collector for Application and System events.</p><p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/fleet-operations.md">Plan update waves</a></p>
@@ -86,7 +88,7 @@
   umask 077
   mkdir logivelle
   cd logivelle
-  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.38.0
+  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.39.0
   curl -fsSLo compose.yaml "$base/compose.yaml"
   curl -fsSLo setup.sh "$base/setup.sh"
   sh setup.sh sqlite http://localhost:8080

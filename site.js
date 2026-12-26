@@ -17,6 +17,7 @@ const captions = {
   investigation:"Trace suspicious logins, impossible travel and local IP risk signals.",
   privacy:"Preview pseudonyms and choose which event details AI clients can access.",
   board:'Rotate favorite dashboards and compare metrics with the previous period.',
+  reports:'Compare complete periods, export a PDF or schedule a personal summary.',
   rules:'Group incidents, schedule maintenance and test rules against retained logs.',
   deliveries:'Set quiet hours and inspect the last 50 personal delivery attempts.',
   storage:'Review stored bytes by codec and optionally convert existing archives.',
@@ -28,7 +29,7 @@ const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0380'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0390'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -36,9 +37,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0380'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0390'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0380'
+  img.src = 'assets/'+image+'.png?v=0390'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
