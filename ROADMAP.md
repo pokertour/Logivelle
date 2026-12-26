@@ -70,4 +70,4 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [ ] Pilot on production-like storage, concurrent HTTP load, physical mobile devices and independent security review
 - [x] P26 · Ordered server-side stream routing, preview, copying, version history and per-rule counts (0.42.0)
 
-- [x] P27, P28, P30, P33 · Local routing suggestions, noise filters, historical simulation and event context (0.43.0)
+- [x] P27, P28, P30, P33 · Local routing suggestions, noise filters, historical simulation and event context (0.43.1)
