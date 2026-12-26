@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#090c12">
 <meta property="og:image" content="https://raw.githubusercontent.com/pokertour/Logivelle/gh-pages/assets/english.png">
 <link rel="icon" href="assets/logivelle.png">
-<link rel="stylesheet" href="style.css?v=0410">
-<script src="site.js?v=0410" defer></script>
+<link rel="stylesheet" href="style.css?v=0420">
+<script src="site.js?v=0420" defer></script>
 </head>
 <body>
 <header><nav>
@@ -31,6 +31,7 @@
 <div class="views" role="group" aria-label="Choose screenshot">
 <button aria-pressed="true" data-image="english" data-alt="Checkout dashboard with event counts, hourly activity and searchable logs">Overview</button>
 <button aria-pressed="false" data-image="inspector" data-alt="Event details open alongside the filtered logs">Log inspector</button>
+<button aria-pressed="false" data-image="routing" data-alt="Three ordered rules sending Docker logs to Schedule, Errors and General">Routing</button>
 <button aria-pressed="false" data-image="intelligence" data-alt="A Checkout timeout linked to a session check in Identity">Intelligence</button>
 <button aria-pressed="false" data-image="insights" data-alt="Error patterns and deployment comparisons for Checkout">Insights</button>
 <button aria-pressed="false" data-image="waves" data-alt="Staged agent deployment and buffer peaks">Fleet</button>
@@ -46,7 +47,7 @@
 <button aria-pressed="false" data-image="transfer" data-alt="Transfer stream configuration and restore a separate SQLite copy">Data transfer</button>
 <button aria-pressed="false" data-image="agents" data-alt="Agent enrollment and host inventory">Agents</button>
 </div>
-<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0410"><img src="assets/english.png?v=0410" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0420"><img src="assets/english.png?v=0420" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
 <p id="caption" aria-live="polite">Filter by application, stream, severity and time range.</p>
 </section>
 <section class="features">
@@ -71,6 +72,7 @@
 <article><b>13 / REPORT</b><h2>Review a complete week</h2><p>Compare periods, download HTML or PDF and schedule personal summaries daily, weekly or monthly.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/reports.md">Report guide ↗</a></article>
 <article><b>14 / VERIFY</b><h2>Check a deployment</h2><p>Verify migrations, writable storage and scheduler activity from the command line. Rehearse recovery on an isolated copy.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/maintenance.md#production-checks-and-release-rehearsal">Operations guide →</a></article>
 <article><b>15 / REHEARSE</b><h2>Practice a rollback</h2><p>Check archived events, retry a delivery and verify a recovery copy before switching production.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/release-readiness.md">Release checklist →</a></article>
+<article><b>16 / ROUTE</b><h2>One container, three streams</h2><p>Separate scheduler output, errors and application logs. Preview each destination before publishing rules.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/routing.md">Docker example →</a></article>
 </section>
 <section class="split" id="agent">
 <div><b>LOGIVELLE AGENT</b><h2>Collect from the host.</h2><p>Read Docker containers, journald, files and UDP syslog. The agent buffers events on disk and coordinates retries across routes during network outages. Use the standalone Windows collector for Application and System events.</p><p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/fleet-operations.md">Plan update waves</a></p>
@@ -91,7 +93,7 @@
   umask 077
   mkdir logivelle
   cd logivelle
-  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.41.0
+  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.42.0
   curl -fsSLo compose.yaml "$base/compose.yaml"
   curl -fsSLo setup.sh "$base/setup.sh"
   sh setup.sh sqlite http://localhost:8080
