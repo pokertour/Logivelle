@@ -58,3 +58,13 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P8 · Scheduled activity reports, PDF and HTML exports, personal delivery and read-only MCP aggregates (0.39.0)
 - [x] P12 · Production checks, browser regression coverage and guided recovery cleanup (0.40.0)
 - [ ] Validate an upgrade and rollback on a representative pilot before 1.0.
+
+## Priority 1 · 0.41
+
+- [x] P13 · Central admin route guard and live OAuth permission checks
+- [x] P14 · Search measurements at 100k, 1M and 10M events, 100k controller ingestion run
+- [x] P15 · SQLite capacity and retry regression, SQL interruption and restart drill in CI
+- [x] P16 · Migration and copy rollback checks across 18 SQLite schema versions
+- [x] P17 · Responsive EN/FR browser journeys, PWA offline fallback and keyboard checks
+- [x] P18 · [Operator checklist](docs/release-readiness.md), troubleshooting and health screenshots
+- [ ] Pilot on production-like storage, concurrent HTTP load, physical mobile devices and independent security review

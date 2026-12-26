@@ -133,3 +133,7 @@ The read-only `monitor_history` tool accepts optional boolean `include_policy`. 
 Call `activity_report` with integer `application_id`, optional `cadence` (daily, weekly or monthly, default weekly) and optional boolean `compare` (default true). Returns UTC dates `from` inclusive and `until` exclusive for the last complete period, current and previous event, error and distinct incident counts, up to ten streams and five issue IDs per ranking with hit counts. See [metric definitions](reports.md). The OAuth user must currently have access to that application. Protected applications are denied. No global ranking, message bodies, schedules, destinations, file downloads or write actions are exposed.
 
 Production readiness and restore operations remain local to the operator. They expose no new MCP tools or OAuth scopes.
+
+## Release verification
+
+The 0.41 checks run locally or on disposable CI infrastructure. They add no remote tool, schema or permission. The OAuth regression test verifies that removing instance administrator status immediately removes source inventory access on the same grant, before project membership is removed.

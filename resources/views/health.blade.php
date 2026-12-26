@@ -28,7 +28,7 @@
         </section>
     @endforeach
     <section class="data-sheet">
-        <div class="sheet-heading"><h2><flux:icon.globe-alt class="cue blue"/>{{ __('Requests without an identified stream · 24 h') }}</h2><span class="muted">{{ $counts->sum() }}</span></div>
+        <div class="sheet-heading"><h2><flux:icon.globe-alt class="cue blue"/><span>{{ __('Unassigned requests') }} <span class="whitespace-nowrap muted">· 24 h</span></span></h2><span class="muted">{{ $counts->sum() }}</span></div>
         <div class="sheet-note"><x-http-counts :counts="$counts"/></div>
         <p class="sheet-note">{{ __('Requests blocked before Laravel are invisible here. Check your reverse proxy.') }}</p>
     </section>

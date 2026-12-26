@@ -50,6 +50,9 @@ class SessionPolicy
             }
         }
 
+        // Reserve the entire administration namespace, including future routes.
+        abort_if($request->is("admin", "admin/*") && ! $user->admin, 403);
+
         $response = $next($request);
         if ($response->isRedirect() && ! $session->has('errors')) {
             if ($request->routeIs('two-factor.confirm', 'two-factor.disable', 'two-factor.regenerate-recovery-codes')) {

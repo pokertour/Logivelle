@@ -118,3 +118,19 @@ These shared-host runs used memory-backed storage and synthetic numeric times. C
 Set `LOGIVELLE_SLOW_QUERY_MS=250` to log individual slow Laravel database queries. Restart long-running processes after changing it. The default 0 disables monitoring. The warning records driver, milliseconds and a short hash of the SQL template. It omits SQL text and bound values. Aggregate by fingerprint in your log destination. Avoid feeding these warnings recursively into the same instance.
 
 Archive compaction skips project lookups for idle streams and avoids rewriting existing issue summaries. Existing five-minute expiry buckets, codecs and retention settings remain unchanged.
+
+## 0.41 search rehearsal
+
+Run in a disposable checkout with sufficient RAM for the SQLite database and indexes. This command uses the application migrations and explorer query builder.
+
+    APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array QUEUE_CONNECTION=sync php benchmarks/readiness.php
+
+| Retained events | SQLite pages (MiB) | Level + HTTP status | Message substring |
+| ---: | ---: | ---: | ---: |
+| 100,000 | 24.7 | 1.62 ms | 34.54 ms |
+| 1,000,000 | 241.4 | 17.64 ms | 364.53 ms |
+| 10,000,000 | 2450.3 | 140.59 ms | 3478.01 ms |
+
+One synthetic issue, short messages and empty payloads. Direct bulk SQL seeding bypasses ingestion. Each count is checked four times. The table shows the median of the final three warm runs. The indexed expression matches 10% of rows and the substring matches all rows. Latency includes the count query only. Narrow the time window and add indexed filters before broad text searches. Measure disk persistence, concurrent users, archive work and network overhead separately on representative hardware.
+
+A separate controller ingestion run with `php -d memory_limit=512M benchmarks/ingest.php 100000` accepted 100,000 events in 107.17 s (933 events/s, 38.6 MiB SQLite pages, 109.7 MiB peak RSS). Browser tests shared the host during part of the run. The million and ten-million checkpoints above measure search only.

@@ -21,6 +21,18 @@ send &
 first=$!
 send
 wait "$first"
+# Lose the database between attempts, then restart the app and replay the same receipt.
+docker compose stop db
+if curl -fsS --max-time 12 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+    -d '{"delivery_id":"0123456789abcdef0123456789abcdef","logs":["restore-marker"]}' \
+    "http://127.0.0.1:8080/api/v1/agents/$route/logs/batch" >/dev/null; then
+    echo "Unexpected acknowledgement during database outage" >&2
+    exit 1
+fi
+docker compose up -d --wait --wait-timeout 120 db
+docker compose restart app
+docker compose up -d --wait --wait-timeout 180
+send
 docker compose exec -T -u www-data app php artisan logivelle:compact
 docker compose stop app
 # Restore into an independent database, then check the compressed payload and receipt.

@@ -126,6 +126,7 @@ class McpTest extends TestCase
         $call('list_sources', ['agent_id' => 1])->assertSee('buffer_percent')->assertSee('rollout')->assertSee('buffer')->assertDontSee('digest');
         DB::table('users')->where('id', $user->id)->update(['admin' => false]);
         auth()->forgetGuards();
+        $call('list_sources', [], 400)->assertDontSee('sensitive-machine')->assertDontSee('digest');
         DB::table('members')->delete();
         $call('get_event', ['application_id' => 1, 'event_id' => 1])->assertSee('Application unavailable')->assertDontSee('Event1');
         $call('search_logs', ['application_id' => 1])->assertSee('Application unavailable');

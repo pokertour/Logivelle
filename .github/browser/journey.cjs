@@ -53,6 +53,47 @@ async function journey() {
         await page.waitForURL('**/inbox')
         await page.locator('.mailbox').waitFor()
         await page.setViewportSize({width:1280,height:960})
+        await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+        const manifest = await (await page.request.get('/manifest.webmanifest')).json()
+        assert.equal(manifest.display,'standalone')
+        for (const icon of manifest.icons) assert.ok((await page.request.get(icon.src)).ok())
+        const screens = ['/', '/inbox','/reports','/profile','/notifications','/security','/1/settings','/1/pipeline','/1/diagnostics','/1/incidents','/1/agents',
+            ...await page.locator('aside a[href^="/admin"],aside a[href^="/1"]').evaluateAll(links=>links.map(a=>a.pathname).filter(path=>path!=="/1/data"))]
+        console.log(new Set(screens).size,'screens per locale')
+        for (const lang of ['en','fr']) {
+            if (await page.locator('html').getAttribute('lang') !== lang) {
+                await page.locator('.languages button[formaction="/language/'+lang+'"]:visible').first().click()
+                await page.waitForSelector('html[lang="'+lang+'"]')
+            }
+            for (const path of new Set(screens)) {
+                const response = await page.goto(path)
+                assert.ok(response.ok(),path+' '+response.status())
+                assert.equal(new URL(page.url()).pathname,path)
+                if (path === '/admin/health') assert.equal(await page.title(),lang==='en'?'Instance health · Logivelle':'Santé de l’instance · Logivelle')
+                assert.equal(await page.locator('main').count(),1,path)
+                assert.equal(await page.locator('html').getAttribute('lang'),lang)
+                for (const width of [1440,390,320]) {
+                    await page.setViewportSize({width,height:900})
+                    await page.evaluate(()=>document.fonts.ready.then(()=>true))
+                    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,lang+' '+path+' '+width)
+                    if (process.env.SHOTS && lang==='en' && path==='/admin/health' && width!==320)
+                        await page.screenshot({path:process.env.SHOTS+'/health-'+width+'.png'})
+                }
+                await page.setViewportSize({width:1280,height:960})
+            }
+        }
+        await page.goto('/')
+        await page.focus('.skip-main')
+        await page.keyboard.press('Enter')
+        assert.ok(await page.locator('.page-content:focus').count())
+        await page.context().setOffline(true)
+        try {
+            const offline = await page.goto('/reports')
+            assert.equal(offline.status(),503)
+            assert.equal(offline.headers()['cache-control'],'no-store')
+            assert.equal(await page.locator('main').count(),0)
+        } finally { await page.context().setOffline(false) }
+        await page.goto('/')
         await page.click('form[action="/logout"] button')
         await page.waitForURL('**/login')
         await page.goto('/reports')

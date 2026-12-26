@@ -538,6 +538,7 @@
   "Pending alerts": "Alertes en attente",
   "Archive failures": "Applications en échec d’archivage",
   "No recent scheduler heartbeat. Check the scheduler and shared cache.": "Aucun signal récent du planificateur. Vérifiez le planificateur et le cache partagé.",
+  "Unassigned requests": "Requêtes sans flux",
   "Requests without an identified stream · 24 h": "Requêtes sans flux identifié · 24 h",
   "Requests blocked before Laravel are invisible here. Check your reverse proxy.": "Les requêtes bloquées avant Laravel sont invisibles ici. Vérifiez votre proxy inverse.",
   "Quota usage per minute": "Quota utilisé par minute",
