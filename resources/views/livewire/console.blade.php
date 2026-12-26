@@ -4,6 +4,7 @@
 <h1><flux:icon.squares-2x2 class="cue green"/>{{ $current?->name ?? __('Overview') }}{{ $showSettings?' / '.__('Settings'):'' }}</h1>
 @if($current)
 <div class="flex flex-wrap gap-2">
+@if($showSettings && $access==="admin")<x-link class="btn" :href="'/'.$current->id.'/routing'"><flux:icon.arrows-right-left class="cue green"/>{{ __("Stream routing") }}</x-link>@endif
 <x-link class="btn" :href="'/'.$current->id.'/pipeline'"><flux:icon.server-stack class="size-4"/>{{ __('Parsing & storage') }}</x-link>
 <x-link class="btn" :href="'/'.$current->id.($showSettings?'':'/settings')"><flux:icon.adjustments-horizontal class="size-4"/>{{ $showSettings?__('Back to events'):__('Streams and settings') }}</x-link></div>
 @endif

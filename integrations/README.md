@@ -135,3 +135,7 @@ service:
 Use TLS and a server-side secret. The endpoint applies normal stream authorization, signatures, source restrictions, quota, native mappings and privacy. Signed streams require a signing gateway for the exact path and body. Never relax the stream policy to connect a collector.
 
 This subset accepts 1–50 records per request and 512 KiB before and after mapping. Reduce batch size for large events. It supports string, numeric, boolean, array and key/value bodies, resource attributes, severity numbers, trace ID as request ID, span ID, source time and HTTP response status. Non-string bodies are retained in context. Arrival time drives the explorer. Successful ingestion returns HTTP 200 and `{}`. Unsupported records reject the batch. No protobuf, gRPC, compressed bodies, byte values, metrics or spans. Use a collector to convert formats first.
+
+## Stream routing
+
+Split one authenticated input by severity, tags or message using [server-side routing](../docs/routing.md). Keep a single sender key when the server should classify events. Use separate sender credentials for distinct trust boundaries.

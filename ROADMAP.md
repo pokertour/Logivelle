@@ -68,3 +68,4 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P17 · Responsive EN/FR browser journeys, PWA offline fallback and keyboard checks
 - [x] P18 · [Operator checklist](docs/release-readiness.md), troubleshooting and health screenshots
 - [ ] Pilot on production-like storage, concurrent HTTP load, physical mobile devices and independent security review
+- [x] P26 · Ordered server-side stream routing, preview, copying, version history and per-rule counts (0.42.0)

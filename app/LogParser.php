@@ -44,7 +44,7 @@ class LogParser
         throw ValidationException::withMessages(['parser' => __($message)]);
     }
 
-    private static function expression(string $pattern): string
+    public static function expression(string $pattern): string
     {
         if (strlen($pattern) > 1024 || str_contains($pattern, "\x1f") || str_contains($pattern, '(*') || preg_match('/\{\d{4,}/', $pattern)) {
             self::invalid('Invalid or expensive expression.');
@@ -218,13 +218,19 @@ class LogParser
         return self::clean($source);
     }
 
-    public static function receive($request, $stream): array
+    public static function configuration($stream): array
     {
         $definition = ! $stream->parser_id ? null : DB::table('parsers')->where('project_id', $stream->project_id)->where('id', $stream->parser_id)->value('definition');
         $preset = $stream->preset ?? null;
         $config = $definition ? json_decode($definition, true) : [
             'kind' => $preset ?: 'text', 'raw' => true, 'failure' => 'keep', 'date_format' => 'Y-m-d H:i:s',
         ];
+        return $config;
+    }
+
+    public static function receive($request,$stream): array
+    {
+        $config = self::configuration($stream);
         $body = $request->getContent();
         $type = strtolower(trim(explode(';', $request->header('Content-Type', ''))[0]));
         if ($request->is('*/batch')) {
@@ -233,7 +239,7 @@ class LogParser
         } elseif ($request->is('*/ndjson')) {
             abort_unless(in_array($type, ['application/x-ndjson', 'application/ndjson']), 415);
             $lines = preg_split('/\r?\n/', rtrim($body, "\r\n"), 51);
-            if (! $definition && ! $preset) {
+            if (! $stream->parser_id && ! $stream->preset) {
                 $config = ['kind' => 'json'];
             }
         } else {

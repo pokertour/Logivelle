@@ -126,7 +126,7 @@ abstract class ScopedTool extends Tool
             return Response::json($rows);
         }
         if ($this instanceof Streams) {
-            return Response::json(DB::table('streams')->where('project_id', $project)->where('deleting', false)->orderBy('name')->get(['id', 'name', 'preset', 'parser_id', 'retention_hours', 'ingest_mode', 'api_only', 'agents_only'])
+            return Response::json(DB::table('streams')->where('project_id', $project)->where('deleting', false)->orderBy('name')->get(['id', 'name', 'preset', 'parser_id', 'retention_hours', 'routing_version', 'ingest_mode', 'api_only', 'agents_only'])
                 ->map(function ($row) {
                     $row->source = $row->agents_only ? 'agent' : ($row->api_only ? 'api' : 'both');
                     unset($row->api_only, $row->agents_only);

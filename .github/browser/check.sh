@@ -25,6 +25,7 @@ php -r '
     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
     if (DB::connection()->getDatabaseName() !== getenv("DB_DATABASE") || !App\Models\User::where("admin",true)->exists()) exit(1);
     $id=DB::table("projects")->insertGetId(["name"=>"Browser checkout"]);
+    DB::table("streams")->insert(["project_id"=>$id,"name"=>"Docker","preset"=>"json"]);
     DB::table("streams")->insert(["project_id"=>$id,"name"=>"Browser stream","digest"=>hash("sha256",getenv("BROWSER_STREAM"))]);'
 php -S "${APP_URL#http://}" -t public > "$dir/server.log" 2>&1 &
 server=$!

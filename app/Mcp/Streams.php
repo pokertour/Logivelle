@@ -9,5 +9,5 @@ final class Streams extends ScopedTool
 {
     protected string $name = 'list_streams';
 
-    protected string $description = 'List streams, source types, authentication modes, retention and parser settings in an application.';
+    protected string $description = 'List streams, source types, authentication modes, retention, routing version and parser settings in an application.';
 }

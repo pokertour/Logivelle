@@ -34,6 +34,7 @@ Route::middleware('auth')->group(function () {
 });
 Route::view('/{project}/settings', 'home')->whereNumber('project')->middleware('auth')->name('project.settings');
 Route::view('/{project}/pipeline', 'pipeline')->whereNumber('project')->middleware('auth')->name('pipeline');
+Route::view('/{project}/routing', 'routing')->whereNumber('project')->middleware('auth');
 
 Route::middleware('auth')->group(function () {
     Route::post('/security/{driver}', [SignIn::class, 'configure'])->middleware('throttle:10,1');

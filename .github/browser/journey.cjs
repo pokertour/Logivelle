@@ -53,17 +53,50 @@ async function journey() {
         await page.waitForURL('**/inbox')
         await page.locator('.mailbox').waitFor()
         await page.setViewportSize({width:1280,height:960})
-        await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+        await page.waitForFunction(() => !!navigator.serviceWorker.controller)
         const manifest = await (await page.request.get('/manifest.webmanifest')).json()
         assert.equal(manifest.display,'standalone')
         for (const icon of manifest.icons) assert.ok((await page.request.get(icon.src)).ok())
-        const screens = ['/', '/inbox','/reports','/profile','/notifications','/security','/1/settings','/1/pipeline','/1/diagnostics','/1/incidents','/1/agents',
+        const screens = ['/', '/inbox','/reports','/profile','/notifications','/security','/1/settings','/1/routing','/1/pipeline','/1/diagnostics','/1/incidents','/1/agents',
             ...await page.locator('aside a[href^="/admin"],aside a[href^="/1"]').evaluateAll(links=>links.map(a=>a.pathname).filter(path=>path!=="/1/data"))]
         console.log(new Set(screens).size,'screens per locale')
         for (const lang of ['en','fr']) {
             if (await page.locator('html').getAttribute('lang') !== lang) {
                 await page.locator('.languages button[formaction="/language/'+lang+'"]:visible').first().click()
                 await page.waitForSelector('html[lang="'+lang+'"]')
+            }
+            if (lang==='en') {
+                await page.goto('/1/routing')
+                const panel = page.locator('.routing')
+                for (const name of ['Schedule','Errors','General']) {
+                    await panel.locator('input[wire\\:model="name"]').fill(name)
+                    await panel.getByRole('button',{name:'Create'}).click()
+                    await page.waitForFunction(n=>[...document.querySelectorAll('.routing option')].some(o=>o.text===n),name)
+                }
+                for (const [index,field,op,value,target] of [[0,'context.channel','is','schedule','Schedule'],[1,'level','min','error','Errors'],[2,'level','is','info','General']]) {
+                    await panel.getByRole('button',{name:'Add rule'}).click()
+                    const row = panel.locator('article').nth(index)
+                    await row.getByLabel('Field',{exact:true}).fill(field)
+                    await row.getByLabel('Operator').selectOption(op)
+                    await row.getByLabel('Value').fill(value)
+                    await row.getByLabel('Destination').selectOption({label:target})
+                    await page.waitForTimeout(300)
+                }
+                await panel.getByRole('button',{name:'Publish rules'}).click()
+                await panel.locator('details').first().waitFor()
+                await panel.locator('textarea').fill('{"level":"error","message":"Backup","channel":"schedule"}\n{"level":"error","message":"Timeout"}\n{"level":"info","message":"Ready"}')
+                await panel.getByText('#2 → Errors',{exact:false}).first().waitFor()
+                await page.waitForFunction(()=>document.querySelector('.routing [aria-live]').textContent.includes('#3 → General'))
+                await panel.getByRole('button',{name:'Move up'}).nth(1).click()
+                await page.waitForFunction(()=>document.querySelector('.routing [aria-live]').textContent.includes('#1 → Errors'))
+                await panel.getByRole('button',{name:'Move down'}).first().click()
+                await page.waitForFunction(()=>document.querySelector('.routing [aria-live]').textContent.includes('#1 → Schedule'))
+                if (process.env.SHOTS) await page.waitForTimeout(5000)
+                if (process.env.SHOTS) for (const width of [1440,390]) {
+                    await page.setViewportSize({width,height:1100})
+                    await page.waitForTimeout(350)
+                    await page.screenshot({path:process.env.SHOTS+'/routing-'+width+'.png'})
+                }
             }
             for (const path of new Set(screens)) {
                 const response = await page.goto(path)

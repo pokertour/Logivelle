@@ -971,3 +971,13 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
     .tail-tools:not(.tail-open) {display:none}
 }
 .quick-box .line {display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+
+.routing .routing-source {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}
+.routing .routing-source label {display:grid;gap:.35rem;min-width:0;flex:1}
+.routing .routing-source form {display:flex;align-items:end;gap:.5rem}
+.routing .ctrl {width:100%;min-width:0}
+.routing .line select.ctrl {width:auto;max-width:100%}
+.routing article .line {flex-wrap:wrap}
+.routing [aria-live] > div {border-top:1px solid var(--line);padding:.55rem 0}
+.routing [aria-live] > div > span {color:var(--accent)}
+@media(max-width:760px){.routing .routing-source{grid-template-columns:minmax(0,1fr)}}

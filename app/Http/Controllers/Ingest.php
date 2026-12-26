@@ -9,7 +9,6 @@ use App\Operations;
 use App\Security;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 
@@ -144,8 +143,7 @@ class Ingest
         }
         $bytes = strlen($request->getContent());
         $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
-        $count = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
-            $alerts = [0,0];
+        $results = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
             $rules = !$logs && $stream->native_rules ? json_decode($stream->native_rules, true, flags: JSON_THROW_ON_ERROR) : null;
             $policy = \App\Privacy::resolve(\App\Privacy::layers($project->id,$stream->id),$project->id,$stream->id);
             $privacy = new \App\Privacy($project->id,$policy);
@@ -159,40 +157,61 @@ class Ingest
                 }
                 $privacy->apply($e,$columns,$rules??[]);
                 $env = $e['environment'] ?? 'production';
-                $ex = $e['exception'] ?? [];
-                $hash = hash('sha256', json_encode([$env, $e['level'], $e['message'], $ex['class'] ?? null, $ex['file'] ?? null, $ex['line'] ?? null]));
-                $prepared[] = [$hash, $e, $columns, $env];
+                $wire = intdiv($bytes,count($events)) + (int)($position < $bytes % count($events));
+                $prepared[] = [\App\StreamRouting::fingerprint($e,$env),$e,$columns,$env,$wire];
             }
-            // Lock existing fingerprints in a consistent order, once per batch.
-            $known = DB::table('issues')->where('stream_id', $stream->id)
-                ->whereIn('fingerprint', array_unique(array_column($prepared, 0)))
-                ->orderBy('fingerprint')->lockForUpdate()->get()->keyBy('fingerprint');
-            $rows = [];
-            foreach ($prepared as $position => [$hash, $e, $columns, $env]) {
-                $issue = $known->get($hash);
-                $created = false;
-                if (!$issue) {
-                    $key = ['stream_id' => $stream->id, 'fingerprint' => $hash];
-                    $created = DB::table('issues')->insertOrIgnore($key);
-                    $issue = DB::table('issues')->where($key)->lockForUpdate()->first();
-                }
-                if (Incidents::receive($issue, $project, $e, (bool) $created)) {
-                    $alerts[1]++;
-                    $alerts[0] = max($alerts[0], in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
-                }
-                // A repeated event must see updated incident state.
-                $known->forget($hash);
-                $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                $rows[] = $identity + $columns + Operations::index($e) + ['wire_bytes' => intdiv($bytes, count($events)) + (int) ($position < $bytes % count($events)), 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]
-                    + ['field_ip'=>null, 'field_user'=>null, 'field_category'=>null, 'original_level'=>null];
+            $results = [];
+            foreach (\App\StreamRouting::dispatch($stream,$prepared,$logs) as [$destination,$batch]) {
+                $results[] = [$destination,$this->persist($destination,$batch,$project,$identity,$logs)];
             }
-
-            foreach (array_chunk($rows, 25) as $chunk) {
-                DB::table('events')->insert($chunk);
-            }
-
-            return $alerts;
+            return $results;
         }, 3);
+        foreach ($results as [$stream,$count]) {
+            $this->notify($count,$project,$stream,$managed);
+        }
+        if ($request->is('*/otlp/v1/logs')) {
+            return response()->json((object) []);
+        }
+
+        return response()->json(['accepted' => count($events), 'excluded' => $excluded], 201);
+    }
+
+    private function persist($stream,$prepared,$project,$identity,$logs): array
+    {
+        $alerts = [0,0];
+        // Lock existing fingerprints in a consistent order, once per batch.
+        $known = DB::table('issues')->where('stream_id', $stream->id)
+            ->whereIn('fingerprint', array_unique(array_column($prepared, 0)))
+            ->orderBy('fingerprint')->lockForUpdate()->get()->keyBy('fingerprint');
+        $rows = [];
+        foreach ($prepared as [$hash, $e, $columns, $env, $wire]) {
+            $issue = $known->get($hash);
+            $created = false;
+            if (!$issue) {
+                $key = ['stream_id' => $stream->id, 'fingerprint' => $hash];
+                $created = DB::table('issues')->insertOrIgnore($key);
+                $issue = DB::table('issues')->where($key)->lockForUpdate()->first();
+            }
+            if (Incidents::receive($issue, $project, $e, (bool) $created)) {
+                $alerts[1]++;
+                $alerts[0] = max($alerts[0], in_array($e['level'], ['critical', 'alert', 'emergency'], true) ? 2 : 1);
+            }
+            // A repeated event must see updated incident state.
+            $known->forget($hash);
+            $payload = json_encode($e, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $rows[] = $identity + $columns + Operations::index($e) + ['wire_bytes' => $wire, 'json_bytes' => strlen($payload), 'parse_state' => $logs ? $e['context']['_parser'] : 'native', 'issue_id' => $issue->id, 'received' => now(), 'level' => $e['level'], 'environment' => $env, 'message' => $e['message'], 'payload' => $payload]
+                + ['field_ip'=>null, 'field_user'=>null, 'field_category'=>null, 'original_level'=>null];
+        }
+
+        foreach (array_chunk($rows, 25) as $chunk) {
+            DB::table('events')->insert($chunk);
+        }
+
+        return $alerts;
+    }
+
+    private function notify($count,$project,$stream,$managed): void
+    {
         $notify = function () use ($count, $project, $stream) {
             if (empty($count[0])) return;
             Alerts::queue($project->id, $count[0] === 2, $stream->id, $count[1]);
@@ -210,10 +229,5 @@ class Ingest
             $notify();
         }
 
-        if ($request->is('*/otlp/v1/logs')) {
-            return response()->json((object) []);
-        }
-
-        return response()->json(['accepted' => count($events), 'excluded' => $excluded], 201);
     }
 }
