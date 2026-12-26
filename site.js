@@ -32,7 +32,7 @@ const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0430'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0431'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -40,9 +40,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0430'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0431'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0430'
+  img.src = 'assets/'+image+'.png?v=0431'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
