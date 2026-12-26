@@ -331,6 +331,8 @@ Existing streams keep their previous permissions. Selecting **Managed agents onl
 
 ## Send your first event
 
+For server-side PHP, install [Logivelle PHP](https://github.com/pokertour/Logivelle-PHP) or [Logivelle Laravel](https://github.com/pokertour/Logivelle-Laravel). Both support per-stream keys, optional hybrid signing and local retries. Use the [Composer setup](integrations/README.md#composer-packages) instead of forwarding the same logs with a second sender.
+
 Open **Streams and settings → Integrations** beside the default stream. Select additional destinations to generate a [multi-stream configuration](integrations/README.md#route-to-several-streams), a secret-free coding prompt and per-stream tests. Choose [Laravel, PHP, Node.js, Python or cURL](integrations/README.md) to copy the setup and verify delivery. [Preview the integration screen](docs/images/integrations.png).
 
 Run the following from the Docker host. Keep ingestion keys on trusted servers. Each key selects one stream and its parent application. Rotating or revoking a key immediately invalidates the old value.

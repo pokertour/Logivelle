@@ -39,6 +39,26 @@ LOGIVELLE_KEY_SECURITY=REPLACE_ME
 
 An explicit destination without a key fails locally. No other stream receives the message. Single-stream clients can still use LOGIVELLE_KEY. For Laravel, replace the previous listener and config together to avoid duplicate sends. Laravel's config maps arbitrary environment variable names to aliases.
 
+## Composer packages
+
+For Laravel 13, add both VCS repositories to the sending application. For standalone PHP 8.2+, register only the first repository and require `logivelle/php:^0.1`.
+
+```sh
+composer config repositories.logivelle-php vcs https://github.com/pokertour/Logivelle-PHP
+composer config repositories.logivelle-laravel vcs https://github.com/pokertour/Logivelle-Laravel
+composer require 'logivelle/laravel:^0.1'
+```
+
+Set LOGIVELLE_URL and LOGIVELLE_KEY_APP. Add LOGIVELLE_KEY_SECURITY or LOGIVELLE_KEY_SCHEDULE for dedicated channels. Configure the [matching signature mode and private keys](https://github.com/pokertour/Logivelle-PHP#signing-and-mtls) for protected destinations. Remove previous forwarding listeners and clear cached configuration. Run `php artisan logivelle:test` or `php artisan logivelle:test security`. Check the destination in Logivelle.
+
+```php
+Log::info('Application started');
+Log::channel('security')->warning('Login failed');
+Log::channel('schedule')->info('Backup completed');
+```
+
+See [Laravel configuration and retries](https://github.com/pokertour/Logivelle-Laravel) and [PHP examples](https://github.com/pokertour/Logivelle-PHP). The following Laravel sections are alternatives for applications without the package.
+
 ## Laravel
 
 For standard streams only. To upgrade an existing listener, follow [Laravel with hybrid signatures](#laravel-with-hybrid-signatures) instead.

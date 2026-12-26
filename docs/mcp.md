@@ -145,3 +145,5 @@ The read-only `list_streams` tool (`application_id`, integer) includes `routing_
 For unrestricted applications, the read-only OAuth tool `get_event` accepts optional integer `context_size` from 1 through 25. Its `neighbors.before` and `neighbors.after` arrays are ordered by reception time and ID and stay in the selected stream. Each entry contains an ID, timestamp, stream name, level and a sanitized message of up to 240 characters. Protected applications continue to use their existing restricted response with no additional context. Routing suggestions, filter publication and replay remain administrator operations outside MCP.
 
 Search suggestions use a sample of the latest 60 authorized events. Suggestions and widget editing are interactive console features. The MCP interface does not expose a separate sample of values, private widget titles or dashboard editing.
+
+The PHP and Laravel SDKs send existing ingestion events. They add no MCP tools or permissions. Stream keys and signing credentials stay with the sender.
