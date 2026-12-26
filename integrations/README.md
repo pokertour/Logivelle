@@ -139,3 +139,5 @@ This subset accepts 1–50 records per request and 512 KiB before and after mapp
 ## Stream routing
 
 Split one authenticated input by severity, tags or message using [server-side routing](../docs/routing.md). Keep a single sender key when the server should classify events. Use separate sender credentials for distinct trust boundaries.
+
+When [input exclusions](../docs/routing.md#exclude-noise-before-storage) are active, a successful batch may report fewer accepted events. Count accepted plus excluded before retrying. Excluded events are intentional.

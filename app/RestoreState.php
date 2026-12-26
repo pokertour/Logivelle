@@ -10,7 +10,7 @@ final class RestoreState
         $tables = [
             'sessions', 'cache', 'cache_locks', 'password_reset_tokens', 'invitations', 'read_tokens',
             'oauth_auth_codes', 'oauth_device_codes', 'oauth_refresh_tokens', 'oauth_access_tokens',
-            'deliveries', 'monitor_notices', 'jobs',
+            'deliveries', 'monitor_notices', 'jobs', 'log_replays',
         ];
         $statements = array_map(fn ($name) => "DELETE FROM $name;", $tables);
         $statements[] = 'UPDATE users SET remember_token=NULL, session_version=session_version+1;';

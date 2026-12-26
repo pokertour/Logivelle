@@ -36,6 +36,7 @@ abstract class ScopedTool extends Tool
             $fields['nearby'] = $schema->boolean()->description('Include weak proximity matches within two seconds.');
         }
         if ($this instanceof Event) {
+            $fields['context_size']=$schema->integer()->description('1 to 25 events on either side in the same stream');
             $fields['event_id'] = $schema->integer()->required();
         }
         if (str_starts_with($this->name,"geo_") || $this instanceof SearchLogs || $this instanceof Statistics) {
@@ -56,7 +57,7 @@ abstract class ScopedTool extends Tool
 
     public function handle(Request $request): Response
     {
-        $args = $request->validate(['nearby'=>'sometimes|boolean','compare'=>'sometimes|boolean','application_id' => 'required|integer|min:1', 'query' => 'sometimes|string|max:500', 'stream_id' => 'sometimes|integer|min:1', 'event_id' => (($this instanceof Event || $this instanceof EventTimeline) ? 'required' : 'sometimes').'|integer|min:1', 'hours' => 'sometimes|integer|min:1|max:2160', 'group_by' => 'sometimes|string|max:100', 'before_id' => 'sometimes|integer|min:1']);
+        $args = $request->validate(['context_size'=>'sometimes|integer|between:1,25','nearby'=>'sometimes|boolean','compare'=>'sometimes|boolean','application_id' => 'required|integer|min:1', 'query' => 'sometimes|string|max:500', 'stream_id' => 'sometimes|integer|min:1', 'event_id' => (($this instanceof Event || $this instanceof EventTimeline) ? 'required' : 'sometimes').'|integer|min:1', 'hours' => 'sometimes|integer|min:1|max:2160', 'group_by' => 'sometimes|string|max:100', 'before_id' => 'sometimes|integer|min:1']);
         $user = $request->user();
         $project = (int) $args['application_id'];
         if (! Alerts::projects($user)->where('deleting', false)->find($project)) {
@@ -150,7 +151,8 @@ abstract class ScopedTool extends Tool
             $payload = LogParser::clean(json_decode($event->payload, true));
             unset($payload['context']['_raw'],$payload['exception']['trace']);
 
-            return Response::json(['id' => $event->id, 'received' => $event->received, 'stream' => $event->stream, 'level' => $event->level, 'data' => mb_strcut(json_encode($payload, JSON_UNESCAPED_UNICODE), 0, 16000)]);
+            $extra=isset($args['context_size']) ? ['neighbors'=>\App\LogWindow::around($project,$event,(int)$args['context_size'],false)] : [];
+            return Response::json($extra+['id' => $event->id, 'received' => $event->received, 'stream' => $event->stream, 'level' => $event->level, 'data' => mb_strcut(json_encode($payload, JSON_UNESCAPED_UNICODE), 0, 16000)]);
         }
         if (! Explorer::valid($args['query'] ?? '')) {
             return Response::error('Invalid query');

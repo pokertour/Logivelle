@@ -3,6 +3,8 @@
 namespace App\Livewire;
 
 use App\LogParser;
+use App\LogPolicy;
+use App\LogReview;
 use App\NativeRules;
 use App\Privacy;
 use App\Security;
@@ -37,9 +39,99 @@ class Routing extends Component
 
     public string $name = '';
 
+    public array $policy = LogPolicy::DEFAULTS;
+
+    #[Locked]
+    public ?array $analysis = null;
+
+    #[Locked]
+    public ?int $review = null;
+
+    public string $from = '';
+
+    public string $to = '';
+
+    public string $mode = 'parse';
+
+    private function filters(): array
+    {
+        $p = validator(['policy' => $this->policy], [
+            'policy' => 'required|array:debug,health,icon,pattern,percent',
+            'policy.health' => 'required|boolean', 'policy.icon' => 'required|boolean', 'policy.debug' => 'required|boolean',
+            'policy.percent' => 'required|integer|min:0|max:100', 'policy.pattern' => 'present|string|max:200',
+        ])->validate()['policy'];
+        if ($p['pattern'] !== '' && @preg_match(LogParser::expression($p['pattern']), '') === false) {
+            throw ValidationException::withMessages(['policy' => __('Invalid expression')]);
+        }
+
+        return $p;
+    }
+
+    public function analyze(): void
+    {
+        $source = $this->streams()->find($this->source) ?? abort(404);
+        $this->analysis = (new LogReview($source))->analyze();
+    }
+
+    public function suggest(): void
+    {
+        $this->streams();
+        if (! $this->analysis || $this->rules) {
+            return;
+        }
+        $this->rules = DB::transaction(function () {
+            $source = $this->streams()->lockForUpdate()->find($this->source) ?? abort(404);
+            $draft = [];
+            foreach (LogPolicy::suggestions() as $name => $_) {
+                if (empty($this->analysis[$name])) {
+                    continue;
+                }
+                $target = $this->streams()->where('name', $name)->first();
+                if ($target && ! StreamRouting::targets($source)->where('id', $target->id)->exists()) {
+                    throw ValidationException::withMessages(['rules' => __('A proposed name is already reserved. Create rules manually.')]);
+                }
+                $id = $target?->id ?? DB::table('streams')->insertGetId(['project_id' => $this->project, 'name' => $name, 'preset' => 'auto']);
+                $draft[] = LogPolicy::rule($name, $id);
+            }
+            Security::record('routing.suggested', 'stream:'.$this->source);
+
+            return $draft;
+        });
+        $this->layout++;
+    }
+
+    public function simulate(): void
+    {
+        $this->review = null;
+        $source = $this->streams()->find($this->source) ?? abort(404);
+        $this->validate(['from' => 'required|date_format:Y-m-d\\TH:i', 'to' => 'required|date_format:Y-m-d\\TH:i|after_or_equal:from', 'mode' => 'in:parse,route,both']);
+        $this->review = (new LogReview($source))->simulate(auth()->id(), str_replace('T', ' ', $this->from).':00', str_replace('T', ' ', $this->to).':59', $this->mode);
+    }
+
+    public function queueReplay(): void
+    {
+        $source = $this->streams()->find($this->source) ?? abort(404);
+        $queued = DB::table('log_replays')->where(['id' => $this->review, 'stream_id' => $source->id, 'user_id' => auth()->id(), 'mode' => $this->mode, 'version' => $source->routing_version, 'state' => 'preview'])
+            ->where('manifest', '<>', '[]')->where('created_at', '>=', now()->subMinutes(30))->update(['state' => 'queued', 'updated_at' => now()]);
+        if (! $queued) {
+            throw ValidationException::withMessages(['period' => __('Run a new simulation.')]);
+        }
+        Security::record('replay.queued', 'stream:'.$source->id);
+        $this->dispatch('toast', message: __('Queued'));
+    }
+
+    public function updated($key): void
+    {
+        if (in_array($key, ['from', 'to', 'mode'], true)) {
+            $this->review = null;
+        }
+    }
+
     public function mount(int $project): void
     {
         $this->project = $project;
+        $this->from = now()->subHour()->format('Y-m-d\TH:i');
+        $this->to = now()->format('Y-m-d\TH:i');
         $first = $this->streams()->orderBy('id')->value('id');
         if ($first) {
             $this->select(request()->integer('source') ?: $first);
@@ -59,7 +151,7 @@ class Routing extends Component
         $source = $this->streams()->find($id) ?? abort(404);
         $this->source = $id;
         $this->version = $source->routing_version;
-        $this->reset('sample', 'rules');
+        $this->reset('sample', 'rules', 'policy', 'analysis', 'review');
         if ($this->version) {
             $this->loadVersion($this->version);
         }
@@ -71,6 +163,7 @@ class Routing extends Component
         $row = StreamRouting::revision($source, $version)->first() ?? abort(404);
         $this->layout++;
         $this->rules = decrypt($row->definition);
+        $this->policy = $row->filter_policy ? decrypt($row->filter_policy) : LogPolicy::DEFAULTS;
     }
 
     public function createTarget(): void
@@ -155,9 +248,10 @@ class Routing extends Component
                 throw ValidationException::withMessages(['rules' => __('Rules changed. Reload before saving.')]);
             }
             $rules = $this->checked($source);
+            $policy = $this->filters();
             $version = $this->version + 1;
             DB::table('routing_versions')->insert(['stream_id' => $source->id, 'version' => $version, 'created_at' => now(),
-                'definition' => encrypt($rules), 'hits' => json_encode(array_fill(0, count($rules), 0) + ['fallback' => 0])]);
+                'filter_policy' => $policy == LogPolicy::DEFAULTS ? null : encrypt($policy), 'definition' => encrypt($rules), 'hits' => json_encode(array_fill(0, count($rules), 0) + ['fallback' => 0])]);
             $this->streams()->where('id', $source->id)->update(['routing_version' => $version]);
             Security::record('routing.saved', 'stream:'.$source->id);
 
@@ -193,8 +287,15 @@ class Routing extends Component
                 $native = $this->native && $source->native_rules ? json_decode($source->native_rules, true) : [];
                 $columns = $native ? NativeRules::apply($event, $native) : [];
                 $privacy->apply($event, $columns, $native);
+                $originalError = isset($columns['original_level']) && LogPolicy::error(['level' => $columns['original_level']]);
+                $keep = $originalError ? 100 : LogPolicy::keep($event, $this->filters());
+                if (! $keep) {
+                    $out[] = __('Excluded');
+
+                    continue;
+                }
                 $i = StreamRouting::first($event, $rules);
-                $out[] = $i === null ? $source->name : '#'.($i + 1).' → '.$targets[$rules[$i]['target']].($rules[$i]['copy'] ? ' + '.$source->name : '');
+                $out[] = ($keep < 100 ? $keep.'% · ' : '').($i === null ? $source->name : '#'.($i + 1).' → '.$targets[$rules[$i]['target']].($rules[$i]['copy'] ? ' + '.$source->name : ''));
             }
 
             return $out;
@@ -209,8 +310,10 @@ class Routing extends Component
         $input = $streams->get($this->source);
         $targets = $input ? StreamRouting::targets($input)->orderBy('name')->pluck('name', 'id') : collect();
         $history = DB::table('routing_versions')->where('stream_id', $this->source)->orderByDesc('version')->limit(20)->get();
-        $preview = $this->preview($input,$targets);
+        $preview = $this->preview($input, $targets);
 
-        return view('livewire.routing',compact('streams','input','targets','history','preview'));
+        $job = DB::table('log_replays')->where(['stream_id' => $this->source, 'user_id' => auth()->id()])->when($this->review, fn ($q) => $q->where('id', $this->review), fn ($q) => $q->where('state', '!=', 'preview'))->latest('id')->first();
+
+        return view('livewire.routing', compact('streams', 'input', 'targets', 'history', 'preview', 'job'));
     }
 }

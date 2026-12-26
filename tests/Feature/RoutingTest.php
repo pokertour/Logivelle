@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Archive;
+use App\Livewire\LogContext;
 use App\Livewire\Routing;
+use App\LogReview;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -94,5 +97,79 @@ class RoutingTest extends TestCase
         $this->assertDatabaseCount('events', 1);
         $this->assertDatabaseHas('issues', ['stream_id' => 2]);
         $this->assertStringNotContainsString('private-data', DB::table('events')->value('payload'));
+    }
+
+    public function test_filter_policy_and_suggestions(): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("select setval(pg_get_serial_sequence('streams','id'),5)");
+        }
+        $ui = Livewire::test(Routing::class, ['project' => 1])->set('policy.health', true)->set('policy.icon', true)->set('policy.debug', true)->set('policy.percent', 0)->call('save')->assertHasNoErrors();
+        $logs = ['{"message":"GET /health","level":"info"}', '{"message":"GET /health","level":"error"}', '{"message":"ping","level":"debug"}', '{"message":"ok","status":200}', '{"message":"GET /favicon.ico","status":503}', '{"message":"cron job"}'];
+        $this->withToken('Docker')->postJson('/api/v1/logs/batch', compact('logs'))->assertCreated()->assertJsonPath('accepted', 3)->assertJsonPath('excluded', 3);
+        $stats = json_decode(DB::table('routing_versions')->value('hits'), true);
+        $this->assertSame(3, $stats['ignored']);
+        $this->assertGreaterThan(0, $stats['bytes']);
+        Archive::compact();
+        $ui->call('analyze')->assertSet('analysis.Scheduler', 1)->assertSet('analysis.Errors', 1)->call('suggest')->assertCount('rules', 3);
+        $this->assertDatabaseCount('routing_versions', 1);
+    }
+
+    public function test_replay_archives_in_place_without_alerts(): void
+    {
+        DB::table('streams')->where('id', 1)->update(['preset' => 'text']);
+        $this->withToken('Docker')->postJson('/api/v1/logs/batch', ['logs' => ['{"message":"failure","level":"error"}']])->assertCreated();
+        $this->withToken('Docker')->postJson('/api/v1/events', ['message' => 'native', 'level' => 'info'])->assertCreated();
+        Archive::compact();
+        $this->assertDatabaseMissing('events', ['block_id' => null]);
+        DB::table('streams')->where('id', 1)->update(['preset' => 'json']);
+        $ui = Livewire::test(Routing::class, ['project' => 1])->set('rules', [$this->rule('level', 'min', 'error', 3)])->call('save')->set('mode', 'both')->call('simulate')->assertHasNoErrors();
+        $this->assertDatabaseMissing('events', ['message' => 'failure']);
+        $ui->call('queueReplay')->assertHasNoErrors();
+        LogReview::tick();
+        LogReview::tick();
+        $this->assertDatabaseHas('log_replays', ['state' => 'done', 'processed' => 1]);
+        $this->assertDatabaseHas('events', ['message' => 'failure', 'level' => 'error']);
+        $this->assertDatabaseHas('issues', ['stream_id' => 3, 'status' => 'resolved']);
+        $this->assertDatabaseCount('events', 2);
+        $this->assertDatabaseCount('incident_history', 0);
+    }
+
+    public function test_context_stays_inside_authorized_application(): void
+    {
+        foreach (['a', 'b', 'c'] as $msg) {
+            $this->withToken('Docker')->postJson('/api/v1/events', ['message' => 'line-'.$msg, 'level' => 'info'])->assertCreated();
+        }
+        $this->withToken('Schedule')->postJson('/api/v1/events', ['message' => 'second-stream', 'level' => 'info'])->assertCreated();
+        $this->withToken('Private')->postJson('/api/v1/events', ['message' => 'foreign-message', 'level' => 'info'])->assertCreated();
+        $id = DB::table('events')->where('message', 'line-b')->value('id');
+        $ui = Livewire::test(LogContext::class, ['project' => 1, 'event' => $id])->set('expanded', true)
+            ->assertSee('line-a')->assertSee('line-c')->assertDontSee('second-stream')->set('all', true)->assertSee('second-stream')->assertDontSee('foreign-message');
+        DB::table('members')->delete();
+        $ui->set('size', 10)->assertForbidden();
+    }
+
+    public function test_agent_exclusions_are_counted_once_and_errors_survive(): void
+    {
+        Livewire::test(Routing::class, ['project' => 1])->set('policy.pattern', '^ping')->call('save')->assertHasNoErrors();
+        $agent = DB::table('agents')->insertGetId(['name' => 'demo', 'digest' => hash('sha256', 'testkey')]);
+        $route = DB::table('agent_routes')->insertGetId(['agent_id' => $agent, 'stream_id' => 1, 'source' => 'demo']);
+        $data = ['delivery_id' => str_repeat('c', 32), 'logs' => ['{"message":"ping","level":"info"}', '{"message":"ping","level":"critical"}']];
+        for ($n = 0; $n < 2; $n++) {
+            $this->withToken('testkey')->postJson("/api/v1/agents/$route/logs/batch", $data)->assertCreated()->assertJsonPath('accepted', 1)->assertJsonPath('excluded', 1);
+        }
+        $this->assertDatabaseCount('events', 1);
+        $this->assertSame(1, json_decode(DB::table('routing_versions')->value('hits'), true)['ignored']);
+    }
+
+    public function test_membership_revocation_cancels_pending_replay(): void
+    {
+        $ui = Livewire::test(Routing::class, ['project' => 1])->set('rules', [$this->rule('level', 'is', 'info', 3)])->call('save');
+        $this->withToken('Schedule')->postJson('/api/v1/events', ['message' => 'before', 'level' => 'info'])->assertCreated();
+        $ui->call('select', 2)->set('rules', [$this->rule('level', 'is', 'info', 3)])->call('save')->set('mode', 'route')->call('simulate')->call('queueReplay')->assertHasNoErrors();
+        DB::table('members')->delete();
+        LogReview::tick();
+        $this->assertDatabaseHas('log_replays',['state' => 'failed', 'processed' => 0]);
+        $this->assertDatabaseMissing('issues',['stream_id' => 3]);
     }
 }

@@ -156,3 +156,5 @@ Artisan::command('logivelle:doctor {--bootstrap : Skip administrator and schedul
 
     return in_array(false,$checks,true) ? 1 : 0;
 })->purpose('Check production readiness without printing credentials');
+
+Schedule::call(fn () => \App\LogReview::tick())->name("log-replay")->everyMinute()->withoutOverlapping(10);

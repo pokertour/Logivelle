@@ -3,6 +3,8 @@
 <p align="center">Self-hosted log collection and error tracking for teams running multiple applications.</p>
 <p align="center"><a href="#quick-start-with-docker">Quick start</a> · <a href="#create-the-first-administrator">First login</a> · <a href="#screenshots">Screenshots</a> · <a href="#send-your-first-event">Send an event</a> · <a href="#operations">Operations</a></p>
 [Release checklist](docs/release-readiness.md) · [Roadmap](ROADMAP.md) · [Performance tests](docs/performance.md) · [Recovery assistant](docs/maintenance.md#recovery-assistant-and-archive-checks)
+**[Suggest routes and reprocess history](docs/routing.md#suggest-routes-from-retained-events)** · Analyze local samples, filter noisy input and simulate historical changes. [Inspect neighboring events](docs/navigation.md#explore-surrounding-events) in the drawer.
+
 **[Stream routing](docs/routing.md)** · Split one container into scheduler, error and application streams using ordered rules and a live preview.
 
 
@@ -253,7 +255,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.42.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.43.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

@@ -13,6 +13,7 @@
 <p class="muted">{{ __('First match wins. Unmatched events stay in the input stream. Only unrestricted streams in this application are eligible.') }}</p>
 </section>
 @if($input)
+@include('livewire.review-tools')
 <div class="grid gap-4 items-start lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]" wire:key="source-{{ $source }}">
 <section class="min-w-0 space-y-3">
 <div class="line flex-wrap gap-2"><h2>{{ __('Routing rules') }} · {{ count($rules) }}</h2>
@@ -76,6 +77,7 @@
 <div class="line my-2"><span>#{{ $k+1 }} → {{ $streams->get($saved['target'])?->name ?? __('Unavailable') }}</span><b>{{ $stats[$k] }}</b></div>
 @endforeach
 <div class="line my-2"><span>{{ __('Fallback') }}</span><b>{{ $stats['fallback'] }}</b></div>
+<div class="line my-2"><span>{{ __("Excluded") }}</span><b>{{ $stats["ignored"]??0 }} · {{ number_format($stats["bytes"]??0) }} B</b></div>
 <button class="btn" wire:click="loadVersion({{ $revision->version }})">{{ __('Load as draft') }}</button>
 </details>
 @endforeach

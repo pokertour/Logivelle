@@ -139,3 +139,7 @@ Production readiness and restore operations remain local to the operator. They e
 The 0.41 checks run locally or on disposable CI infrastructure. They add no remote tool, schema or permission. The OAuth regression test verifies that removing instance administrator status immediately removes source inventory access on the same grant, before project membership is removed.
 
 The read-only `list_streams` tool (`application_id`, integer) includes `routing_version` for each visible stream. Zero means no publication. Existing application access checks apply. The tool exposes no rule definitions, sample messages or editing operations.
+
+### Neighboring events
+
+For unrestricted applications, the read-only OAuth tool `get_event` accepts optional integer `context_size` from 1 through 25. Its `neighbors.before` and `neighbors.after` arrays are ordered by reception time and ID and stay in the selected stream. Each entry contains an ID, timestamp, stream name, level and a sanitized message of up to 240 characters. Protected applications continue to use their existing restricted response with no additional context. Routing suggestions, filter publication and replay remain administrator operations outside MCP.

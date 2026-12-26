@@ -31,6 +31,11 @@ async function journey() {
             data:{message:'Browser verification event',level:'error'}
         })
         assert.equal(sent.status(),201)
+        const mixed=await page.request.post('/api/v1/logs/batch',{
+            headers:{Authorization:'Bearer sample-'+process.env.BROWSER_STREAM},
+            data:{logs:[{level:'info',message:'Starting checkout'},{level:'info',message:'Backup',channel:'schedule'},{level:'warning',message:'Retrying payment'},{level:'error',message:'Payment timeout'},{level:'info',message:'GET /health',status:200}].map(e=>JSON.stringify(e))}
+        })
+        assert.equal(mixed.status(),201)
         await page.goto('/')
         await page.getByText('Browser verification event',{exact:false}).first().waitFor()
         await page.evaluate(()=>window.journeyMarker = true)
@@ -66,6 +71,21 @@ async function journey() {
                 await page.waitForSelector('html[lang="'+lang+'"]')
             }
             if (lang==='en') {
+                await page.goto('/')
+                await page.locator('button.event').filter({hasText:'Payment timeout'}).first().click()
+                await page.getByRole('button',{name:'View context'}).click()
+                if (process.env.SHOTS) {
+                    await page.locator('.window-event').first().waitFor()
+                    for (const width of [1440,390]) {
+                        await page.setViewportSize({width,height:1040})
+                        await page.waitForTimeout(500)
+                        await page.screenshot({path:process.env.SHOTS+'/neighbors-'+width+'.png'})
+                    }
+                    await page.setViewportSize({width:1280,height:960})
+                }
+                await page.locator('.window-event').filter({hasText:'Retrying payment'}).click()
+                await page.locator('.log-drawer h2').filter({hasText:'Retrying payment'}).waitFor()
+                await page.getByRole('button',{name:'Back to results'}).click()
                 await page.goto('/1/routing')
                 const panel = page.locator('.routing')
                 for (const name of ['Schedule','Errors','General']) {
@@ -83,7 +103,7 @@ async function journey() {
                     await page.waitForTimeout(300)
                 }
                 await panel.getByRole('button',{name:'Publish rules'}).click()
-                await panel.locator('details').first().waitFor()
+                await panel.locator('details[wire\\:key^="rev-"]').first().waitFor()
                 await panel.locator('textarea').fill('{"level":"error","message":"Backup","channel":"schedule"}\n{"level":"error","message":"Timeout"}\n{"level":"info","message":"Ready"}')
                 await panel.getByText('#2 → Errors',{exact:false}).first().waitFor()
                 await page.waitForFunction(()=>document.querySelector('.routing [aria-live]').textContent.includes('#3 → General'))
@@ -91,6 +111,15 @@ async function journey() {
                 await page.waitForFunction(()=>document.querySelector('.routing [aria-live]').textContent.includes('#1 → Errors'))
                 await panel.getByRole('button',{name:'Move down'}).first().click()
                 await page.waitForFunction(()=>document.querySelector('.routing [aria-live]').textContent.includes('#1 → Schedule'))
+                await panel.getByText('Suggest routes',{exact:true}).click()
+                await panel.getByRole('button',{name:'Analyze sample'}).click()
+                await panel.getByText('Scheduler',{exact:true}).first().waitFor()
+                await panel.getByText('Exclude noise',{exact:true}).click()
+                await panel.getByLabel('Health checks').check()
+                await panel.getByText('Reprocess history',{exact:true}).click()
+                await panel.getByRole('button',{name:'Simulate'}).click()
+                await panel.getByText('Estimated JSON',{exact:false}).first().waitFor()
+                await page.evaluate(()=>window.scrollTo(0,0))
                 if (process.env.SHOTS) await page.waitForTimeout(5000)
                 if (process.env.SHOTS) for (const width of [1440,390]) {
                     await page.setViewportSize({width,height:1100})

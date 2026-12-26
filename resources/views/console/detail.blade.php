@@ -43,6 +43,7 @@
 <time class="muted">{{ $selected->received }} UTC</time>
 <div class="flex items-center flex-wrap gap-3"><span class="badge {{ $selected->level }}">{{ $selected->level }}</span><h2>{{ $selected->message }}</h2></div>
 <x-link class="btn w-fit" :href="'/'.$selected->project_id.'/intelligence?event='.$selected->id"><flux:icon.bolt class="size-4 green"/>{{ __('Trace this event') }}</x-link>
+<livewire:log-context :project="$selected->project_id" :event="$selected->id" :key="'near-'.$selected->id"/>
 @if($selected->request_id)<x-link class="btn w-fit" :href="'/'.$selected->project_id.'/ops/tail?q='.rawurlencode('request_id:'.$selected->request_id)">{{ __('Related events') }} · {{ $selected->request_id }} →</x-link>@endif
 @if($access==='admin' && $current)
 @if($native)
@@ -52,16 +53,6 @@
 @endif
 @endif
 <p class="muted">{{ $selected->project }} / {{ $selected->stream }} · {{ $selected->environment }}</p>
-@php
-$near=DB::table('events as ev')->join('issues as ix','ix.id','=','ev.issue_id')->where('ix.stream_id',$selected->stream_id)->select('ev.id','ev.received','ev.level',DB::raw('coalesce(ix.summary,ev.message) as message'));
-$before=(clone $near)->where('ev.id','<',$selected->id)->orderByDesc('ev.id')->limit(3)->get()->reverse();
-$after=$near->where('ev.id','>',$selected->id)->orderBy('ev.id')->limit(3)->get();
-@endphp
-<details class="neighbors"><summary>{{ __('Nearby events · same stream, without filters') }}</summary>
-@foreach($before->concat([$selected])->concat($after) as $other)
-<button class="line w-full" @disabled($other->id===$selected->id) wire:click="$set('detail',{{ $other->id }})"><time>{{ substr($other->received,11) }}</time><span class="badge {{ $other->level }}">{{ $other->level }}</span><span class="truncate grow text-left">{{ $other->message }}</span></button>
-@endforeach
-</details>
 @if($selected->severity >= $selected->incident_rank)
 @include('console.incident')
 @endif

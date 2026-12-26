@@ -38,3 +38,38 @@ Rules run after input authentication, parsing, field cleanup and privacy process
 Existing events stay in place. Each publication creates an encrypted version and resets its counters. Open version history for the latest 20 revisions and their counts. Reload for current totals. Load an older version as a draft and publish to restore it. Publish an empty list to stop routing. If another administrator has published since you opened the editor, reload before editing again.
 
 No additional process is required. Each routed batch reads the configuration and destinations, then updates a per-version counter row inside the event transaction. Concurrent batches on a busy input may contend on this row. Managed delivery retries with the same receipt do not increment counts twice.
+
+## Suggest routes from retained events
+
+Open **Suggest routes → Analyze sample** on the input stream. Logivelle reads up to 1,000 most recently received events still stored in that stream, including compressed payloads. Archive reads may contact your configured storage. No AI service receives data. An event matches the first applicable category below.
+
+| Proposed stream | Signal |
+| --- | --- |
+| Errors | Error level or higher |
+| Scheduler | Schedule, scheduler or cron channel, or a scheduler keyword in the message |
+| HTTP | Structured HTTP status or an HTTP method followed by a path |
+| Application | Remaining info events |
+
+Other and unavailable events receive no proposed rule. An existing published route may already have moved events away from this input. Review the sample before acting. With an empty rule editor, **Create streams and draft** creates missing streams immediately and reuses matching eligible names in this application. It leaves rules unpublished. Change priorities and destinations, try a few real formats with synthetic values and publish when ready.
+
+## Exclude noise before storage
+
+All exclusions start disabled. Under **Exclude noise**, select known health URLs, favicon requests or debug messages, or enter a bounded message regex. Set the percentage of structured HTTP 200 events to keep from 0 to 100. At 10%, each eligible event has a one-in-ten chance of retention. This is not a fixed batch proportion. Preview shows the probability.
+
+Publish with the routing rules. The policy runs after the input parser, masking and native transformations, before routing. Structured error or higher severity, original error severity, exception objects and HTTP 5xx are protected by this filter. Use a parser that identifies severity and status. An unstructured message containing the word “error” is not a severity field. Earlier parser exclusions still apply.
+
+Excluded events count toward ingestion quotas. They have no stored payload and cannot be recovered from Logivelle. The version history shows the number skipped by this policy and estimated incoming bytes avoided, apportioned across the batch. These bytes are not a measurement of compressed disk savings. Agent retries reusing a delivery receipt keep the original sampling decision.
+
+![Local suggestions, filter controls and historical simulation](images/routing.png)
+
+## Reprocess history
+
+**Back up first.** Applying a simulation changes retained events in place. Choose a UTC interval of up to 500 events, then select an operation.
+
+- **Reparse raw lines** runs the current input parser on retained, masked raw lines. Unavailable archives, native JSON, missing raw lines and parser failures are skipped.
+- **Route stored events** evaluates published routing against existing structured events, including native events. It does not require the raw line.
+- **Reparse then route** runs the parser first and routes successful results.
+
+Choose **Simulate**. Check destination counts, estimated output JSON size, skipped events and retention policies. **Apply in background** confirms the simulation for up to 30 minutes. Draft edits have no effect. Progress is visible on the input stream. The scheduler processes one batch of up to 50 events per minute across the instance. It rechecks administrator access and the routing version. Missing events and changed results are skipped. A failed operation may have already committed earlier batches. Review before retrying.
+
+Event IDs and receipt times remain unchanged. Reprocessing does not sample, delete excluded lines, duplicate copy rules, update live routing counters or publish incident notifications. Newly created historical issue groups start resolved. Live monitors may subsequently observe changed aggregates. Destination retention can expire moved events on the next cleanup. Existing shared archive blocks may retain earlier bytes until normal collection. Reprocessing is not a secure erasure procedure. Simulation metadata is removed after 24 hours of inactivity for completed, failed or unsubmitted plans.

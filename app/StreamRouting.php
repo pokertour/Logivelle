@@ -62,7 +62,7 @@ final class StreamRouting
         return DB::table('routing_versions')->where('stream_id', $source->id)->where('version', $version);
     }
 
-    public static function dispatch(object $source, array $prepared, bool $logs): array
+    public static function dispatch(object $source, array $prepared, bool $logs, int &$excluded = 0): array
     {
         if (empty($source->routing_version)) {
             return [[$source, $prepared]];
@@ -72,7 +72,8 @@ final class StreamRouting
             return [[$source, $prepared]];
         }
         $rules = decrypt($version->definition);
-        if (! $rules) {
+        $policy = $version->filter_policy ? decrypt($version->filter_policy) : null;
+        if (! $rules && ! $policy) {
             return [[$source, $prepared]];
         }
         $hits = json_decode($version->hits, true);
@@ -80,6 +81,15 @@ final class StreamRouting
         $groups = $privacy = [];
         foreach ($prepared as $item) {
             [$hash,$event,$columns,$env,$bytes] = $item;
+            $originalError = isset($columns['original_level']) && LogPolicy::error(['level' => $columns['original_level']]);
+            $keep = $policy && ! $originalError ? LogPolicy::keep($event, $policy) : 100;
+            if ($keep < 100 && (! $keep || random_int(1, 100) > $keep)) {
+                $excluded++;
+                $hits['ignored'] = ($hits['ignored'] ?? 0) + 1;
+                $hits['bytes'] = ($hits['bytes'] ?? 0) + $bytes;
+
+                continue;
+            }
             $match = self::first($event, $rules);
             $rule = $rules[$match] ?? null;
             $target = $rule ? $targets->get($rule['target']) : null;

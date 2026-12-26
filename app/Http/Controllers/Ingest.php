@@ -143,7 +143,7 @@ class Ingest
         }
         $bytes = strlen($request->getContent());
         $fields = array_filter(array_map('trim', explode(',', Security::policy()->mask_fields)));
-        $results = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
+        [$results,$filtered] = DB::transaction(function () use ($stream, $events, $bytes, $logs, $fields, $project, $identity) {
             $rules = !$logs && $stream->native_rules ? json_decode($stream->native_rules, true, flags: JSON_THROW_ON_ERROR) : null;
             $policy = \App\Privacy::resolve(\App\Privacy::layers($project->id,$stream->id),$project->id,$stream->id);
             $privacy = new \App\Privacy($project->id,$policy);
@@ -160,11 +160,12 @@ class Ingest
                 $wire = intdiv($bytes,count($events)) + (int)($position < $bytes % count($events));
                 $prepared[] = [\App\StreamRouting::fingerprint($e,$env),$e,$columns,$env,$wire];
             }
+            $filtered = 0;
             $results = [];
-            foreach (\App\StreamRouting::dispatch($stream,$prepared,$logs) as [$destination,$batch]) {
+            foreach (\App\StreamRouting::dispatch($stream,$prepared,$logs,$filtered) as [$destination,$batch]) {
                 $results[] = [$destination,$this->persist($destination,$batch,$project,$identity,$logs)];
             }
-            return $results;
+            return [$results,$filtered];
         }, 3);
         foreach ($results as [$stream,$count]) {
             $this->notify($count,$project,$stream,$managed);
@@ -173,7 +174,7 @@ class Ingest
             return response()->json((object) []);
         }
 
-        return response()->json(['accepted' => count($events), 'excluded' => $excluded], 201);
+        return response()->json(['accepted' => count($events)-$filtered, 'excluded' => $excluded+$filtered], 201);
     }
 
     private function persist($stream,$prepared,$project,$identity,$logs): array
