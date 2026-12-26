@@ -19,6 +19,7 @@ const captions = {
   board:'Rotate favorite dashboards and compare metrics with the previous period.',
   reports:'Compare complete periods, export a PDF or schedule a personal summary.',
   neighbors:'Follow a retry and timeout in reception order while keeping the original search open.',
+  studio:'A custom widget shows the level breakdown for checkout errors.',
   routing:'Test a mixed Docker log sample and change which rule takes priority.',
   health:'Spot a missing scheduler heartbeat and check pending alerts and archive failures.',
   rules:'Group incidents, schedule maintenance and test rules against retained logs.',
@@ -32,7 +33,7 @@ const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0431'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0440'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -40,9 +41,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0431'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0440'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0431'
+  img.src = 'assets/'+image+'.png?v=0440'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
