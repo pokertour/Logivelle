@@ -14,6 +14,10 @@ self.addEventListener('fetch', event => {
 });
 
 function destination(data) {
+    if (Number.isSafeInteger(data?.project) && data.project > 0 && /^(daily|weekly|monthly)\|\d{4}-\d{2}-\d{2}\|[01]$/.test(data.report)) {
+        const [cadence,date,compare] = data.report.split('|');
+        return '/reports?application='+data.project+'&cadence='+cadence+'&date='+date+'&compare='+compare;
+    }
     return Number.isSafeInteger(data?.project) && data.project > 0
         ? '/' + data.project + (data.agent === true ? '/agents' : data.monitor === true ? '/ops/monitors' : '') : '/';
 }
@@ -22,7 +26,7 @@ self.addEventListener('push', event => {
     let data;
     try { data = event.data?.json(); } catch {}
     event.waitUntil(self.registration.showNotification('Logivelle', {
-        body: data?.body || 'Logivelle', icon:'/app-icon.png', data:{project:data?.project, monitor:data?.monitor, agent:data?.agent}
+        body: data?.body || 'Logivelle', icon:'/app-icon.png', data:{project:data?.project, monitor:data?.monitor, agent:data?.agent, report:data?.report}
     }));
 });
 self.addEventListener('notificationclick', event => {

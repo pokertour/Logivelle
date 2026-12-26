@@ -24,7 +24,7 @@ final class QuickFind extends Component
 
     private function destinations(): array
     {
-        $links = ['/' => __('Overview'), '/inbox' => __('Inbox'), '/profile' => __('My profile'), '/notifications' => __('Notifications'), '/security' => __('Security')];
+        $links = ['/' => __('Overview'), '/inbox' => __('Inbox'), '/reports' => __('Reports'), '/profile' => __('My profile'), '/notifications' => __('Notifications'), '/security' => __('Security')];
         if (auth()->user()->admin) {
             foreach (['/admin' => 'Users', '/admin/applications' => 'Applications', '/admin/agents' => 'Agents', '/admin/fleet' => 'Fleet operations', '/admin/storage' => 'Archive storage', '/admin/sso' => 'SSO', '/admin/security' => 'Security', '/admin/privacy' => 'Privacy', '/admin/tickets' => 'Tickets', '/admin/health' => 'Instance health', '/admin/tools' => 'Maintenance', '/admin/portability' => 'Data transfer'] as $path => $title) {
                 $links[$path] = __('Administration').' / '.__($title);

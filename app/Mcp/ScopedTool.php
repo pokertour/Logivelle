@@ -18,6 +18,10 @@ abstract class ScopedTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         $fields = ['application_id' => $schema->integer()->required()];
+        if ($this instanceof ActivityReport) {
+            $fields['cadence'] = $schema->string()->description('daily, weekly (default), monthly');
+            $fields['compare'] = $schema->boolean()->description('Compare with previous period (default true)');
+        }
         if ($this instanceof MonitorHistory) {
             $fields['include_policy'] = $schema->boolean()->description('Include grouping, incident escalation and upcoming maintenance.');
         }
@@ -59,6 +63,11 @@ abstract class ScopedTool extends Tool
             return Response::error('Application unavailable');
         }
         $mode = \App\Privacy::mcp($project);
+        if ($this instanceof ActivityReport) {
+            if ($mode !== 'Original') return Response::error('Restricted by privacy policy');
+            $options = $request->validate(['cadence'=>'sometimes|in:daily,weekly,monthly']);
+            return Response::json(\App\Reports::build($user,$project,$options['cadence'] ?? 'weekly',(bool)($args['compare'] ?? true)));
+        }
         if ($mode !== 'Original' && !$this instanceof ArchiveUsage) {
             return ProtectedLogs::read($this,$project,$args,$mode);
         }

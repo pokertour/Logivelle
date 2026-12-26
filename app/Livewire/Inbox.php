@@ -57,7 +57,7 @@ class Inbox extends Component
         if (! DB::table('alert_history')->where('id', $id)->where('result', 'Failed')->update(['result' => 'Retried'])) {
             return;
         }
-        $ok = Alerts::send($sub, (bool) $row->test, $row->label, $row->monitor, false, $row->total, $row->monitor_id);
+        $ok = Alerts::send($sub, (bool) $row->test, $row->label, $row->monitor, false, $row->total, $row->monitor_id, $row->report_key);
         $this->dispatch('toast', message: $ok ? __('Sent') : __('Not sent. Check delivery history.'), type: $ok ? 'success' : 'error');
     }
 

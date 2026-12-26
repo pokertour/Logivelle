@@ -118,15 +118,15 @@ class Alerts
         }
     }
 
-    public static function send($sub, bool $test = false, string $label = 'New error', ?string $monitor = null, bool $agent = false, int $total = 1, ?int $monitorId = null): bool
+    public static function send($sub, bool $test = false, string $label = 'New error', ?string $monitor = null, bool $agent = false, int $total = 1, ?int $monitorId = null, ?string $reportKey = null): bool
     {
         $user = User::find($sub->user_id);
-        if (! $user || $user->suspended || ! ($project = self::projects($user)->find($sub->project_id))) {
+        if (! $user || $user->suspended || ! ($project = self::projects($user)->where('deleting',false)->find($sub->project_id))) {
             return false;
         }
         $record = fn ($result) => DB::table('subscriptions')->where('id', $sub->id)->exists() && DB::table('alert_history')->insertOrIgnore([
             'subscription_id' => $sub->id, 'label' => $label, 'monitor' => $agent ? null : $monitor, 'monitor_id' => $monitorId, 'total' => $total, 'agent' => $agent,
-            'test' => $test, 'result' => $result, 'created_at' => now(),
+            'report_key'=>$reportKey,'test' => $test, 'result' => $result, 'created_at' => now(),
         ]);
         $clock = now('UTC')->format('H:i');
         $from = $user->quiet_start;
@@ -140,12 +140,15 @@ class Alerts
         $title = __($label, [], $locale).($total > 1 ? ' ×'.$total : '');
         $text = ($test ? 'Logivelle · Test' : $title.($monitor !== null ? ' · '.$monitor : '')).' · '.$project->name.' · '.rtrim(config('app.url'), '/').'/'.$project->id.($agent ? '/agents' : ($monitor !== null ? '/ops/monitors' : ''));
         try {
+            if ($reportKey && !str_starts_with($sub->channel,'push:')) {
+                $text = Reports::message($user,$sub,$reportKey);
+            }
             $config = decrypt($sub->settings);
             $http = Http::withoutRedirecting()->connectTimeout(2)->timeout(5);
             $channel = str_starts_with($sub->channel, 'push:') ? 'push' : $sub->channel;
             $success = match ($channel) {
-                'push' => app(BrowserPush::class)->deliver($sub, $config, $test ? __('Test notification', [], $locale) : $title, $monitor !== null, agent: $agent),
-                'email' => (config('mail.default') === 'array' || Instance::mailEnabled()) && Instance::raw($text, fn ($m) => $m->to($user->email)->subject('Logivelle')) !== null,
+                'push' => app(BrowserPush::class)->deliver($sub, $config, $test ? __('Test notification', [], $locale) : $title, $monitor !== null, agent: $agent, reportKey: $reportKey),
+                'email' => (config('mail.default') === 'array' || Instance::mailEnabled()) && Instance::raw($text, fn ($m) => $m->to($user->email)->subject($reportKey ? 'Logivelle · '.$title : 'Logivelle')) !== null,
                 'telegram' => $http->post('https://api.telegram.org/bot'.$config['password'].'/sendMessage', ['chat_id' => $config['chat'], 'text' => $text, 'disable_web_page_preview' => true])->json('ok') === true,
                 'ntfy' => $http->withToken($config['password'])->withBody($text, 'text/plain')->post('https://ntfy.sh/'.$config['topic'])->successful(),
             };
@@ -153,7 +156,7 @@ class Alerts
             $success = false;
         }
         $record($success ? 'Sent' : 'Failed');
-        DB::table('subscriptions')->where('id', $sub->id)->update(['result' => $success ? 'Sent' : 'Failed', 'sent_at' => ($test || $monitor !== null) ? $sub->sent_at : now()]);
+        DB::table('subscriptions')->where('id', $sub->id)->update(['result' => $success ? 'Sent' : 'Failed', 'sent_at' => ($reportKey || $test || $monitor !== null) ? $sub->sent_at : now()]);
 
         return $success;
     }

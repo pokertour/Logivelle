@@ -44,7 +44,7 @@ A checked item has an implementation and a repeatable check. Open items do not h
 
 - [x] P4.0 · Cross-application request, trace, account, IP and optional time correlation (0.35.0)
 - [x] P4.1 · On-demand anomaly detection with evidence and priorities (0.35.0)
-- [ ] P4.2 · Scheduled reports
+- [x] P4.2 · Scheduled reports (P8, 0.39.0)
 - [ ] Additional read-only MCP analysis tools and parser templates
 - [x] Agent update maintenance windows (0.36.0)
 - [x] P5 · HTTP range benchmarks, OTLP HTTP JSON logs, stream settings transfer, SQLite recovery and managed agent retry coordination (0.34.0 and agent 0.14.0)
@@ -55,3 +55,4 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P11 · Identity window indexes, three-engine benchmark, optional slow query warnings and archive compaction improvements (0.37.0)
 - [ ] Evaluate partitioning on installations with measured retention bottlenecks
 - [x] P6 · Incident grouping, unassigned escalation, maintenance calendar, silent streams, rule preview, personal quiet hours and delivery history (0.38.0)
+- [x] P8 · Scheduled activity reports, PDF and HTML exports, personal delivery and read-only MCP aggregates (0.39.0)

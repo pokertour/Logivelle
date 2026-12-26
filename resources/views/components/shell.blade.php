@@ -9,6 +9,7 @@
 <h3>{{ __('Monitoring') }}</h3>
 <x-link class="nav " href="/"><flux:icon.squares-2x2 class="size-5"/> {{ __('Overview') }}</x-link>
 <livewire:bell/>
+<x-link class="nav" href="/reports"><flux:icon.chart-bar class="size-5"/> {{ __("Reports") }}</x-link>
 <h3>Applications</h3>
 @if(request()->is('admin/applications'))
 <livewire:project-menu/>

@@ -127,3 +127,7 @@ For instance administrators, `list_sources` with an authorized `agent_id` also r
 ## Alert controls (0.38)
 
 The read-only `monitor_history` tool accepts optional boolean `include_policy`. Omit it for the original list. With true it returns `monitors`, `policy` (digest_minutes and unclaimed_minutes) and `maintenance` (up to 50 active or upcoming UTC windows with stream_id, starts and ends). A null stream_id covers the application. The new silence monitor reports the last received log in its transitions. OAuth membership and existing privacy restrictions apply. Personal delivery history, retries, quiet hours, drafts and simulations stay in the UI. No MCP mutation is available.
+
+## Activity report (0.39)
+
+Call `activity_report` with integer `application_id`, optional `cadence` (daily, weekly or monthly, default weekly) and optional boolean `compare` (default true). Returns UTC dates `from` inclusive and `until` exclusive for the last complete period, current and previous event, error and distinct incident counts, up to ten streams and five issue IDs per ranking with hit counts. See [metric definitions](reports.md). The OAuth user must currently have access to that application. Protected applications are denied. No global ranking, message bodies, schedules, destinations, file downloads or write actions are exposed.

@@ -52,6 +52,8 @@ class McpTest extends TestCase
         }
         DB::table('events')->where('id',1)->update(['field_ip'=>'192.0.2.1']);
         DB::table('events')->where('id',1)->update(['field_user'=>'demo']);
+        $call('activity_report',['application_id'=>1,'cadence'=>'monthly'])->assertSee('App1')->assertDontSee('App2');
+        $call('activity_report',['application_id'=>2])->assertSee('Application unavailable');
         $call('security_timeline',['application_id'=>1,'account'=>'other'])->assertDontSee('Event1');
         $call('security_timeline',['application_id'=>1,'account'=>'demo','hours'=>1])->assertSee('Event1');
         $call('security_timeline',['application_id'=>1])->assertSee('Event1')->assertDontSee('Event2');
@@ -80,6 +82,7 @@ class McpTest extends TestCase
         $call('event_timeline',['application_id'=>1,'event_id'=>2])->assertSee('Event unavailable');
         $call('event_timeline',['application_id'=>2,'event_id'=>2])->assertSee('Application unavailable');
         $call('detect_anomalies',['application_id'=>2])->assertSee('Application unavailable');
+        $this->travel(61)->seconds(); // Start a second MCP rate-limit window.
         $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');
         DB::table('events')->where('id',1)->update(['facets'=>json_encode(['geo.country_code'=>'SE','geo.asn'=>'AS29518','geo.private'=>'false','context.hidden'=>'privateField'])]);
         foreach (['geo_distribution'=>'SE','geo_top_countries'=>'SE','geo_top_asn'=>'AS29518','geo_search'=>'Event1'] as $tool=>$expected) {
@@ -102,6 +105,7 @@ class McpTest extends TestCase
         $call('get_event',['application_id'=>1,'event_id'=>1])->assertSee('ip_')->assertDontSee('192.0.2.1')->assertDontSee('Event1');
         $call('search_logs',['application_id'=>1,'query'=>'192.0.2.1'])->assertSee('Restricted by privacy policy');
         $call('log_statistics',['application_id'=>1,'group_by'=>'context.ip'])->assertSee('Restricted by privacy policy');
+        $call('activity_report',['application_id'=>1])->assertSee('Restricted by privacy policy');
         $call('security_timeline',['application_id'=>1])->assertSee('Restricted by privacy policy');
         $call('search_logs',['application_id'=>2])->assertSee('Application unavailable');
         DB::table('privacy_settings')->delete();

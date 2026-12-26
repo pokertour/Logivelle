@@ -74,6 +74,8 @@ Route::middleware('auth')->prefix('admin/tickets')->controller(\App\Http\Control
 
 Route::middleware('auth')->group(function () {
     Route::view('/inbox', 'inbox');
+    Route::view('/reports','reports.index');
+    Route::get('/reports/export/{format}', \App\Http\Controllers\ReportExport::class)->whereIn('format',['html','pdf'])->middleware('throttle:10,1');
     Route::view('/admin/health', 'panel', ['screen'=>'health']);
     Route::view('/{project}/diagnostics', 'panel', ['screen'=>'diagnostics'])->whereNumber('project');
     Route::view('/{project}/incidents', 'home')->whereNumber('project')->name('project.incidents');
