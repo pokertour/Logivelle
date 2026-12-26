@@ -10,11 +10,11 @@ for (let i=0; i<29; i++) {
 const captions = {
   english:'Filter by application, stream, severity and time range.',
   inspector:'Inspect a single event while keeping your place in the results.',
-  intelligence:"Select an anomaly and trace the request across applications you can access.",
+  intelligence:"Compare seven days of activity and isolate the first linked error by correlation ID.",
   insights:'Spot recurring errors and compare the impact of a deployment.',
   waves:"Stage updates by group, wave and UTC window. Check buffer peaks before proceeding.",
   quick:"Find applications, pin shortcuts or search logs with Ctrl K or Cmd K.",
-  investigation:"Trace suspicious logins, impossible travel and local IP risk signals.",
+  investigation:"Review possible HTTP scans, suspicious logins and local IP risk signals.",
   privacy:"Preview pseudonyms and choose which event details AI clients can access.",
   board:'Rotate favorite dashboards and compare metrics with the previous period.',
   reports:'Compare complete periods, export a PDF or schedule a personal summary.',
@@ -33,7 +33,7 @@ const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0441'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0450'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -41,9 +41,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0441'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0450'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0441'
+  img.src = 'assets/'+image+'.png?v=0450'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
