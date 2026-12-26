@@ -94,3 +94,21 @@ Select the source stream, click **Export settings** and copy the JSON. Select an
 4. Check the displayed restored file separately. Stop all application processes before any manual switchover and keep the previous database for rollback. Back up external secrets, application volumes and host configuration separately.
 
 PostgreSQL and MariaDB use the native recovery commands under **Maintenance → Recovery assistant**. The web application does not issue administrative database commands or replace live data.
+
+## Production checks and release rehearsal
+
+Run as the application user after deployment. Allow up to two minutes for the first scheduler tick.
+
+```bash
+docker compose exec -T -u www-data app php artisan logivelle:doctor
+```
+
+Exit code 0 means every requested check passed. Exit code 1 indicates a failed check. Add `--json` for named booleans. The command checks production mode, debug settings, key round trip, database connectivity, migration history, writable runtime paths, session encryption and recorded archive failures. It also checks for an active administrator and a scheduler heartbeat within 180 seconds. Use `--bootstrap` only during installation to skip those last two checks. Test remote storage, queues and notification delivery separately.
+
+Before upgrading, record the running image digest and protect an offline backup with its matching key and configuration. Rehearse on an isolated copy using the original version. Check event counts and read sample archived events. Upgrade that copy, run the checks above and send a synthetic event. If verification fails, stop writes and return to the original image, matching database, archives and configuration. Reconcile any intervening writes before reopening ingestion.
+
+### Restored access and pending work
+
+Starting in 0.40.0, SQLite restore and the final SQL step of the PostgreSQL and MariaDB admin recovery guide clear sessions, remembered logins, caches in the database, reset links, invitations, read tokens, OAuth codes and tokens, pending deliveries, monitor notices and database jobs. Pending escalation deadlines are removed. Queued and running agent commands are marked failed. Reissue required grants after reviewing membership. Raw SQL imports alone do not perform this cleanup.
+
+Keep the copy disconnected from production networks, agents, outbound notification channels and shared queues. Use empty isolated Redis storage. Stream and agent credentials, integrations, subscriptions and recurring schedules remain in the database. Review or rotate them before enabling workers, traffic or scheduled tasks. Never start a drill copy after an incomplete restore.

@@ -49,6 +49,14 @@ docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -ur
 docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot logivelle_drill -e "SELECT count(*) FROM events"'
 BASH,
         };
+        if ($driver !== 'sqlite') {
+            $client = $driver === 'pgsql'
+                ? 'docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 -d logivelle_drill'
+                : <<<'BASH'
+docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot logivelle_drill'
+BASH;
+            $restore .= "\n".$client." <<'RESTORE_SQL'\nBEGIN;\n".RestoreState::sql()."\nCOMMIT;\nRESTORE_SQL";
+        }
         $begin = "(\nset -euC\numask 077\n".$prefix."\n";
 
         return [

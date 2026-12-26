@@ -251,7 +251,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.39.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.40.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -279,9 +279,9 @@ docker exec -it -u www-data logivelle-app-1 php artisan logivelle:user --admin
 
 1. Enter your email address and choose a password. The terminal hides the password as you type.
 2. Wait for `Compte créé.` (account created).
-3. Open the URL configured in `APP_URL`, sign in with those credentials and set up two-factor authentication if prompted.
+3. Open the URL configured in `APP_URL`, sign in with those credentials and pair an authenticator app. On a fresh installation administrators must confirm a six-digit code. Save the recovery codes offline.
 
-The account persists in the database across restarts and upgrades.
+The account persists in the database across restarts and upgrades. Run the [production checks](docs/maintenance.md#production-checks-and-release-rehearsal) once the scheduler has started.
 
 ### Container layout
 

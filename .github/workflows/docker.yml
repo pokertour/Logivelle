@@ -43,6 +43,13 @@ jobs:
         run: |
           composer audit --locked
           npm audit --audit-level=high
+      - name: Verify first login and browser workflows
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npm ci --prefix .github/browser --ignore-scripts
+          npm audit --prefix .github/browser --audit-level=high
+          bash .github/browser/check.sh
       - name: Build
         run: |
           docker build --build-arg "REVISION=$GITHUB_SHA" --label "org.opencontainers.image.version=$(cat VERSION)" \

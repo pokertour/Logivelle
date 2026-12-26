@@ -25,6 +25,9 @@ class Snapshot
         }
         try {
             $pdo = $source === null ? DB::connection()->getPdo() : new PDO('sqlite:'.$source);
+            if ($source !== null) {
+                $pdo->exec('PRAGMA trusted_schema=OFF');
+            }
             $pdo->exec('VACUUM INTO '.$pdo->quote($temp));
             $copy = new PDO('sqlite:'.$temp);
             $copy->exec('PRAGMA trusted_schema=OFF');
@@ -49,10 +52,7 @@ class Snapshot
                     throw new RuntimeException('Use the original release and APP_KEY.');
                 }
                 $copy->exec('DROP TABLE snapshot_proof');
-                foreach (['sessions', 'cache', 'cache_locks', 'password_reset_tokens', 'oauth_auth_codes', 'oauth_refresh_tokens', 'oauth_access_tokens'] as $table) {
-                    $copy->exec("DELETE FROM $table");
-                }
-                $copy->exec('UPDATE users SET remember_token=NULL, session_version=session_version+1');
+                $copy->exec(RestoreState::sql());
             }
             if ($copy->query('PRAGMA integrity_check')->fetchColumn() !== 'ok' || $copy->query('PRAGMA foreign_key_check')->fetch()) {
                 throw new RuntimeException('Invalid database.');

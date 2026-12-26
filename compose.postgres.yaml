@@ -2,7 +2,7 @@ name: logivelle-postgres
 
 services:
   app:
-    image: ghcr.io/pokertour/logivelle:v0.39.0
+    image: ghcr.io/pokertour/logivelle:v0.40.0
     restart: unless-stopped
     stop_grace_period: 75s
     security_opt: ["no-new-privileges:true"]

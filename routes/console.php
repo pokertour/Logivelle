@@ -143,3 +143,16 @@ Schedule::call(function () {
 })->name('alert-cleanup')->daily();
 
 Schedule::call(fn () => \App\Reports::run())->name('activity-reports')->everyMinute()->withoutOverlapping(10);
+
+Artisan::command('logivelle:doctor {--bootstrap : Skip administrator and scheduler checks during installation} {--json}', function () {
+    $checks = \App\Readiness::checks(!$this->option('bootstrap'));
+    if ($this->option('json')) {
+        $this->line(json_encode($checks, JSON_THROW_ON_ERROR));
+    } else {
+        foreach ($checks as $label=>$ok) {
+            $this->line(($ok ? '[OK] ' : '[FAIL] ').$label);
+        }
+    }
+
+    return in_array(false,$checks,true) ? 1 : 0;
+})->purpose('Check production readiness without printing credentials');

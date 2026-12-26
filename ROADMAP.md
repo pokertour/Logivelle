@@ -56,3 +56,5 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [ ] Evaluate partitioning on installations with measured retention bottlenecks
 - [x] P6 · Incident grouping, unassigned escalation, maintenance calendar, silent streams, rule preview, personal quiet hours and delivery history (0.38.0)
 - [x] P8 · Scheduled activity reports, PDF and HTML exports, personal delivery and read-only MCP aggregates (0.39.0)
+- [x] P12 · Production checks, browser regression coverage and guided recovery cleanup (0.40.0)
+- [ ] Validate an upgrade and rollback on a representative pilot before 1.0.
