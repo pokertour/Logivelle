@@ -1,6 +1,11 @@
 # Dashboard controls
 
 On Overview or an application dashboard, open the three-dot menu on mobile. Select a saved view or start from a template.
+![A named level widget on a filtered checkout dashboard](images/studio.png)
+
+
+- Open **Edit widget** to name a chart and choose the top 3, 5, 8 or 12 values for bars and tables. Clear the title to use the field name. Select **Apply** before **Duplicate** to copy changes. The copy appears alongside the original with independent settings and the same pinned filters. Each view holds up to eight widgets.
+- In advanced search, type `rou` to find `tags.route` when present. Try `status:>=5` for numeric suggestions. Arrow keys select a suggestion and Tab or Enter accepts it. Editing a term preserves subsequent filters.
 
 - Move a widget by dragging its heading or using the arrows. Choose 25%, 50%, 75% or 100% width. Smaller screens adapt to two or one column.
 - The bookmark on a widget captures the current filters and period, replacing any previous pin. Use the reset arrow to follow the dashboard again. The pinned label applies its filters to the dashboard.

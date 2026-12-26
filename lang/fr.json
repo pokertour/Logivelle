@@ -1318,5 +1318,9 @@
   "Unchanged": "Inchangés",
   "Scheduler": "Planificateur",
   "preview": "Simulation",
-  "done": "Terminé"
+  "done": "Terminé",
+  "Edit widget": "Modifier le widget",
+  "Widget title": "Titre du widget",
+  "Rows": "Lignes",
+  "Duplicate": "Dupliquer"
 }

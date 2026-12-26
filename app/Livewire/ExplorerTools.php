@@ -116,7 +116,7 @@ trait ExplorerTools
             ->join('streams as s', 's.id', 'i.stream_id')->whereIn('s.project_id', $projects->select('id'))
             ->when($this->source !== '', fn ($q) => $q->where('s.id', $this->source))
             ->orderByDesc('e.id')->limit(60)
-            ->get(['e.level', 'e.environment as env', 's.name as stream', 'e.release_name as release', 'e.http_status as status', 'e.parse_state', 'e.field_category as category', 'e.facets']);
+            ->get(['i.status as state', 'e.level', 'e.environment as env', 's.name as stream', 'e.release_name as release', 'e.http_status as status', 'e.parse_state', 'e.field_category as category', 'e.facets']);
         $out = [];
         foreach ($rows as $row) {
             $fields = json_decode($row->facets ?? '{}', true);
@@ -128,10 +128,17 @@ trait ExplorerTools
                 if (! isset($out[$key]) && count($out) >= 48) {
                     continue;
                 }
-                $out[$key] ??= [];
-                if (count($out[$key]) < 6 && ! in_array((string) $value, $out[$key], true)) {
-                    $out[$key][] = (string) $value;
-                }
+                $out[$key][] = (string) $value;
+            }
+        }
+        foreach ($out as $key => $values) {
+            $counts = array_count_values($values);
+            arsort($counts);
+            $out[$key] = array_map('strval', array_slice(array_keys($counts), 0, 10));
+        }
+        foreach (['environment' => 'env', 'http_status' => 'status'] as $alias => $key) {
+            if (isset($out[$key])) {
+                $out[$alias] = $out[$key];
             }
         }
 
@@ -261,10 +268,25 @@ trait ExplorerTools
         $this->pinFilters = false;
     }
 
+    public function customize(int $index, string $title, int $rows): void
+    {
+        if (! isset($this->cards[$index])) {
+            return;
+        }
+        validator(compact('title', 'rows'), ['title' => 'string|max:60', 'rows' => 'in:3,5,8,12'])->validate();
+        $this->cards[$index]['title'] = trim($title);
+        $this->cards[$index]['rows'] = $rows;
+    }
+
     public function arrange(int $index, string $action, int $target = 0): void
     {
         if (! isset($this->cards[$index])) {
             return;
+        }
+        if ($action === 'duplicate' && count($this->cards) < 8) {
+            $copy = $this->cards[$index];
+            $copy['key'] = bin2hex(random_bytes(5));
+            array_splice($this->cards, $index + 1, 0, [$copy]);
         }
         if ($action === 'pin') {
             $this->cards[$index]['filters'] = $this->only(self::FILTERS);
@@ -311,7 +333,7 @@ trait ExplorerTools
             $query->whereRaw("$col is not null");
             $reports[] = $card['type'] === 'count' ? $query->count() :
                 $query->selectRaw("$col as label, count(*) as hits")->groupByRaw($col)
-                    ->orderByDesc('hits')->orderBy('label')->limit(8)->get();
+                    ->orderByDesc('hits')->orderBy('label')->limit($card['rows'] ?? 8)->get();
         }
 
         return $reports;

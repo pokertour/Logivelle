@@ -68,7 +68,7 @@ Press Tab to reach **Skip to content**. In the activity chart, move between time
 **On mobile**, tap the period to change the time window or **Filters** to edit a draft. Use **Add to query** for a country code, ASN or custom field. Tap **Apply** to update results, or swipe the sheet header down to discard edits. The three-dot menu opens dashboard tools. Language and theme are in the sidebar. [Mobile overview](docs/images/dashboard-mobile-fr.png) · [Filter sheet](docs/images/filters-mobile-fr.png)
 
 Start in **Overview** or open an application. Type in the search bar or select **Query guide** to try an example. Unpinned widgets, the main chart and results use the same event filters. Drag across the histogram to zoom, or focus a bucket and press Enter. Open a row to include (+) or exclude (−) a field. **Nearby events** shows up to three events on either side in ingestion order from that stream, ignoring the current filters.
-**Suggestions** sample the latest 60 accessible events for the selected application and stream, independently of the current time window and search. Type `level:` or start a field name. Use the arrow keys and Enter to complete it. Suggestions are limited to 48 fields with up to six sample values each. A missing suggestion does not mean the field is absent. The colored tokens show the current expression. An invalid expression returns no matches.
+**Suggestions** sample the latest 60 accessible events for the selected application and stream, independently of the current time window and search. Type `level:` or start a field name. Edit any term in place. Use the arrow keys and Enter or Tab to accept a highlighted suggestion. Up to 48 sampled fields plus aliases offer up to ten values each, ranked by frequency in that sample. A missing suggestion does not mean the field is absent. The colored tokens show the current expression. An invalid expression returns no matches.
 
 **Recent searches** keeps up to ten valid expressions confirmed with Enter or a value suggestion, separately for each user and application in the current session. Clear the list at any time. To keep filters across sessions, save a named view and use the star to move it to the top of your own list. Personal favorites never change the order for teammates.
 
@@ -87,7 +87,7 @@ Start in **Overview** or open an application. Type in the search bar or select *
 
 Use uppercase AND (also implied by spaces), OR and NOT. AND binds before OR. Use double quotes for spaces. Parentheses are not supported. Use `:` or `=` for exact field matches, `~` for substring matches, and `!=` or a leading minus to exclude. Numeric comparisons accept >, >=, < and <=. Queries are limited to 500 characters and 48 tokens. Built-in fields include id, level, env, request_id, release, stream, status (HTTP), state (incident), ip, user, category, parse_state, bytes and message.
 
-**Widget** adds a top-eight bar chart, table or count of events with a field. Type a field path or choose a suggestion from the current page. Click a value to narrow results. Drag a heading or use the arrows to reorder. The double arrow toggles full width. **Save view** stores the query, filters, period and up to eight widgets. Change the name to create a copy. Personal views are private. Application admins can share a view with that application's members. Copy the saved link from the chain icon. Never save credentials or confidential search terms. Shared queries are visible to all members.
+**Widget** adds a bar chart, table or count of events with a field. Type a field path or choose a suggestion from the current page. Click a value to narrow results. Drag a heading or use the arrows to reorder. Pick a width from 25% to 100%. Open **Edit widget** to set a title, duplicate the applied settings or choose a result limit for bars and tables. **Save view** stores the query, filters, period and up to eight widgets. Change the name to create a copy. Personal views are private. Application admins can share a view with that application's members. Copy the saved link from the chain icon. Never save credentials or confidential search terms. Shared queries are visible to all members.
 
 ### Searchable JSON fields
 
@@ -255,7 +255,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.43.1
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.44.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

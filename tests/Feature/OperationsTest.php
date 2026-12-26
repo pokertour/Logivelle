@@ -202,12 +202,15 @@ class OperationsTest extends TestCase
             ->set('search','level:info')->assertViewHas('charts',[1])->assertViewHas('stats',fn($s)=>$s->total===0)
             ->call('inspectCard',0)->assertSet('search','level:error')
             ->call('preset','Laravel')->assertSet('cards.1.field','level')
+            ->call('customize',1,'Top levels',3)->call('arrange',1,'duplicate')
+            ->assertSet('cards.2.title','Top levels')->call('customize',2,'More levels',12)
             ->set('viewName','Team')->set('shareView',true)->call('saveView')->call('favorite')
             ->assertViewHas('views',fn($v)=>$v->first()->starred==1);
         $reader=User::factory()->create();
         DB::table('members')->insert(['user_id'=>$reader->id,'project_id'=>1,'role'=>'reader']);
         $this->actingAs($reader);
         $readerView=Livewire::test(\App\Livewire\Console::class,['project'=>1])->call('openView',$console->get('viewId'))
+            ->assertSet('cards.1.rows',3)->assertSet('cards.2.rows',12)->assertSee('Top levels')
             ->assertViewHas('views',fn($v)=>$v->first()->starred==0)->assertViewHas('recentQueries',[])
             ->call('favorite')->assertViewHas('views',fn($v)=>$v->first()->starred==1);
         DB::table('members')->delete();

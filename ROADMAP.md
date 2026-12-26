@@ -71,3 +71,11 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] P26 · Ordered server-side stream routing, preview, copying, version history and per-rule counts (0.42.0)
 
 - [x] P27, P28, P30, P33 · Local routing suggestions, noise filters, historical simulation and event context (0.43.1)
+
+## P19 · Search assistance
+
+- [x] Complete a term at the cursor with scoped, frequency-ranked values and support numeric comparisons.
+
+## P20 · Dashboard editing
+
+- [x] Name and duplicate widgets, choose ranking limits, reorder and resize cards, and save layouts for application members.

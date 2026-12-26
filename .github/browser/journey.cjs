@@ -86,6 +86,30 @@ async function journey() {
                 await page.locator('.window-event').filter({hasText:'Retrying payment'}).click()
                 await page.locator('.log-drawer h2').filter({hasText:'Retrying payment'}).waitFor()
                 await page.getByRole('button',{name:'Back to results'}).click()
+                await page.goto('/')
+                const searchBox = page.locator('input[x-ref=query]')
+                await searchBox.click()
+                await searchBox.fill('level:er')
+                await page.locator('#query-options button').filter({hasText:'error'}).first().click()
+                assert.equal((await searchBox.inputValue()).trim(), 'level:"error"')
+                await page.locator('button.event').filter({hasText:'Retrying payment'}).first().waitFor({state:'hidden'})
+                await page.getByRole('button',{name:'Widget',exact:true}).click()
+                await page.getByRole('button',{name:'Add · 0/8'}).click()
+                const card = page.locator('.board article').first()
+                await card.getByRole('button',{name:'Edit widget'}).click()
+                await card.getByLabel('Widget title').fill('Checkout activity')
+                await card.getByLabel('Rows').selectOption('3')
+                await card.getByRole('button',{name:'Apply'}).click()
+                await card.getByText('Checkout activity',{exact:false}).first().waitFor()
+                await page.getByRole('button',{name:'Widget',exact:true}).click()
+                if (process.env.SHOTS) {
+                    for (const width of [1440,390]) {
+                        await page.setViewportSize({width,height:1000})
+                        await page.waitForTimeout(500)
+                        await page.screenshot({path:process.env.SHOTS+'/studio-'+width+'.png'})
+                    }
+                    await page.setViewportSize({width:1280,height:960})
+                }
                 await page.goto('/1/routing')
                 const panel = page.locator('.routing')
                 for (const name of ['Schedule','Errors','General']) {

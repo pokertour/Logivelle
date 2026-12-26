@@ -2,11 +2,12 @@
     @include('console.tv')
     <div class="search-line">
         <flux:icon.magnifying-glass class="size-5 shrink-0"/>
-        <div class="relative min-w-0 flex-1" x-data="queryAssist()" @click.outside="shown=false">
+        <div class="relative min-w-0 flex-1" wire:key="assist-{{ $appFilter }}-{{ $source }}" x-data="queryAssist()" @click.outside="shown=false">
             <input class="w-full" aria-label="{{ __('Advanced search') }}" x-ref="query" autocomplete="off" placeholder="level:error AND status:>=500" maxlength="500" wire:model.live.debounce.400ms="search"
                 role="combobox" aria-controls="query-options" :aria-expanded="shown && options.length>0"
                 :aria-activedescendant="active>=0?'match-'+active:null"
-                @focus="load()" @input="shown=true;update()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
+                @focus="load()" @click="shown=true;update()" @keyup.left="update()" @keyup.right="update()"
+                @keydown.tab="if(shown && options[active]){$event.preventDefault();accept(options[active])}" @input="shown=true;update()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
                 @keydown.enter.prevent="accept(shown?options[active]:null)" @keydown.escape.stop="shown=false" @blur="shown=false">
             <div class="query-options" role="listbox" id="query-options" x-ref="matches" x-cloak x-show="shown && options.length">
                 <template x-for="(opt,i) in options" :key="opt.text">
@@ -100,12 +101,13 @@
     @unless(\App\Explorer::valid($search))<p role="alert" class="health-warning caution">{{ __('Invalid query') }}</p>@endunless
     <div class="board" :inert="tv">
         @foreach($cards as $i=>$widget)
-            <article wire:key="widget-{{ $widget['key'] }}" class="data-sheet span-{{ $widget['width'] ?? ($widget['wide'] ? 4 : 2) }}" @dragover.prevent @drop.prevent="if(drag!==null)$wire.arrange(drag,'move',{{ $i }});drag=null">
+            <article x-data="{editing:false}" wire:key="widget-{{ $widget['key'] }}" class="data-sheet span-{{ $widget['width'] ?? ($widget['wide'] ? 4 : 2) }}" @dragover.prevent @drop.prevent="if(drag!==null)$wire.arrange(drag,'move',{{ $i }});drag=null">
                 <div class="sheet-heading">
-                    <b draggable="true" @dragstart="drag={{ $i }};$event.dataTransfer.setData('text/plain',String(drag))" @dragend="drag=null"><span x-show="!tv">⠿ </span>{{ $widget['field'] }}</b>
+                    <b class="min-w-0 wrap-anywhere" draggable="true" @dragstart="drag={{ $i }};$event.dataTransfer.setData('text/plain',String(drag))" @dragend="drag=null"><span x-show="!tv">⠿ </span>{{ ($widget['title'] ?? '') ?: $widget['field'] }}</b>
                     <div class="flex items-center gap-2">
                         @if($i)<button aria-label="{{ __('Move earlier') }} · {{ $widget['field'] }}" title="{{ __('Move earlier') }}" wire:click="arrange({{ $i }},'move',{{ $i-1 }})">←</button>@endif
                         @if(!$loop->last)<button aria-label="{{ __('Move later') }} · {{ $widget['field'] }}" title="{{ __('Move later') }}" wire:click="arrange({{ $i }},'move',{{ $i+1 }})">→</button>@endif
+                        <button aria-label="{{ __('Edit widget') }}" title="{{ __('Edit widget') }}" :aria-expanded="editing" @click="editing=!editing"><flux:icon.adjustments-horizontal class="size-4"/></button>
                         <select class="widget-width" aria-label="{{ __('Resize') }} · {{ $widget['field'] }}" wire:change="arrange({{ $i }},'width',Number($event.target.value))">
                             @foreach([1,2,3,4] as $span)<option value="{{ $span }}" @selected(($widget['width']??($widget['wide']?4:2))===$span)>{{ $span*25 }}%</option>@endforeach
                         </select>
@@ -114,6 +116,17 @@
                         <button aria-label="{{ __('Remove') }} · {{ $widget['field'] }}" title="{{ __('Remove') }}" wire:click="arrange({{ $i }},'remove')">×</button>
                     </div>
                 </div>
+                <form x-cloak x-show="editing && !tv" class="p-4 flex flex-wrap items-end gap-2" @submit.prevent="await $wire.customize({{ $i }},$refs.caption.value,Number($refs.rows.value)); editing=false">
+                    <label class="min-w-0 flex-1 basis-40">{{ __('Widget title') }}
+                        <input class="ctrl w-full" x-ref="caption" maxlength="60" placeholder="{{ $widget['field'] }}" value="{{ $widget['title'] ?? '' }}">
+                    </label>
+                    <label @class(['hidden'=>!in_array($widget['type'],['bars','table'])])>{{ __('Rows') }}
+                        <select class="ctrl" x-ref="rows">@foreach([3,5,8,12] as $n)<option @selected(($widget['rows']??8)===$n)>{{ $n }}</option>@endforeach</select>
+                    </label>
+                    <button class="btn primary">{{ __('Apply') }}</button>
+                    <button class="btn" type="button" wire:click="arrange({{ $i }},'duplicate')" @disabled(count($cards)>=8)>{{ __('Duplicate') }}</button>
+                </form>
+                @if(($widget['title'] ?? '') !== '')<small class="block px-4 pt-2 muted">{{ $widget['field'] }}</small>@endif
                 <div class="p-4 space-y-2">
                     @if(isset($widget['filters']))
                     <button class="btn max-w-full" wire:click="inspectCard({{ $i }})"><span class="truncate">{{ __('Pinned') }} · {{ $widget['filters']['search'] ?: __('All events') }} · {{ $widget['filters']['since'] }}</span> ↗</button>
