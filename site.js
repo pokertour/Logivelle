@@ -22,19 +22,20 @@ const captions = {
   neighbors:'Follow a retry and timeout in reception order while keeping the original search open.',
   studio:'Filter checkout errors by application and stream. Switching applications clears incompatible stream filters.',
   routing:'Test a mixed Docker log sample and change which rule takes priority.',
-  health:'Spot a missing scheduler heartbeat and check pending alerts and archive failures.',
+  health:'Track local disk capacity, pending alerts and scheduler health.',
   rules:'Group incidents, schedule maintenance and test rules against retained logs.',
   deliveries:'Set quiet hours and inspect the last 50 personal delivery attempts.',
   storage:'Review stored bytes by codec and optionally convert existing archives.',
+  volumes:'Search five compressed blocks at a time and inspect the matching events.',
   transfer:"Copy stream settings and restore a verified SQLite snapshot to a new file.",
-  agents:'Check agent versions, connections and queued logs by host.'
+  agents:'Check permissions, parser suggestions and line metadata before linking a source.'
 }
 const buttons = document.querySelectorAll('.views button')
 const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0460'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0470'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -42,9 +43,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0460'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0470'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0460'
+  img.src = 'assets/'+image+'.png?v=0470'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
