@@ -259,16 +259,62 @@ class Workspace extends Component
         $this->dispatch('toast', message: __('Saved'));
     }
 
+    public string $archiveTerm = '';
+
+    #[Locked]
+    public array $archiveResults = [];
+
+    public function searchArchive(bool $older = false): void
+    {
+        $application = $this->application();
+        abort_unless($this->tab === 'volume' && !$application->deleting, 403);
+        $this->validate(['archiveTerm' => 'required|string|min:3|max:120']);
+        $term = trim($this->archiveTerm);
+        if (mb_strlen($term) < 3) {
+            $this->addError('archiveTerm', __('Enter at least three characters.'));
+            return;
+        }
+        $cursor = $older && ($this->archiveResults['term'] ?? '') === $term ? ($this->archiveResults['next'] ?? null) : null;
+        $blocks = DB::table('log_blocks as b')->join('streams as s','s.id','b.stream_id')
+            ->where('s.project_id',$this->project)->where('s.deleting',false)->where('b.ready',true)
+            ->when($cursor,fn($q)=>$q->where('b.id','<',$cursor))
+            ->orderByDesc('b.id')->limit(6)->pluck('b.id');
+        $hits = [];
+        $failed = 0;
+        $checked = 0;
+        foreach ($blocks->take(5) as $id) {
+            try {
+                $block = DB::table('log_blocks')->whereIn('stream_id',$this->streams()->where('deleting',false)->select('id'))->find($id);
+                if (!$block) continue;
+                $payloads = json_decode(Archive::decoded($block),true,512,JSON_THROW_ON_ERROR);
+                unset($block);
+                $matches = [];
+                foreach ($payloads as $event => $payload) {
+                    if (mb_stripos($payload,$term) !== false) $matches[] = $event;
+                }
+                unset($payloads);
+                $checked++;
+                if ($matches && count($hits) < 50) {
+                    $rows = Operations::events($this->project)->where('e.block_id',$id)->where('s.deleting',false)
+                        ->whereIn('e.id',$matches)->orderByDesc('e.id')->limit(50-count($hits))
+                        ->get(['e.id','e.received','e.level','s.name as stream']);
+                    foreach ($rows as $row) $hits[] = (array)$row;
+                }
+            } catch (\Throwable) {
+                $failed++;
+            }
+        }
+        $this->archiveResults = compact('term','hits','failed','checked') + ['next'=>$blocks->count()>5?$blocks[4]:null];
+    }
+
     private function volume()
     {
         $stats = Archive::stats($this->project);
-        $streams = Operations::events($this->project)->groupBy('s.id', 's.name')
-            ->selectRaw('s.id,s.name,count(*) as amount,sum(e.wire_bytes) as volume,sum(case when e.block_id is null then e.json_bytes else 0 end) as pending')
-            ->orderByDesc('volume')->get();
+        $streams = Operations::volumeByStream($this->project);
         $blocks = DB::table('log_blocks')->whereIn('stream_id', $this->streams()->select('id'))
             ->whereExists(fn ($q) => $q->from('events')->whereColumn('events.block_id', 'log_blocks.id'))
             ->groupBy('stream_id')->selectRaw('stream_id,sum(bytes) as bytes')->pluck('bytes', 'stream_id');
-        $daily = Operations::events($this->project)->where('e.received', '>=', now()->subDays(7))->sum('e.wire_bytes') / 7;
+        $daily = $streams->sum('weekly') / 7;
 
         return compact('stats', 'streams', 'blocks', 'daily');
     }

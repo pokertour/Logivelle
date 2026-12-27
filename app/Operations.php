@@ -34,6 +34,33 @@ class Operations
             ->join('streams as s', 's.id', '=', 'i.stream_id')->where('s.project_id', $project);
     }
 
+    public static function intervals($recent, \Carbon\CarbonImmutable $start, int $width)
+    {
+        $epoch = match (DB::getDriverName()) {
+            'sqlite' => "cast(strftime('%s', e.received) as integer)",
+            'pgsql' => 'extract(epoch from e.received)',
+            default => "timestampdiff(second, '1970-01-01', e.received)",
+        };
+        $bucket = DB::getDriverName() === 'sqlite'
+            ? "cast(($epoch - {$start->timestamp}) / $width as integer)"
+            : "floor(($epoch - {$start->timestamp}) / $width)";
+        return (clone $recent)->selectRaw("$bucket as slot,
+            sum(case when e.level in ('debug','info','notice') then 1 else 0 end) as informational,
+            sum(case when e.level='warning' then 1 else 0 end) as warnings,
+            count(*) as amount,
+            count(distinct case when i.severity>=p.incident_rank then i.id end) as groups_seen,
+            count(distinct case when i.severity>=p.incident_rank and i.status in ('open','working','waiting') then i.id end) as pending")
+            ->groupByRaw($bucket)->get();
+    }
+
+    public static function volumeByStream(int $project)
+    {
+        return self::events($project)->groupBy('s.id', 's.name')
+            ->selectRaw('s.id,s.name,count(*) as amount,sum(e.wire_bytes) as volume,sum(case when e.block_id is null then e.json_bytes else 0 end) as pending,
+                sum(case when e.received >= ? then e.wire_bytes else 0 end) as weekly', [now()->subDays(7)])
+            ->orderByDesc('volume')->get();
+    }
+
     public static function dashboardStats($query): object
     {
         return $query->selectRaw("count(*) total, count(distinct case when i.severity>=p.incident_rank then i.id end) groups_count, count(distinct case when i.severity>=p.incident_rank and i.status in ('open','working','waiting') then i.id end) pending, count(case when e.level in ('error','critical','alert','emergency') then 1 end) as errors")->first();

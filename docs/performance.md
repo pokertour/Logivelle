@@ -134,3 +134,27 @@ Run in a disposable checkout with sufficient RAM for the SQLite database and ind
 One synthetic issue, short messages and empty payloads. Direct bulk SQL seeding bypasses ingestion. Each count is checked four times. The table shows the median of the final three warm runs. The indexed expression matches 10% of rows and the substring matches all rows. Latency includes the count query only. Narrow the time window and add indexed filters before broad text searches. Measure disk persistence, concurrent users, archive work and network overhead separately on representative hardware.
 
 A separate controller ingestion run with `php -d memory_limit=512M benchmarks/ingest.php 100000` accepted 100,000 events in 107.17 s (933 events/s, 38.6 MiB SQLite pages, 109.7 MiB peak RSS). Browser tests shared the host during part of the run. The million and ten-million checkpoints above measure search only.
+
+## 0.47 measurements
+
+Run the following on an isolated Linux test machine. Choose an available CPU for taskset.
+
+    APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array QUEUE_CONNECTION=sync taskset -c 0 php -d memory_limit=128M benchmarks/readiness.php --small
+
+The reduced run limits SQLite heap to 350 MB and stops at one million rows. PHP's own memory limit is separate. With the migrated schema and one CPU, one million synthetic rows occupied 241.4 MiB of SQLite pages. The process peaked at 379.5 MiB RSS. The warning plus 429 count took 21.96 ms and the full message substring count took 671.66 ms. This excludes the HTTP server, background jobs and concurrent ingestion. It does not certify a 512 MiB deployment.
+
+For the larger index experiment use a machine with at least 8 GiB of RAM.
+
+    python3 benchmarks/scale.py --millions 100
+
+SQLite 3.53.1 in memory, five columns, integer times, one composite index. The last 100,000 rows contained 1,000 matches at each checkpoint. Times are medians after a warm-up. The indexed form supplies the full list of levels to use the leading index column.
+
+| Rows | Table and index bytes | HTTP 500 scan | HTTP 500 indexed | HTTP ≥500 indexed |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | 47,800,320 | 66.916 ms | 0.034 ms | 0.451 ms |
+| 10,000,000 | 473,505,792 | 526.441 ms | 0.035 ms | 6.829 ms |
+| 100,000,000 | 4,962,222,080 | 5,501.852 ms | 0.065 ms | 94.928 ms |
+
+These numbers do not include full payloads, network access, joins or UI rendering. Dashboard charts now share a single grouped SQL query for severity and incident trends. Volume reporting calculates seven-day input in the per-stream aggregation. Both changes use portable SQL. PostgreSQL and MariaDB timings require a separate workload.
+
+**Administration → Instance health** estimates days to local disk exhaustion from net free-space change over the last one to seven days. The scheduler records hourly observations in cache. It needs 24 hours of history on the same host and filesystem and a decrease in free space. A flat or increasing trend shows no estimate. SQLite uses its database directory. Other installations measure the application storage directory. External archives and remote database volumes require independent monitoring.

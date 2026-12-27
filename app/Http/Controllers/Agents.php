@@ -146,6 +146,6 @@ class Agents
             }
         }
 
-        return ['diagnostic_receipt'=>$receipt,'runtime_settings'=>array_intersect_key(AgentSettings::current($agent),array_flip(['values','revision'])),'job' => $job, 'agent' => $agent->id, 'routes' => DB::table('agent_routes')->where('agent_id', $agent->id)->get(['id', 'source', 'enabled', 'generation', 'probe', 'channel', 'history'])];
+        return ['preview'=>\App\SourcePreview::sync($request,$agent->id),'diagnostic_receipt'=>$receipt,'runtime_settings'=>array_intersect_key(AgentSettings::current($agent),array_flip(['values','revision'])),'job' => $job, 'agent' => $agent->id, 'routes' => DB::table('agent_routes')->where('agent_id', $agent->id)->get(['id', 'source', 'enabled', 'generation', 'probe', 'channel', 'history'])];
     }
 }

@@ -15,8 +15,10 @@ Artisan::call('migrate', ['--force' => true]);
 DB::table('projects')->insert(['name' => 'demo', 'quota' => 2000000]);
 DB::table('streams')->insert(['name' => 'demo', 'project_id' => 1, 'digest' => hash('sha256', 'demo')]);
 DB::table('issues')->insert(['stream_id' => 1, 'fingerprint' => 'sample']);
-DB::statement('PRAGMA hard_heap_limit=6200000000');
+$small = in_array('--small', $argv, true);
+DB::statement('PRAGMA hard_heap_limit='.($small ? 350000000 : 6200000000));
 foreach ([100000, 1000000, 10000000] as $target) {
+    if ($small && $target > 1000000) break;
     $start = hrtime(true);
     $prior = DB::table('events')->count();
     for ($offset = $prior; $offset < $target; $offset += 10000) {
@@ -41,4 +43,7 @@ foreach ([100000, 1000000, 10000000] as $target) {
         sort($times);
         printf("%s %.2f ms\n", $expression, $times[1]);
     }
+}
+if (PHP_OS_FAMILY === 'Linux') {
+    printf("Peak process RSS %.1f MiB\n", getrusage()['ru_maxrss']/1024);
 }

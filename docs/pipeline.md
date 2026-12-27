@@ -131,3 +131,11 @@ The Docker image includes the Zstandard CLI. On a manual install, install `/usr/
 ### Rollback
 
 A stopped batch can leave both formats in use. To reverse it, select gzip and enable conversion again. Before deploying a gzip-only version, stop ingestion, finish conversion for every application, run cleanup with `php artisan logivelle:compact` and verify no Zstandard rows remain in log_blocks. The migration refuses rollback if any remain. Restore backups containing Zstandard with version 0.32.2 or later and the decoder installed.
+
+## Search compressed payloads
+
+![Archive search in Storage volume](images/volumes.png)
+
+Open **Storage volume**, enter at least three characters and search. Logivelle reads five retained blocks in descending block ID order per request and checks their integrity before decompression. Matching is a case-insensitive substring of the stored JSON, including field names and JSON escapes. Up to 50 matching event IDs appear per scan. Open an ID for details. **Scan older blocks** continues with the next five blocks. Missing or damaged blocks are counted separately. Archived blocks can be created out of event order during repacking.
+
+This can incur remote storage reads. Use the indexed explorer first for routine queries and pending events. Expired events are excluded even when the underlying block still exists.

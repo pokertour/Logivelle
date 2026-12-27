@@ -58,3 +58,19 @@ $saved = $stats->packed ? 100 * (1 - $stats->compressed / $stats->packed) : null
         <p class="sheet-note">{{ __('Based on retained input over seven days. Excludes database overhead and future deletions. Short retention can underestimate traffic.') }}</p>
     </section>
 </div>
+<section class="card space-y-3">
+    <h2><flux:icon.magnifying-glass class="cue green"/>{{ __('Search compressed payloads') }}</h2>
+    <p class="muted">{{ __('Search stored JSON in five archive blocks at a time, newest blocks first. Shows up to 50 matching event IDs per scan.') }}</p>
+    <form wire:submit="searchArchive" class="flex flex-wrap gap-2">
+        <input type="search" class="ctrl grow min-w-0" wire:model="archiveTerm" minlength="3" maxlength="120" required aria-label="{{ __('Archive text') }}" placeholder="{{ __('Archive text') }}">
+        <button class="btn primary" wire:loading.attr="disabled">{{ __('Search') }}</button>
+    </form>
+    @error('archiveTerm')<p role="alert">{{ $message }}</p>@enderror
+    @if($archiveResults)
+        <p>{{ $archiveResults['term'] }} · {{ __('Blocks checked') }} {{ $archiveResults['checked'] }} · {{ __('Unreadable') }} {{ $archiveResults['failed'] }}</p>
+        @forelse($archiveResults['hits'] as $hit)
+        <x-link class="nav flex-wrap" :href="'/'.$project.'?detail='.$hit['id']">#{{ $hit['id'] }} · {{ $hit['stream'] }} · {{ $hit['level'] }} · {{ $hit['received'] }} UTC</x-link>
+        @empty<p class="muted">{{ __('No matches in the checked blocks.') }}</p>@endforelse
+        @if($archiveResults['next'])<button class="btn" wire:click="searchArchive(true)" wire:loading.attr="disabled">{{ __('Scan older blocks') }}</button>@endif
+    @endif
+</section>

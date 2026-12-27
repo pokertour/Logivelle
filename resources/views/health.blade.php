@@ -27,6 +27,11 @@
             </dl>
         </section>
     @endforeach
+    <div class="data-sheet">
+        <div class="sheet-heading"><h2><flux:icon.circle-stack class="cue blue"/>{{ __('Estimated local space remaining') }}</h2>
+            <b>{{ $remaining===null?'—':$remaining.' '.__('days') }}</b></div>
+        <p class="sheet-note">{{ __('Based on local free space over 1–7 days. Requires a net decrease and 24 hours of history. Excludes remote databases and storage.') }}</p>
+    </div>
     <section class="data-sheet">
         <div class="sheet-heading"><h2><flux:icon.globe-alt class="cue blue"/><span>{{ __('Unassigned requests') }} <span class="whitespace-nowrap muted">· 24 h</span></span></h2><span class="muted">{{ $counts->sum() }}</span></div>
         <div class="sheet-note"><x-http-counts :counts="$counts"/></div>

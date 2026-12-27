@@ -111,6 +111,7 @@ Route::post('profile/dashboard',function(Request $request){
 Route::middleware('auth')->group(function () {
     Route::view('/admin/agents', 'panel', ['screen'=>'agents']);
     Route::post('/admin/agents', [App\Http\Controllers\Agents::class, 'save'])->middleware('throttle:60,1,agents');
+    Route::post('/admin/agents/{agent}/preview', \App\SourcePreview::class)->whereNumber('agent')->middleware('throttle:50,1,preview');
 });
 
 Route::middleware('auth')->group(function () {

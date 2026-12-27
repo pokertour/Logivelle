@@ -134,10 +134,36 @@ async function journey() {
                 await page.locator('.mailbox h2').filter({hasText:'Delivery history'}).waitFor()
                 await page.locator('.mail-toolbar .tabs button').last().click()
                 await page.locator('.mail-toolbar .tabs button:last-child[aria-pressed=true]').waitFor()
+                const sync = async preview=>{
+                    const resp=await page.request.post('/api/v1/agents/sync',{headers:{Authorization:'Bearer '+process.env.BROWSER_AGENT},
+                        data:{version:'0.16.1',queued:0,dropped:0,sources:['docker:gateway'],
+                            catalog:[{source:'docker:gateway',kind:'docker',name:'gateway',image:'nginx:stable',project:'Browser checkout',state:'running'}],preview}})
+                    assert.ok(resp.ok())
+                    return resp.json()
+                }
+                await sync()
                 await page.goto('/admin/health')
                 await page.locator('.admin-sections>button').click()
                 await page.locator('#admin-sections a[href="/admin/agents"]').click()
                 await page.waitForURL('**/admin/agents')
+                await page.locator('.agent-row summary').first().click()
+                await page.locator('.catalog-link').first().click()
+                const assign=page.locator('.source-catalog dialog[open]')
+                await page.waitForFunction(()=>document.querySelector('.source-catalog dialog[open] [name=preset]')?.value==='nginx')
+                assert.equal(await assign.locator('[name=project]').inputValue(),'1')
+                const sent=page.waitForResponse(r=>r.url().endsWith('/agents/1/preview'))
+                await assign.getByText('Check source and preview').click()
+                assert.ok((await sent).ok())
+                const job=(await sync()).preview
+                assert.equal(job.source,'docker:gateway')
+                await sync({id:job.id,status:'ok',duplicate:false,lines:[{format:'nginx',level:'info',bytes:192},{format:'nginx',level:'warning',bytes:210}]})
+                await assign.getByText('nginx · info · 192 B').waitFor()
+                if(process.env.SHOTS) for(const width of [1440,390]){
+                    await page.setViewportSize({width,height:1024})
+                    await page.waitForTimeout(300)
+                    await page.screenshot({path:process.env.SHOTS+'/agents-'+width+'.png'})
+                }
+                await page.keyboard.press('Escape')
                 await page.goto('/1/settings')
                 await page.getByRole('button',{name:'Add stream',exact:true}).click()
                 await page.locator('dialog.stream-editor[open]').waitFor()
@@ -310,6 +336,8 @@ async function journey() {
                     await page.setViewportSize({width,height:900})
                     await page.evaluate(()=>document.fonts.ready.then(()=>true))
                     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,lang+' '+path+' '+width)
+                    if (process.env.SHOTS && lang==='en' && path==='/1/ops/volume' && width!==320)
+                        await page.screenshot({path:process.env.SHOTS+'/volumes-'+width+'.png',fullPage:true})
                     if (process.env.SHOTS && lang==='en' && path==='/admin/health' && width!==320)
                         await page.screenshot({path:process.env.SHOTS+'/health-'+width+'.png'})
                 }

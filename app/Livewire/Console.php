@@ -443,35 +443,18 @@ class Console extends Component
             }
         }
         $width = max(1, (int) ceil(($end->timestamp - $start->timestamp + 1) / 24));
-        $epoch = match (DB::getDriverName()) {
-            'sqlite' => "cast(strftime('%s', e.received) as integer)",
-            'pgsql' => 'extract(epoch from e.received)',
-            default => "timestampdiff(second, '1970-01-01', e.received)",
-        };
-        $bucket = DB::getDriverName() === 'sqlite'
-            ? "cast(($epoch - {$start->timestamp}) / $width as integer)"
-            : "floor(($epoch - {$start->timestamp}) / $width)";
         $series = array_fill(0, 24, [0,0,0]);
         $ticks = [];
         foreach ($series as $i => $_) {
             $ticks[] = $start->addSeconds($i * $width)->format($width < 60 ? 'H:i:s' : ($width < 3600 ? 'H:i' : 'm-d H:i'));
         }
-        foreach ((clone $recent)->selectRaw("$bucket as bucket, e.level, count(*) as amount")->groupByRaw("$bucket, e.level")->get() as $row) {
-            $index = match ($row->level) {
-                'warning' => 1,
-                'debug','info','notice' => 0,
-                default => 2,
-            };
-            $series[(int) $row->bucket][$index] += $row->amount;
-        }
         $trends = [1=>array_fill(0,24,0), 2=>array_fill(0,24,0)];
-        if (!$this->showSettings) {
-            foreach ((clone $recent)->whereColumn('i.severity','>=','p.incident_rank')
-                ->selectRaw("$bucket as slot, count(distinct i.id) as groups_seen, count(distinct case when i.status in ('open','working','waiting') then i.id end) as pending")
-                ->groupByRaw($bucket)->get() as $group) {
-                $trends[1][(int)$group->slot] = $group->groups_seen;
-                $trends[2][(int)$group->slot] = $group->pending;
-            }
+        $intervals = Operations::intervals($recent, $start, $width);
+        foreach ($intervals as $group) {
+            $slot = (int) $group->slot;
+            $series[$slot] = [(int) $group->informational, (int) $group->warnings, $group->amount-$group->informational-$group->warnings];
+            $trends[1][$slot] = $group->groups_seen;
+            $trends[2][$slot] = $group->pending;
         }
         $stats = Operations::dashboardStats(clone $recent);
         $previous = null;

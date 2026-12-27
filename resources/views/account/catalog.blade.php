@@ -9,6 +9,7 @@ $available = collect(array_unique([...$inventory, ...$hidden]))->diff($rules->pl
             'local-syslog', 'syslog' => 'syslog', default => 'other',
         };
         return [
+            'image'=>$item['image']??'', 'project'=>$item['project']??'',
             'source' => $source, 'kind' => $kind, 'name' => $item['name'] ?? $source,
             'ignored' => in_array($source, $hidden, true),
             'info' => implode(' · ', array_filter([$item['project'] ?? '', $item['image'] ?? '', $item['state'] ?? ''])),
@@ -17,7 +18,7 @@ $available = collect(array_unique([...$inventory, ...$hidden]))->diff($rules->pl
 $types = ['docker'=>'Docker','journald'=>'Journald','syslog'=>'Syslog','file'=>__('Files'),'other'=>__('Other')];
 @endphp
 @if($available->isNotEmpty())
-<section class="source-catalog" wire:key="catalog-{{ $agent->id }}" data-inventory="{{ $available->toJson() }}"
+<section class="source-catalog" data-preview="/admin/agents/{{ $agent->id }}/preview" wire:key="catalog-{{ $agent->id }}" data-inventory="{{ $available->toJson() }}"
     x-data="sourceCatalog()" @agents-refreshed.window="reload()">
 <div wire:ignore>
 <div class="catalog-head">
@@ -72,12 +73,27 @@ $types = ['docker'=>'Docker','journald'=>'Journald','syslog'=>'Syslog','file'=>_
 <dialog class="confirm-box" wire:ignore.self x-ref="assign">
 <form data-panel-form method="post" class="space-y-4 p-5" @submit="$refs.assign.close()">@csrf
 <h2 class="break-all" x-text="source"></h2>
+<div class="space-y-2">
+<p class="muted">{{ __('Suggested parser') }} · <b x-text="suggested"></b> · {{ __('Verify the application and format before linking.') }}</p>
+@if(version_compare($agent->version??'0','0.16.0','>='))
+<button type="button" class="btn" :disabled="checking" @click="inspect()" x-show="['file','journald','docker'].includes(kind)">{{ __('Check source and preview') }}</button>
+<small class="muted">{{ __('Last three lines, metadata only. Messages stay on the host.') }}</small>
+<p x-show="checking">{{ __('Waiting for agent sync') }}</p>
+<template x-if="sample"><div class="space-y-2">
+<p x-text="(@js(['ok'=>__('Readable'),'denied'=>__('Permission denied'),'unavailable'=>__('Check agent connectivity, permissions or a pending preview.'),'missing'=>__('Source unavailable')]))[sample.status]"></p>
+<strong class="text-amber-500" x-show="sample.duplicate">{{ __('Already collected under another alias') }}</strong>
+<template x-for="(line,index) in sample.lines||[]" :key="index"><button type="button" class="btn" @click="preset=line.format" :disabled="target!=='new'" x-text="line.format+' · '+line.level+' · '+line.bytes+' B'"></button></template>
+</div></template>
+@else
+<small>{{ __('Preview requires agent 0.16 or later.') }}</small>
+@endif
+</div>
 <input type="hidden" name="agent" value="{{ $agent->id }}"><input type="hidden" name="source" :value="source"><input type="hidden" name="action" value="route">
 <label>{{ __('Destination stream') }}<select class="ctrl w-full" name="stream_id" x-model="target"><option value="new">{{ __('Create stream') }}</option>
 @foreach($streams as $stream)<option value="{{ $stream->id }}">{{ $stream->project }} / {{ $stream->name }}</option>@endforeach
 </select></label>
 <fieldset x-show="target==='new'" :disabled="target!=='new'" class="space-y-3">
-<label>Application<select name="project" class="ctrl w-full" required><option value="">—</option>
+<label>Application<select x-model="project" name="project" class="ctrl w-full" required><option value="">—</option>
 @foreach($projects as $id=>$title)
 @if(!$agent->dedicated_to || $id==$agent->dedicated_to)<option value="{{ $id }}">{{ $title }}</option>@endif
 @endforeach

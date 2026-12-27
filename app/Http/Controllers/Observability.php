@@ -19,7 +19,7 @@ class Observability
         $start = hrtime(true);
         DB::select('select 1');
         $ping = round((hrtime(true) - $start) / 1e6, 2);
-        $path = DB::getDriverName() === 'sqlite' ? dirname(DB::connection()->getDatabaseName()) : storage_path();
+        $path = \App\DiskTrend::path();
         $disk = @disk_free_space($path);
         $load = function_exists('sys_getloadavg') ? sys_getloadavg() : false;
         $ram = @file_get_contents('/sys/fs/cgroup/memory.current');
@@ -37,7 +37,8 @@ class Observability
         ];
         $counts = $this->counts()->where('stream_id', 0)->groupBy('status')->selectRaw('status,sum(hits) as hits')->pluck('hits', 'status');
 
-        return view('health', compact('metrics', 'last', 'counts'));
+        $remaining = $disk === false ? null : \App\DiskTrend::days($disk);
+        return view('health', compact('remaining','metrics', 'last', 'counts'));
     }
 
     public function diagnostics(int $project)

@@ -91,3 +91,9 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] Shared appearance controls, dashboard trends and activity calendar, log grouping and JSON inspection.
 - [x] Compact navigation, application pins and icons, recent global searches, expanded map and incident timeline.
 - [x] Per-application Pulse and optional read-only MCP aggregates.
+
+## P35 and P36 · Agent setup and storage (0.47)
+
+- [x] Suggest application and parser, verify local inputs and flag overlapping aliases before association.
+- [x] Rehearse SQLite index queries at 1, 10 and 100 million synthetic rows, consolidate dashboard aggregates, add local disk projections and scoped archive search.
+- [ ] Verify sustainable ingestion on a full 512 MiB installation and measure PostgreSQL and MariaDB at production scale.

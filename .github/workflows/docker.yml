@@ -134,6 +134,7 @@ jobs:
                 Cache::put("compose-smoke", "ready", 60);
                 if (Cache::pull("compose-smoke") !== "ready") exit(3);
                 echo $driver, " ", $store, PHP_EOL;'
+              docker compose exec -T -u www-data app php < .github/aggregate-smoke.php
               docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
             done
             bash .github/recovery-guide.sh "$engine"

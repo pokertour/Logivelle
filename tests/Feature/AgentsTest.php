@@ -44,4 +44,26 @@ class AgentsTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/admin/agents')->assertForbidden();
         $this->assertDatabaseCount('events',1);
     }
+
+    public function test_source_preview_is_bounded_and_admin_only(): void
+    {
+        $this->withoutVite()->actingAs(User::factory()->create(['admin'=>true]));
+        $this->post('/admin/agents',['action'=>'create','name'=>'preview-host'])->assertRedirect();
+        DB::table('agents')->update(['enroll_until'=>null]);
+        $token=decrypt(session('agent_key'));
+        $sync='/api/v1/agents/sync';
+        $data=['version'=>'0.16.1','queued'=>0,'dropped'=>0,'sources'=>['docker:web'],'catalog'=>[['source'=>'docker:web','name'=>'web','kind'=>'docker','image'=>'nginx:stable']]];
+        $this->withToken($token)->postJson($sync,$data)->assertOk();
+        $url='/admin/agents/1/preview';
+        $this->postJson($url,['source'=>'file:/etc/passwd'])->assertConflict();
+        $ticket=$this->postJson($url,['source'=>'docker:web'])->assertOk()->json('ticket');
+        $this->withToken($token)->postJson($sync,$data)->assertJsonPath('preview.id',$ticket);
+        $data['preview']=['id'=>$ticket,'duplicate'=>true,'status'=>'ok','lines'=>[['format'=>'nginx','level'=>'info','bytes'=>75,'text'=>'no raw samples']]];
+        $this->withToken($token)->postJson($sync,$data)->assertUnprocessable();
+        unset($data['preview']['lines'][0]['text']);
+        $this->withToken($token)->postJson($sync,$data)->assertOk();
+        $this->postJson($url,compact('ticket'))->assertJsonPath('lines.0.bytes',75);
+        $this->assertDatabaseCount('agent_routes',0);
+        $this->actingAs(User::factory()->create(['admin'=>false]))->postJson($url,compact('ticket'))->assertForbidden();
+    }
 }

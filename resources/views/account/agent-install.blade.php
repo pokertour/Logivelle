@@ -4,7 +4,7 @@ set -eu
 umask 077
 mkdir logivelle-install
 cd logivelle-install
-base=https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.15.1
+base=https://raw.githubusercontent.com/pokertour/Logivelle-Agent/v0.16.1
 wget -O install.sh "$base/install.sh"
 sh install.sh --prepare __URL__
 read -rsp "Agent key: " key </dev/tty

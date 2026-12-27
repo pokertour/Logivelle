@@ -151,3 +151,7 @@ The PHP and Laravel SDKs send existing ingestion events. They add no MCP tools o
 ## Pulse and visual preferences
 
 Pass optional boolean `include_pulse: true` to `detect_anomalies` with integer `application_id`. The additional `pulse` snapshot contains application name, UTC time, event, incident and error totals for 60 seconds, active stream count, recently seen agent count and up to 12 stream aggregates. It uses live application membership and the existing MCP privacy gate. It exposes no host credentials or raw payloads. Themes, pins, recent queries and layout controls stay local to the UI. Calendar and chart rendering use existing event data and do not require new permissions.
+
+## Source checks, capacity and archive lookup (0.47)
+
+No new MCP scope is granted. Reading a previously unassigned source requires an explicit, audited instance administrator request, so the preview is unavailable to MCP. The local disk forecast is instance-level information. Archive text search can reveal matches in non-indexed content and remains interactive only. Existing `archive_usage` returns storage aggregates, not raw archive reads. Existing explorer tools use their current application and privacy checks.

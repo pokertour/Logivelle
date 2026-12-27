@@ -158,3 +158,4 @@ Artisan::command('logivelle:doctor {--bootstrap : Skip administrator and schedul
 })->purpose('Check production readiness without printing credentials');
 
 Schedule::call(fn () => \App\LogReview::tick())->name("log-replay")->everyMinute()->withoutOverlapping(10);
+Schedule::call(fn () => \App\DiskTrend::record())->name('disk-trend')->hourly();

@@ -2,6 +2,38 @@
 export const sourceCatalog = () => ({
     q: '', hidden: false, filter: '', page: 1, size: 8, rows: [],
     source: '', kind: '', label: '', target: 'new', preset: 'auto',
+    sample:null, checking:false, attempt:0, suggested:'', project:'',
+    async inspect() {
+        const run=++this.attempt
+        const send=async body=>{
+            const response=await fetch(this.$root.dataset.preview,{
+                method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json',
+                'X-CSRF-TOKEN':this.$refs.assign.querySelector('[name=_token]').value},body:JSON.stringify(body)
+            })
+            if(!response.ok) throw new Error()
+            return response.json()
+        }
+        this.checking=true
+        this.sample=null
+        try {
+            const {ticket}=await send({source:this.source})
+            for(let i=0;i<32;i++){
+                await new Promise(resolve=>setTimeout(resolve,3000))
+                if(run!==this.attempt || !this.$refs.assign.open)return
+                const data=await send({ticket})
+                if(run!==this.attempt)return
+                if(data.status!=='pending'){
+                    this.sample=data
+                    return
+                }
+            }
+            throw new Error()
+        }catch{
+            if(run===this.attempt)this.sample={status:'unavailable'}
+        }finally{
+            if(run===this.attempt)this.checking=false
+        }
+    },
     init() {
         this.reload()
         this.$watch('page', () => {
@@ -36,14 +68,23 @@ export const sourceCatalog = () => ({
     switchTab(ignored) { this.hidden = ignored; this.resetFilters() },
     assignSource(row) {
         this.$refs.assign.querySelector('form').reset()
+        this.attempt++
+        this.checking=false
+        this.sample=null
         this.source = row.source
         this.kind = row.kind
         this.label = row.name.slice(0, 80)
         this.target = 'new'
-        this.preset = row.kind === 'journald' ? 'syslog'
+        const image=(row.image||'').split('@')[0].split('/').pop().split(':')[0].toLowerCase()
+        const projects=Array.from(this.$refs.assign.querySelector('[name=project]').options).filter(o=>o.value)
+        const match=projects.filter(o=>[row.project,image].filter(Boolean).some(value=>value.toLowerCase()===o.textContent.trim().toLowerCase()))
+        this.project=match.length===1?match[0].value:''
+        const presets={nginx:'nginx','nginx-unprivileged':'nginx',httpd:'apache',apache:'apache',laravel:'laravel',node:'node',python:'python',php:'php'}
+        this.preset=row.kind==='journald'?'syslog':row.kind==='docker' && Object.hasOwn(presets,image)?presets[image]
             : /nginx.*access/i.test(row.name) ? 'nginx'
             : /apache.*access/i.test(row.name) ? 'apache'
-            : /laravel/i.test(row.name) ? 'laravel' : 'auto'
+            : /laravel/i.test(row.name) ? 'laravel' : /\.jsonl$/i.test(row.name)?'json':'auto'
+        this.suggested=this.preset
         this.$refs.assign.showModal()
     },
 })

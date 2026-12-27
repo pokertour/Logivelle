@@ -345,4 +345,20 @@ class OperationsTest extends TestCase
         \App\Alerts::queue(1,true,5);
         $this->assertDatabaseCount('deliveries',0);
     }
+
+    public function test_archive_search_and_disk_trend(): void
+    {
+        $this->event('Archive proof');
+        $this->event('Archive proof',2);
+        $this->assertSame(0,\App\Archive::compact());
+        $component=Livewire::test(Workspace::class,['project'=>1,'tab'=>'volume'])
+            ->set('archiveTerm','archive proof')->call('searchArchive')
+            ->assertSet('archiveResults.checked',1)->assertSet('archiveResults.hits.0.id',1);
+        $this->assertCount(1,$component->get('archiveResults')['hits']);
+        DB::table('log_blocks')->update(['checksum'=>str_repeat('0',64)]);
+        $component->call('searchArchive')->assertSet('archiveResults.failed',1)->assertSet('archiveResults.hits',[]);
+        $this->assertSame(9.0,\App\DiskTrend::estimate([0=>1000],900,86400));
+        $this->assertNull(\App\DiskTrend::estimate([0=>1000],900,86399));
+        $this->assertNull(\App\DiskTrend::estimate([0=>1000],1000,86400));
+    }
 }

@@ -36,3 +36,18 @@ test('combine type and multi-word search without leaking ignored results', () =>
     catalog.resetFilters()
     assert.equal(catalog.results.length, 2)
 })
+
+test('suggest a parser by image and never guess between two applications', () => {
+    const catalog=sourceCatalog()
+    const options=[{value:'1',textContent:'Shop'}]
+    catalog.$refs={assign:{showModal(){},querySelector(){return {reset(){},options}}}}
+    const row={source:'docker:web',kind:'docker',name:'web',image:'registry.local:5000/web/nginx:stable',project:'shop'}
+    catalog.assignSource(row)
+    assert.equal(catalog.preset,'nginx')
+    assert.equal(catalog.project,'1')
+    options.push({value:'2',textContent:'nginx'})
+    catalog.assignSource(row)
+    assert.equal(catalog.project,'')
+    catalog.assignSource({...row,image:'unrecognized'})
+    assert.equal(catalog.preset,'auto')
+})
