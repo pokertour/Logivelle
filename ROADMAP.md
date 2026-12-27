@@ -97,3 +97,8 @@ A checked item has an implementation and a repeatable check. Open items do not h
 - [x] Suggest application and parser, verify local inputs and flag overlapping aliases before association.
 - [x] Rehearse SQLite index queries at 1, 10 and 100 million synthetic rows, consolidate dashboard aggregates, add local disk projections and scoped archive search.
 - [ ] Verify sustainable ingestion on a full 512 MiB installation and measure PostgreSQL and MariaDB at production scale.
+
+## P32 and P39 · Investigation and Laravel (0.48)
+
+- [x] Local error groups, release comparison, incident links, indexed field differences and shareable URL folders.
+- [x] Opt-in encrypted Laravel jobs, HTTP batches, SQL and failure diagnostics, request IDs and Git deployment markers.

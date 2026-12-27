@@ -1374,5 +1374,18 @@
   "Scan older blocks": "Examiner les blocs précédents",
   "Enter at least three characters.": "Saisissez au moins trois caractères.",
   "Estimated local space remaining": "Autonomie estimée du disque local",
-  "Based on local free space over 1–7 days. Requires a net decrease and 24 hours of history. Excludes remote databases and storage.": "Calcul sur 1 à 7 jours. Nécessite 24 h d’historique et une baisse de l’espace libre local. Hors bases et stockages distants."
+  "Based on local free space over 1–7 days. Requires a net decrease and 24 hours of history. Excludes remote databases and storage.": "Calcul sur 1 à 7 jours. Nécessite 24 h d’historique et une baisse de l’espace libre local. Hors bases et stockages distants.",
+  "Why this error?": "Pourquoi cette erreur ?",
+  "Incident errors in the previous hour": "Erreurs de cet incident dans l’heure précédente",
+  "From deployment to selection": "Du déploiement à la sélection",
+  "Possible regression. Check traffic and retention before attributing it to the release.": "Régression possible. Vérifiez le trafic et la rétention avant de mettre en cause la version.",
+  "Nearby errors by pattern · same stream and environment · ±5 min · latest 100": "Erreurs groupées · même flux et environnement · ±5 min · 100 dernières",
+  "No other errors in this window.": "Aucune autre erreur sur cette période.",
+  "Compare with event ID": "Comparer avec l’événement nº",
+  "No indexed differences": "Aucune différence dans les champs indexés",
+  "Investigation folder": "Dossier d’enquête",
+  "Pin": "Épingler",
+  "Unpin": "Détacher",
+  "Copy investigation link": "Copier le lien de l’enquête",
+  "Incident": "Incident"
 }

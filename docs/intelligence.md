@@ -36,3 +36,11 @@ The report covers one application. It compares the last ten minutes against the 
 | 40 | A country or ASN absent from the preceding hour, with prior data for that field |
 
 Up to 30 signals and 30 recent events are shown. New-value checks require both windows to contain at most 2,000 events each. Larger windows still use database counts for volume, errors and silence. Missing fields, short retention or a changed GeoIP policy can remove context. These on-demand signals do not send alerts or block traffic. Configure monitors separately for notifications.
+
+## Investigate a change
+
+Open Intelligence and select an event. **Why this error?** lists up to five groups among the latest 100 other errors in the same environment and stream within five minutes either side. The same incident is grouped first by identity, other messages by a pattern replacing numbers and long hexadecimal IDs. Click a group to compare its newest example or enter another event ID from this application. The two columns show differing indexed values only, including facets. The archive is never opened.
+
+Follow the incident link to inspect its history. When a deployment occurred in the preceding hour, the release link opens deployments. Counts cover the same incident's retained errors in the hour before deployment and from deployment through the selected timestamp. Zero before and a positive count after flag a possible regression. Unequal durations, retention, traffic and concurrent changes can explain the signal. Receipt times do not establish cause.
+
+Pin up to ten events and click **Copy investigation link** on HTTPS. Bookmark or send the URL to another member. The folder lives in the URL, with IDs and the exact-match preference. It does not preserve expired data or confer access. Each viewer's cross-application timeline can differ with their permissions. Avoid posting internal identifiers publicly.

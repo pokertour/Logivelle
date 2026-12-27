@@ -263,7 +263,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.47.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.48.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -336,6 +336,8 @@ Existing streams keep their previous permissions. Selecting **Managed agents onl
 ![First application setup](docs/images/setup.png)
 
 ## Send your first event
+
+Use [Intelligence](docs/intelligence.md#investigate-a-change) to compare event fields, investigate possible regressions and share up to ten pinned events. The [Laravel SDK](https://github.com/pokertour/Logivelle-Laravel) supports deferred or queued delivery, per-stream HTTP batches, opt-in SQL and job diagnostics, request IDs and deployment markers.
 
 For Laravel 13, run `composer require logivelle/laravel`. For standalone PHP 8.2+, run `composer require logivelle/php`. The [Laravel package](https://packagist.org/packages/logivelle/laravel) includes the [PHP client](https://packagist.org/packages/logivelle/php). Follow the [stream setup guide](integrations/README.md#composer-packages) and disable duplicate forwarding.
 

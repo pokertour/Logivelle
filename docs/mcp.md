@@ -155,3 +155,7 @@ Pass optional boolean `include_pulse: true` to `detect_anomalies` with integer `
 ## Source checks, capacity and archive lookup (0.47)
 
 No new MCP scope is granted. Reading a previously unassigned source requires an explicit, audited instance administrator request, so the preview is unavailable to MCP. The local disk forecast is instance-level information. Archive text search can reveal matches in non-indexed content and remains interactive only. Existing `archive_usage` returns storage aggregates, not raw archive reads. Existing explorer tools use their current application and privacy checks.
+
+## Investigations and SDK diagnostics (0.48)
+
+Use the existing event_timeline and event detail tools with the OAuth user's live access and privacy policy. Comparison, group selection and pinned folders are local UI operations. No tool accepts shared links or returns additional facets. Laravel diagnostics arrive as ordinary stream events. Queue controls, credentials and deployment writes are outside the read-only MCP interface.

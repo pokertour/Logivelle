@@ -41,6 +41,8 @@ An explicit destination without a key fails locally. No other stream receives th
 
 ## Composer packages
 
+Laravel 0.1.4 defaults to deferred Monolog delivery. For [optional encrypted queues, batches, SQL diagnostics, failure events and request IDs](https://github.com/pokertour/Logivelle-Laravel#optional-delivery-and-diagnostics-014), configure the sending application. Run `php artisan logivelle:deploy "$GIT_SHA" app` after a successful release to enable comparisons in Intelligence.
+
 Install one package in the sending application. Composer resolves dependencies directly from Packagist.
 
 | Application | Command | Package |

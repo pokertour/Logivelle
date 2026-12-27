@@ -52,6 +52,9 @@
                     </div>
                     @if($timeline['first_error_id'])<p class="muted">{{ __('The first visible error on this path is a starting point for investigation. Receipt order cannot prove causality.') }}</p>@endif
                     @if($timeline['limited'])<p>{{ __('Only the first 100 matches are shown.') }}</p>@endif
+                    @if($study)
+                        @include('livewire.study', $study)
+                    @endif
                     @foreach($timeline['events'] as $item)
                         <article class="intel-step {{ $item['id']===$event?'intel-selected':'' }}">
                             <div class="flex gap-2 flex-wrap items-center">

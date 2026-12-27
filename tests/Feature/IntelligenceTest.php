@@ -151,4 +151,17 @@ class IntelligenceTest extends TestCase
         DB::table('members')->where('user_id', $user->id)->delete();
         $component->call('$refresh')->assertForbidden();
     }
+
+    public function test_investigations_only_compare_and_pin_current_project_events(): void
+    {
+        $id = $this->event(1, 0, ['level'=>'error']);
+        $next = $this->event(1, 1, ['level'=>'error','message'=>'Neighbor']);
+        $hidden = $this->event(2, 1, ['message'=>'Private detail']);
+        DB::table('deployments')->insert(['stream_id'=>1,'release_name'=>'build-12','environment'=>'prod','created_at'=>now()->subMinute()]);
+        Livewire::test(\App\Livewire\Intelligence::class,['project'=>1])->set('event',$id)
+            ->assertSee('Possible regression')->set('compare',$next)->assertSee('Neighbor')
+            ->call('pin',$next)->assertSet('pins',(string)$next)
+            ->set('compare',$hidden)->set('pins',(string)$hidden)->assertDontSee('Private detail')
+            ->call('pin',$hidden)->assertForbidden();
+    }
 }
