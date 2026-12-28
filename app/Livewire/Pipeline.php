@@ -337,7 +337,7 @@ class Pipeline extends Component
             $this->reportError('sample', __('No examples or sample too large. Select one log.'));
             return;
         }
-        if (! $this->editing) {
+        if (! $this->editing && $this->definition['kind'] !== 'regex') {
             if ($this->parser === 'auto') {
                 $votes = array_count_values(array_map(fn ($line) => LogParser::detect($line)[0], $lines));
                 arsort($votes);
@@ -367,11 +367,13 @@ class Pipeline extends Component
         $recent = $admin && $streams->contains('id', $this->stream)
             ? DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')
                 ->where('i.stream_id', $this->stream)->orderByDesc('e.id')->limit(20)
-                ->get(['e.id', 'e.received', 'e.level', 'e.parse_state']) : collect();
+                ->get(['e.id', 'e.received', 'e.level', 'e.parse_state', 'e.message']) : collect();
         $drift = $recent->count() === 20 && $recent->take(5)->where('parse_state', 'unmatched')->count() >= 4
             && $recent->slice(5)->where('parse_state', 'matched')->count() >= 12;
         $preview = null;
-        if ($admin && $this->sample !== '') {
+        $needsMessage = ($this->definition['kind'] ?? '') === 'regex'
+            && ! str_contains((string) ($this->definition['pattern'] ?? ''), '<message>');
+        if ($admin && $this->sample !== '' && ! $needsMessage) {
             try {
                 $preview = \App\ParserPreview::inspect($this->sample, $this->validatedDefinition());
             } catch (ValidationException $e) {
@@ -380,6 +382,6 @@ class Pipeline extends Component
         }
         $stats = Archive::stats($this->project);
 
-        return view('livewire.pipeline',compact('usage','drift','recent','stats','app','streams','parsers','versions','preview','admin'));
+        return view('livewire.pipeline',compact('needsMessage','usage','drift','recent','stats','app','streams','parsers','versions','preview','admin'));
     }
 }

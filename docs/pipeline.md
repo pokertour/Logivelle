@@ -12,9 +12,13 @@ Automatic mode uses local signatures, reuses repeated results within each batch 
 
 ## Visual parser
 
+![Key-value mapping with two different HTTP requests](images/parser.png)
+
 Open **Custom parsers and visual editor** only when a preset needs adjustment. Paste synthetic examples, open a UTF-8 file or load recent logs from the selected stream. Use **Test this log in the parser** from event details to check an older event without modifying history. If the original line is unavailable the editor uses the saved message. The editor sends samples to your instance for processing. Remove secrets first.
 
-Select the message in the first line and choose **Map selection**. Repeat for other fields. Unselected separators and text become literals in the generated PCRE. Remove a mapping with its × button. Review the expression before saving. Named captures are highlighted on unmasked patterns. Click a result to inspect normalized fields or a failure. The preview checks at most 100 lines / 64 KiB. Timing is local parser time per sample. A warning appears when at least four of five recent persisted logs fail after at least twelve successes in the preceding fifteen.
+Expand **Select a log** to search the 20 most recent entries by message excerpt, ID or level. You can also paste text directly. For a line such as `time="2026-12-27T17:50:39Z" level=info msg="Request accepted" module=lapi`, click **Map key-value fields**. This replaces the draft expression with captures for recognized message, level, timestamp and environment keys. Other values stay variable. The generated template assumes the same key order and quoting. Test multiple lines before saving.
+
+For manual setup, select a complete value on the first line and choose **Map selection**. Map fields in any order. Preview starts once the expression includes a message capture. For free text, unselected text remains literal, so map changing parts or select **Ignore**. Remove a mapping with its × button. Review the expression before saving. Named captures are highlighted on unmasked patterns. Click a result to inspect normalized fields or a failure. The preview checks at most 100 lines / 64 KiB. Timing is local parser time per sample. A warning appears when at least four of five recent persisted logs fail after at least twelve successes in the preceding fifteen.
 
 ## Custom definitions
 

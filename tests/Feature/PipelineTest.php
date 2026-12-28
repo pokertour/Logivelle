@@ -441,4 +441,17 @@ class PipelineTest extends TestCase
         Livewire::test(Console::class, ['project'=>1])->call('openStream',1)->assertForbidden();
         Livewire::test(\App\Livewire\Integration::class, ['project'=>1,'stream'=>1])->call('firstKey')->assertForbidden();
     }
+
+    public function test_unfinished_regex_is_guided_until_save(): void
+    {
+        $ui = Livewire::test(Pipeline::class, ['project' => 1])
+            ->set('name', 'CrowdSec')
+            ->set('definition.kind', 'regex')
+            ->set('sample', 'time="2026-12-27T17:50:39Z" level=info msg="Request" module=lapi')
+            ->assertDontSee(__('Add a named message capture.'))
+            ->set('definition.pattern', '^time="(?<timestamp>.+?)".+$')
+            ->assertSee(__('Map the message to see the preview. You can add other fields first.'))
+            ->call('saveParser')->assertHasErrors('parser');
+        $this->assertDatabaseCount('parsers', 0);
+    }
 }

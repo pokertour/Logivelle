@@ -2,6 +2,41 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 
+async function checkParser(page) {
+    await page.goto('/1/pipeline?source=1')
+    await page.locator('#studio > summary').click()
+    const bench=page.locator('.workbench')
+    await bench.locator('details summary').first().click()
+    const filter=bench.locator('input[type=search]')
+    await filter.fill('payment')
+    await bench.locator('details button:visible').first().click()
+    await page.waitForFunction(()=>document.querySelector('.workbench textarea').value.toLowerCase().includes('payment'))
+    await page.locator('#studio select').first().selectOption('regex')
+    const pattern=page.locator('#studio form textarea')
+    await pattern.waitFor()
+    const sample=bench.locator('textarea')
+    await sample.fill('time="2026-12-27T17:50:39Z" level=info msg="192.0.2.1 \\"GET /home\\" 200 3ms" module=lapi\ntime="2026-12-28T15:40:00Z" level=error msg="192.0.2.5 \\"POST /login\\" 403 25ms" module=api')
+    await bench.locator('[role=status]').waitFor()
+    await sample.evaluate(e=>e.setSelectionRange(6,26))
+    await bench.locator('select').selectOption('timestamp')
+    await bench.locator('button.primary').click()
+    await page.waitForFunction(()=>document.querySelector('#studio form textarea').value.includes('<timestamp>'))
+    assert.ok(!(await pattern.inputValue()).includes('192.0.2'))
+    await bench.getByRole('button',{name:'Map key-value fields'}).click()
+    await bench.getByText('Matched · 2').waitFor()
+    await bench.locator('.sample-list button').last().click()
+    await bench.locator('.field-list:visible').getByText(/POST/).waitFor()
+    if (process.env.SHOTS) for (const width of [1440,390,320]) {
+        await page.setViewportSize({width,height:width===1440?930:1080})
+        await page.waitForTimeout(300)
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+        await page.locator(width===1440?'#studio':'.workbench').evaluate(e=>e.scrollIntoView())
+        await page.waitForTimeout(250)
+        await page.screenshot({path:process.env.SHOTS+'/parser-'+width+'.png'})
+    }
+    await page.setViewportSize({width:1280,height:960})
+}
+
 async function journey() {
     const baseURL = process.env.APP_URL
     assert.match(baseURL, /^http:\/\/127\.0\.0\.1:\d+$/)
@@ -71,6 +106,7 @@ async function journey() {
                 await page.waitForSelector('html[lang="'+lang+'"]')
             }
             if (lang==='en') {
+                await checkParser(page)
                 await page.goto('/')
                 await page.locator('button.event').filter({hasText:'Payment timeout'}).first().click()
                 await page.getByRole('button',{name:'View context'}).click()

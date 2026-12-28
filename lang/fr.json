@@ -1387,5 +1387,9 @@
   "Pin": "Épingler",
   "Unpin": "Détacher",
   "Copy investigation link": "Copier le lien de l’enquête",
-  "Incident": "Incident"
+  "Incident": "Incident",
+  "Map key-value fields": "Associer les champs clé-valeur",
+  "Filter by message, ID or level": "Filtrer par message, identifiant ou niveau",
+  "Map the message to see the preview. You can add other fields first.": "Associez le message pour voir l’aperçu. Vous pouvez commencer par les autres champs.",
+  "Select values on the first line in any order. Key-value lines keep variable values. Other unmapped text stays literal. Remove secrets first.": "Sélectionnez les valeurs de la première ligne dans l’ordre souhaité. Les valeurs au format clé=valeur restent variables. Ailleurs, le texte non associé reste fixe. Retirez les secrets avant de commencer."
 }

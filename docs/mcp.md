@@ -159,3 +159,5 @@ No new MCP scope is granted. Reading a previously unassigned source requires an 
 ## Investigations and SDK diagnostics (0.48)
 
 Use the existing event_timeline and event detail tools with the OAuth user's live access and privacy policy. Comparison, group selection and pinned folders are local UI operations. No tool accepts shared links or returns additional facets. Laravel diagnostics arrive as ordinary stream events. Queue controls, credentials and deployment writes are outside the read-only MCP interface.
+
+The visual parser picker, local pattern builder and draft validation are editor operations. No MCP endpoint exposes draft samples or changes parsers. Existing read-only event search remains subject to application access and privacy rules.

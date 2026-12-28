@@ -372,6 +372,9 @@ body:has(.signal-field){isolation:isolate}
 .workbench mark[data-field=environment]{background:#38bdf840}
 .sample-list{max-height:230px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:7px}
 .sample-row{display:flex;width:100%;text-align:left;gap:12px;padding:10px;font:12px/1.9 var(--mono);color:var(--muted);border-left:3px solid transparent}
+.sample-row.recent-example{flex-direction:column;gap:2px;line-height:1.55;border-bottom:1px solid var(--line)}
+.recent-example span{color:var(--ink)}
+.recent-example:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 8%,transparent);border-left-color:var(--accent)}
 .sample-row[aria-pressed=true]{border-color:var(--accent);background:var(--paper)}
 .sample-row small{flex:none}
 .sample-row span{white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}

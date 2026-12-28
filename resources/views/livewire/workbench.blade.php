@@ -1,4 +1,4 @@
-<div class="workbench space-y-3" x-data="window.parserWorkbench()" x-init="$watch('$wire.sample', () => { ranges=[]; row=0 })">
+<div class="workbench space-y-3" x-data="window.parserWorkbench()" x-init="$watch('$wire.sample', () => changed())">
     <div class="line flex-wrap gap-2">
         <h2><flux:icon.code-bracket class="cue green"/>{{ __('Visual parser') }}</h2>
         <div class="flex flex-wrap gap-2">
@@ -9,10 +9,19 @@
     </div>
     @if($recent->isNotEmpty())
     <div class="flex gap-2 flex-wrap items-center">
-        <select class="ctrl" aria-label="{{ __('Select a log') }}" @change="if($el.value) $wire.examples(Number($el.value)); $el.value=''">
-            <option value="">{{ __('Select a log') }}</option>
-            @foreach($recent as $item)<option value="{{ $item->id }}">#{{ $item->id }} · {{ $item->received }} · {{ $item->level }}</option>@endforeach
-        </select>
+        <details class="w-full" x-ref="recent" wire:key="recent-{{ $stream }}" @keydown.escape="$el.open=false">
+            <summary>{{ __('Select a log') }} · {{ $recent->count() }}</summary>
+            <input type="search" class="ctrl my-2" x-model="search" placeholder="{{ __('Filter by message, ID or level') }}" aria-label="{{ __('Filter by message, ID or level') }}">
+            <div class="max-h-64 overflow-y-auto space-y-1">
+                @foreach($recent as $item)
+                    <button type="button" class="sample-row recent-example" x-show="$el.textContent.toLowerCase().includes(search.trim().toLowerCase())"
+                        @click="$refs.recent.open=false; search=''; $wire.examples({{ $item->id }})">
+                        <small>#{{ $item->id }} · {{ $item->level }} · {{ $item->received }} UTC</small>
+                        <span class="wrap-anywhere">{{ Str::limit(\App\LogParser::clean($item->message), 180) }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </details>
         <button class="btn" wire:click="examples">{{ __('Last 10 logs') }}</button>
         @if($recent->count()===20)<button class="btn" wire:click="examples(null,20)">{{ __('Test last 20') }}</button>@endif
         <small class="muted">{{ __('Saved raw text or message only') }}</small>
@@ -21,7 +30,8 @@
     <label>{{ __('Samples · 100 lines / 64 KiB') }}
         <textarea x-ref="sample" data-invalid="{{ __('Select a separate value on line one and use a unique field name.') }}" data-limit="{{ __('Invalid or oversized log.') }}" class="ctrl" rows="4" maxlength="65536" wire:model.live.debounce.300ms="sample" placeholder="[2026-03-15 14:32:18] production.ERROR: Database connection failed"></textarea>
     </label>
-    <p class="muted">{{ __('Select the message first, then other values on line one. Unselected text becomes literal in the saved regex. Remove secrets first.') }}</p>
+    <button type="button" class="btn" x-cloak x-show="suggested().some(t => t.field === 'message')" @click="detect()">{{ __('Map key-value fields') }}</button>
+    <p class="muted">{{ __('Select values on the first line in any order. Key-value lines keep variable values. Other unmapped text stays literal. Remove secrets first.') }}</p>
     <div class="flex flex-wrap items-center gap-2">
         <select class="ctrl" x-model="field" aria-label="{{ __('Field') }}">
             @foreach(['message'=>'Message','timestamp'=>'Timestamp','level'=>'Level','environment'=>'Environment','ip'=>'IP','status'=>'HTTP status','url'=>'URL','duration'=>'Duration','custom'=>'Custom field','ignore'=>'Ignore'] as $k=>$label)
@@ -35,7 +45,9 @@
         </template></div>
     </div>
     <div class="space-y-3" wire:key="results-{{ md5(serialize([$sample,$definition])) }}">
-    @if(is_string($preview))
+    @if($sample !== '' && $needsMessage)
+        <p class="muted" role="status">{{ __('Map the message to see the preview. You can add other fields first.') }}</p>
+    @elseif(is_string($preview))
         <p class="text-rose-500">{{ $preview }}</p>
     @elseif($preview)
         @php([$kind,$score,$alternative]=$preview['suggestion'])
