@@ -66,13 +66,18 @@ class Pipeline extends Component
         }
         $this->stream = request()->integer('source')
             ? ($this->query('streams')->find(request()->integer('source'))?->id ?? abort(404))
-            : $this->query('streams')->value('id');
+            : $this->query('streams')->where('deleting',false)->value('id');
         $this->updatedStream();
-        if ($this->admin() && request()->integer('example')) {
+        $this->source = $this->stream;
+        if ($this->admin() && (request()->integer('example') || request()->boolean('studio'))) {
             if (ctype_digit((string) $this->parser)) {
                 $this->edit((int) $this->parser);
+            } else {
+                $this->definition['kind'] = $this->parser ?: 'text';
             }
-            $this->examples(request()->integer('example'));
+            if (request()->integer('example')) {
+                $this->examples(request()->integer('example'));
+            }
         }
     }
 
@@ -150,7 +155,6 @@ class Pipeline extends Component
         $stream = $this->query('streams')->find($this->stream);
         $this->native = $this->admin() && $stream?->native_rules ? json_decode($stream->native_rules,true) : \App\NativeRules::EMPTY_RULES;
         $this->parser = $stream?->preset ?? $stream?->parser_id;
-        $this->sample = '';
         $this->hours = $stream?->retention_hours;
         if ($this->admin()) {
             $this->ingestMode = $stream?->ingest_mode ?? 'standard';
@@ -187,7 +191,7 @@ class Pipeline extends Component
     {
         $d = $this->validate([
             'definition' => 'array:kind,pattern,level,failure,raw,multiline,timezone,date_format,exclude,mask,message_path,level_path',
-            'definition.kind' => ['required', Rule::in(array_keys(LogParser::PRESETS))],
+            'definition.kind' => ['required', Rule::in(['auto', ...array_keys(LogParser::PRESETS)])],
             'definition.pattern' => 'nullable|string|max:1024', 'definition.exclude' => 'nullable|string|max:1024', 'definition.mask' => 'nullable|string|max:1024',
             'definition.level' => ['required', Rule::in(LogParser::LEVELS)], 'definition.failure' => 'required|in:reject,keep', 'definition.raw' => 'boolean', 'definition.multiline' => 'boolean',
             'definition.timezone' => 'required|timezone', 'definition.date_format' => 'nullable|string|max:80', 'definition.message_path' => 'nullable|string|max:100', 'definition.level_path' => 'nullable|string|max:100',
@@ -204,12 +208,16 @@ class Pipeline extends Component
         return $d;
     }
 
-    public function saveParser()
+    public function saveParser(bool $apply = false)
     {
         $this->guard();
         $this->validate(['name' => ['required', 'string', 'max:80', Rule::unique('parsers', 'name')->where('project_id', $this->project)->ignore($this->editing)]]);
         $json = json_encode($this->validatedDefinition(), JSON_THROW_ON_ERROR);
-        $this->editing = DB::transaction(function () use ($json) {
+        $this->editing = DB::transaction(function () use ($json, $apply) {
+            if ($apply) {
+                $target = $this->sourceStream();
+                $this->query('streams')->where('deleting', false)->lockForUpdate()->find($target->id) ?? abort(403);
+            }
             $data = ['name' => $this->name, 'definition' => $json, 'project_id' => $this->project];
             if ($this->editing) {
                 $id = $this->editing;
@@ -220,6 +228,13 @@ class Pipeline extends Component
             }
             DB::table('parser_versions')->insert(['parser_id' => $id, 'definition' => $json, 'created_at' => now()]);
 
+            if ($apply) {
+                $this->query('streams')->where('deleting', false)->where('id', $target->id)
+                    ->update(['parser_id'=>$id,'preset'=>null]);
+                if ($this->stream === $target->id) {
+                    $this->parser = (string) $id;
+                }
+            }
             return $id;
         });
         \App\Security::record('parser.saved', 'project:'.$this->project);
@@ -232,6 +247,7 @@ class Pipeline extends Component
         $this->guard();
         $p = $this->query('parsers')->find($id) ?? abort(403);
         $definition = $version ? (DB::table('parser_versions')->where('parser_id', $id)->find($version) ?? abort(404))->definition : $p->definition;
+        $this->trial = null;
         $this->reset('definition', 'sample');
         $this->editing = $id;
         $this->name = $p->name;
@@ -242,6 +258,7 @@ class Pipeline extends Component
     public function freshParser()
     {
         $this->guard();
+        $this->trial = null;
         $this->reset('definition', 'editing', 'name', 'sample', 'transfer');
         $this->resetValidation();
     }
@@ -256,6 +273,7 @@ class Pipeline extends Component
 
             return;
         }
+        $this->trial = null;
         $this->reset('definition', 'editing', 'name');
         $this->definition = array_replace($this->definition, $data);
         $this->validatedDefinition();
@@ -315,12 +333,108 @@ class Pipeline extends Component
         $this->reset('destinationName', 'folder', 'host', 'username', 'region', 'bucket');
     }
 
-    public function examples(?int $eventId = null, int $limit = 10): void
+    public ?int $source = null;
+    public string $search = '';
+    public int $period = 0;
+    public string $severity = '';
+
+    #[Locked]
+    public int $page = 1;
+
+    #[Locked]
+    public ?array $trial = null;
+
+    public function updated($field): void
+    {
+        if (in_array($field, ['search','period','severity','source','stream'], true)) {
+            $this->page = 1;
+        }
+        if (str_starts_with($field, 'definition') || in_array($field, ['source','stream'], true)) {
+            $this->trial = null;
+        }
+        if ($field === 'source') {
+            $this->sample = '';
+            $this->reset('search','period','severity');
+        }
+    }
+
+    private function sourceStream()
     {
         $this->guard();
+        return $this->query('streams')->where('deleting', false)->find($this->source) ?? abort(403);
+    }
+
+    private function candidates(int $source)
+    {
+        $query = \App\Operations::events($this->project)->where('i.stream_id', $source)->where('s.deleting', false);
+        $term = mb_substr(trim($this->search), 0, 120);
+        if ($term !== '') {
+            $query->where(function ($q) use ($term) {
+                $q->whereLike('e.message', '%'.$term.'%')->orWhereLike('e.level', '%'.$term.'%');
+                if (preg_match('/^#?\d{1,18}$/D', $term)) {
+                    $q->orWhere('e.id', (int) ltrim($term, '#'));
+                }
+            });
+        }
+        if ($this->severity !== '') {
+            $query->where('e.level', $this->severity);
+        }
+        if (in_array($this->period, [1,24,168,720], true)) {
+            $query->where('e.received','>=',now()->subHours($this->period));
+        }
+        return $query->latest('e.id');
+    }
+
+    public function browse(int $direction): void
+    {
+        $this->sourceStream();
+        $this->page = max(1, $this->page + ($direction > 0 ? 1 : -1));
+    }
+
+    public function testSource(): void
+    {
+        $source = $this->sourceStream();
+        $definition = $this->validatedDefinition();
+        $matched = $total = $fallback = $excluded = 0;
+        $blockId = null;
+        $blockRows = [];
+        $events = \App\Operations::events($this->project)->where('i.stream_id', $source->id)
+            ->where('s.deleting', false)->whereIn('e.parse_state', ['matched','unmatched'])
+            ->latest('e.id')->limit(100)->select('e.*','i.stream_id')->cursor();
+        foreach ($events as $event) {
+            try {
+                if ($event->block_id && $event->block_id !== $blockId) {
+                    $blockId = $event->block_id;
+                    $block = DB::table('log_blocks')->where('stream_id', $source->id)->find($blockId) ?? throw new \RuntimeException;
+                    $blockRows = json_decode(Archive::decoded($block), true, 512, JSON_THROW_ON_ERROR);
+                }
+                $body = $event->block_id ? ($blockRows[$event->id] ?? throw new \RuntimeException) : $event->payload;
+                $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                $this->trial = null;
+                $this->reportError('sample', __('Archive unavailable.'));
+                return;
+            }
+            $raw = $data['context']['_raw'] ?? null;
+            $fallback += !is_string($raw);
+            $total++;
+            try {
+                $parsed = LogParser::parse(is_string($raw) ? $raw : ($data['message'] ?? $event->message), $definition);
+                $matched += ($parsed['context']['_parser'] ?? '') === 'matched';
+                $excluded += !$parsed;
+            } catch (ValidationException) {
+                // A rejected input is counted as a miss.
+            }
+        }
+        $this->trial = compact('matched','total','fallback','excluded');
+    }
+
+    public function examples(?int $eventId = null, int $limit = 10): void
+    {
         abort_unless($this->query('streams')->find($this->stream), 403);
+        $source = $this->sourceStream();
         $events = DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')
-            ->where('i.stream_id', $this->stream)->when($eventId, fn ($q) => $q->where('e.id', $eventId))
+            ->where('i.stream_id', $source->id)->when($eventId, fn ($q) => $q->where('e.id', $eventId))
             ->orderByDesc('e.id')->limit(min(20, max(1, $limit)))->get(['e.*', 'i.stream_id']);
         $lines = [];
         foreach ($events as $event) {
@@ -338,14 +452,15 @@ class Pipeline extends Component
             return;
         }
         if (! $this->editing && $this->definition['kind'] !== 'regex') {
-            if ($this->parser === 'auto') {
+            if ($source->preset === 'auto') {
                 $votes = array_count_values(array_map(fn ($line) => LogParser::detect($line)[0], $lines));
                 arsort($votes);
                 $this->definition['kind'] = array_key_first($votes);
-            } elseif (in_array($this->parser, LogParser::formats(), true)) {
-                $this->definition['kind'] = $this->parser;
+            } elseif (in_array($source->preset, LogParser::formats(), true)) {
+                $this->definition['kind'] = $source->preset;
             }
         }
+        $this->trial = null;
         $this->sample = implode("\n", $lines);
     }
 
@@ -358,16 +473,19 @@ class Pipeline extends Component
             return view('livewire.storage', compact('app', 'targets') + ['codecs'=>Archive::breakdown($this->project)]);
         }
         $admin = $this->admin();
-        $streams = $this->query('streams')->get(['id', 'name', 'parser_id', 'preset', 'retention_hours']);
+        $streams = $this->query('streams')->where('deleting',false)->get(['id', 'name', 'parser_id', 'preset', 'retention_hours']);
         $usage = \App\Operations::events($this->project)->groupBy('i.stream_id')
             ->selectRaw("i.stream_id, sum(case when e.parse_state in ('matched','unmatched') then 1 else 0 end) as text_count, sum(case when e.parse_state='native' then 1 else 0 end) as structured")
             ->get()->keyBy('stream_id');
         $parsers = $this->query('parsers')->get(['id', 'name'])->keyBy('id');
         $versions = $this->editing && $admin ? DB::table('parser_versions')->where('parser_id', $this->editing)->latest('id')->get(['id', 'created_at']) : [];
+        $selected = $admin && $this->source ? $this->sourceStream() : null;
+        $choices = $selected ? $this->candidates($selected->id)->offset(($this->page-1)*10)->limit(11)
+            ->get(['e.id','e.received','e.level','e.message']) : collect();
         $recent = $admin && $streams->contains('id', $this->stream)
             ? DB::table('events as e')->join('issues as i', 'e.issue_id', '=', 'i.id')
                 ->where('i.stream_id', $this->stream)->orderByDesc('e.id')->limit(20)
-                ->get(['e.id', 'e.received', 'e.level', 'e.parse_state', 'e.message']) : collect();
+                ->get(['e.id', 'e.received', 'e.level', 'e.parse_state']) : collect();
         $drift = $recent->count() === 20 && $recent->take(5)->where('parse_state', 'unmatched')->count() >= 4
             && $recent->slice(5)->where('parse_state', 'matched')->count() >= 12;
         $preview = null;
@@ -382,6 +500,6 @@ class Pipeline extends Component
         }
         $stats = Archive::stats($this->project);
 
-        return view('livewire.pipeline',compact('needsMessage','usage','drift','recent','stats','app','streams','parsers','versions','preview','admin'));
+        return view('livewire.pipeline',compact('choices','selected','needsMessage','usage','drift','recent','stats','app','streams','parsers','versions','preview','admin'));
     }
 }

@@ -454,4 +454,25 @@ class PipelineTest extends TestCase
             ->call('saveParser')->assertHasErrors('parser');
         $this->assertDatabaseCount('parsers', 0);
     }
+
+    public function test_editor_uses_its_own_stream_for_search_testing_and_assignment(): void
+    {
+        DB::table('streams')->insert(['id'=>3,'project_id'=>1,'name'=>'Jobs','digest'=>hash('sha256','jobs'),'retention_hours'=>48]);
+        DB::table('issues')->insert(['id'=>11,'stream_id'=>3,'fingerprint'=>hash('sha256','jobs')]);
+        foreach (range(1,101) as $i) {
+            DB::table('events')->insert(['issue_id'=>11,'parse_state'=>'matched','level'=>'info','message'=>'job-'.$i,
+                'received'=>now(),'environment'=>'prod','payload'=>json_encode(['context'=>['_raw'=>'INFO job-'.$i]])]);
+        }
+        $ui = Livewire::test(Pipeline::class,['project'=>1])->set('source',3)->assertSet('stream',1)
+            ->assertSee('job-101')->call('browse',1)->assertSee('job-91')
+            ->set('search','job-101')->assertSet('page',1)->assertDontSee('job-99')
+            ->set('severity','error')->assertDontSee('job-101')->set('severity','')
+            ->set('definition.kind','regex')->set('definition.pattern','^INFO (?<message>.+)$')
+            ->call('examples',101)->assertSet('sample','INFO job-101')
+            ->call('testSource')->assertSet('trial.matched',100)->assertSet('trial.total',100)
+            ->set('name','Jobs parser')->call('saveParser',true)->assertHasNoErrors();
+        $this->assertDatabaseHas('streams',['id'=>3,'retention_hours'=>48,'parser_id'=>$ui->get('editing'),'preset'=>null]);
+        $this->assertDatabaseHas('streams',['id'=>1,'parser_id'=>null]);
+        $ui->set('source',2)->assertForbidden();
+    }
 }

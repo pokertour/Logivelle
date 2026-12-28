@@ -992,3 +992,16 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .review-tools .ctrl {display:block;margin-top:5px;max-width:100%}
 .window-event {width:100%;display:block;padding:9px 6px;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid var(--line);cursor:pointer}
 .window-event:hover,.window-event:focus-visible {background:var(--wash)}
+
+.stream-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.stream-tabs button{padding:10px 12px;color:var(--muted);border-bottom:2px solid transparent}
+.stream-tabs button:is(:hover,[aria-pressed=true]){color:var(--accent);border-color:currentColor}
+.stream-block{padding-top:16px;border-top:1px solid var(--line)}
+.stream-context{border:1px solid var(--line);border-radius:8px;padding:14px;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.stream-context label{min-width:0}
+.stream-more{font-size:13px;padding:8px}
+.stream-more[open]{flex-basis:100%}
+.stream-more summary{color:var(--muted)}
+.settings-stream .stream-title{overflow-wrap:anywhere;min-width:0}
+.settings-stream .stream-actions{min-width:0;max-width:100%}
+@media(max-width:700px){.stream-more{grid-column:1/-1}.stream-context label{flex-basis:100%}}

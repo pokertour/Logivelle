@@ -7,23 +7,33 @@
             <button type="button" class="btn" @click="$refs.file.click()">{{ __('Open file') }}</button>
         </div>
     </div>
-    @if($recent->isNotEmpty())
+    @if($selected)
     <div class="flex gap-2 flex-wrap items-center">
-        <details class="w-full" x-ref="recent" wire:key="recent-{{ $stream }}" @keydown.escape="$el.open=false">
-            <summary>{{ __('Select a log') }} · {{ $recent->count() }}</summary>
-            <input type="search" class="ctrl my-2" x-model="search" placeholder="{{ __('Filter by message, ID or level') }}" aria-label="{{ __('Filter by message, ID or level') }}">
+        <details class="w-full" x-ref="recent" wire:ignore.self wire:key="recent-{{ $source }}" @keydown.escape="$el.open=false">
+            <summary>{{ __('Select a log') }} · {{ $selected->name }}</summary>
+            <input type="search" class="ctrl my-2" wire:model.live.debounce.300ms="search" placeholder="{{ __('Filter by message, ID or level') }}" aria-label="{{ __('Filter by message, ID or level') }}">
+            <div class="flex flex-wrap gap-2 mb-2">
+                <select class="ctrl" wire:model.live="severity" aria-label="{{ __('Level') }}"><option value="">{{ __('All levels') }}</option>@foreach(\App\LogParser::LEVELS as $l)<option>{{ $l }}</option>@endforeach</select>
+                <select class="ctrl" wire:model.live.number="period" aria-label="{{ __('Period') }}">@foreach([0,1,24,168,720] as $h)<option value="{{ $h }}">{{ $h ? $h.' h' : __('All time') }}</option>@endforeach</select>
+            </div>
             <div class="max-h-64 overflow-y-auto space-y-1">
-                @foreach($recent as $item)
-                    <button type="button" class="sample-row recent-example" x-show="$el.textContent.toLowerCase().includes(search.trim().toLowerCase())"
-                        @click="$refs.recent.open=false; search=''; $wire.examples({{ $item->id }})">
+                @forelse($choices->take(10) as $item)
+                    <button type="button" class="sample-row recent-example" wire:key="example-{{ $item->id }}"
+                        @click="$refs.recent.open=false; $wire.examples({{ $item->id }})">
                         <small>#{{ $item->id }} · {{ $item->level }} · {{ $item->received }} UTC</small>
                         <span class="wrap-anywhere">{{ Str::limit(\App\LogParser::clean($item->message), 180) }}</span>
+                        <small class="green">{{ __('Use this example') }} ↗</small>
                     </button>
-                @endforeach
+                @empty <p class="muted">{{ __('No matching logs') }}</p>
+                @endforelse
             </div>
+            <div class="line mt-2"><button class="btn" wire:click="browse(-1)" @disabled($page===1)>← {{ __('Previous') }}</button><span>{{ $page }}</span><button class="btn" wire:click="browse(1)" @disabled($choices->count()<=10)>{{ __('Next') }} →</button></div>
         </details>
         <button class="btn" wire:click="examples">{{ __('Last 10 logs') }}</button>
-        @if($recent->count()===20)<button class="btn" wire:click="examples(null,20)">{{ __('Test last 20') }}</button>@endif
+        <button class="btn" wire:click="testSource" wire:loading.attr="disabled">{{ __('Test last 100 text logs') }}</button>
+        @if($trial)
+        <p class="w-full green" role="status">{{ $trial['total'] ? round(100*$trial['matched']/$trial['total'],1).' %' : __('No text logs') }} · {{ __('Matched') }} {{ $trial['matched'] }}/{{ $trial['total'] }} · {{ __('Excluded') }} {{ $trial['excluded'] }} · {{ __('Message only') }} {{ $trial['fallback'] }}</p>
+        @endif
         <small class="muted">{{ __('Saved raw text or message only') }}</small>
     </div>
     @endif

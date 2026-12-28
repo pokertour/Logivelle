@@ -4,6 +4,12 @@ Select an application and open **Parsing & storage**. Readers can view current p
 
 ![Live parser preview, stream settings and storage statistics](images/pipeline.png)
 
+## Stream settings
+
+![Streams and actions](images/streams.png)
+
+Open **Streams and settings**. Search by stream name. Each row shows the source, authentication, text parser and retention. Use **Integrations** for sender setup, **Edit** for source, retention, parsing and security, or **Test parser** to open the editor with this stream and its active parser. Key rotation, revocation and deletion are under **Keys and deletion**. Application administrators can switch to **Members** or **Retention and alerts** for application-wide settings.
+
 ## Stream format
 
 Open **Streams and settings → Edit**, select a built-in text parser and click **Save**. For a Linux SSH source using journalctl short-iso, try Syslog. No library entry is required. Built-ins retain unmatched lines. New streams start in Automatic mode. Existing streams retain their previous configuration.
@@ -16,7 +22,11 @@ Automatic mode uses local signatures, reuses repeated results within each batch 
 
 Open **Custom parsers and visual editor** only when a preset needs adjustment. Paste synthetic examples, open a UTF-8 file or load recent logs from the selected stream. Use **Test this log in the parser** from event details to check an older event without modifying history. If the original line is unavailable the editor uses the saved message. The editor sends samples to your instance for processing. Remove secrets first.
 
-Expand **Select a log** to search the 20 most recent entries by message excerpt, ID or level. You can also paste text directly. For a line such as `time="2026-12-27T17:50:39Z" level=info msg="Request accepted" module=lapi`, click **Map key-value fields**. This replaces the draft expression with captures for recognized message, level, timestamp and environment keys. Other values stay variable. The generated template assumes the same key order and quoting. Test multiple lines before saving.
+Choose **Source stream** in the editor independently of the native JSON rules. Changing it clears sample text and filters while keeping the draft parser. **Paste samples only** needs no stream. Expand **Select a log** to search retained messages by text, ID or level, filter by severity and period, and browse ten results per page. **Use this example** loads retained raw text or falls back to the stored message.
+
+**Test last 100 text logs** tests the current draft against up to 100 recent text events on the selected source, independently of picker filters. It skips native JSON and reports matches divided by the total, exclusions and how often the original line was unavailable. No history is rewritten.
+
+You can also paste text directly. For a line such as `time="2026-12-27T17:50:39Z" level=info msg="Request accepted" module=lapi`, click **Map key-value fields**. This replaces the draft expression with captures for recognized message, level, timestamp and environment keys. Other values stay variable. The generated template assumes the same key order and quoting. Test multiple lines before saving.
 
 For manual setup, select a complete value on the first line and choose **Map selection**. Map fields in any order. Preview starts once the expression includes a message capture. For free text, unselected text remains literal, so map changing parts or select **Ignore**. Remove a mapping with its × button. Review the expression before saving. Named captures are highlighted on unmasked patterns. Click a result to inspect normalized fields or a failure. The preview checks at most 100 lines / 64 KiB. Timing is local parser time per sample. A warning appears when at least four of five recent persisted logs fail after at least twelve successes in the preceding fifteen.
 
@@ -24,7 +34,7 @@ For manual setup, select a complete value on the first line and choose **Map sel
 
 1. Choose **New parser**, enter a name and select a format. The presets cover plain text, Laravel, Symfony/Monolog, PHP errors, common Apache and Nginx access logs, simple syslog, Python, Node.js, Docker JSON and custom JSON. They target common layouts and may need adjustment for your installation.
 2. Select **Custom regex** to use a PCRE expression without delimiters. Use a named message capture. Paste sample lines in the preview to compare results. Use synthetic data when testing.
-3. Save, then open **Streams and settings → Edit** and choose your custom parser. Click **Save**. Repeat to reuse a definition across streams in this application.
+3. Use **Create and apply to** to assign a new parser directly to the named source without changing retention. Saving a new version of an existing definition affects all streams using it. To reuse a saved parser, open **Streams and settings → Edit** and choose your custom parser. Click **Save**. Repeat to reuse a definition across streams in this application.
 4. Saved edits affect future incoming text immediately. Load a previous version and save to restore it. Copy the JSON definition to share it, or import it as a new draft. Existing events keep their original interpretation.
 
 Example expression and input

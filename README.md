@@ -263,7 +263,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.48.2
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.49.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -398,7 +398,7 @@ Open **Streams and settings → Edit** to select a built-in or custom parser and
 | POST /api/v1/logs/batch | JSON object with a logs array of strings |
 | POST /api/v1/logs/ndjson | One JSON record per line |
 
-[Visual parser](docs/pipeline.md#visual-parser) · Search the last 20 messages, paste a sample or map logfmt fields in one click. Verify the highlighted captures on multiple lines before saving.
+[Stream settings](docs/pipeline.md#stream-settings) · Choose **Test parser** on a stream, search retained logs, test the last 100 text events and create a parser directly on that stream. Verify the highlighted captures on multiple lines before saving.
 
 [View the live parser and storage dashboard](docs/images/pipeline.png)
 

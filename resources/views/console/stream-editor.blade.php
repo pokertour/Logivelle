@@ -2,7 +2,7 @@
     x-data x-init="$nextTick(() => $el.showModal())" @cancel.prevent="$wire.closeStream()" aria-labelledby="stream-heading">
 <form wire:submit="{{ $access === 'admin' ? 'saveStream' : 'addStream' }}" class="space-y-4">
 <div class="line">
-<h2 id="stream-heading"><flux:icon.signal class="cue green"/>{{ $editor ? __('Edit stream') : __('Add stream') }}</h2>
+<h2 id="stream-heading"><flux:icon.signal class="cue green"/>{{ $editor ? __('Edit stream') : __('Add stream') }}@if($editor) · {{ $streams->firstWhere('id',$editor)?->name }}@endif</h2>
 <button class="btn" type="button" wire:click="closeStream" aria-label="{{ __('Cancel') }}"><flux:icon.x-mark class="size-4"/></button>
 </div>
 <label>{{ __('Stream name') }}<input class="ctrl" wire:model="stream" maxlength="80" required autofocus placeholder="api-production"></label>
@@ -20,6 +20,7 @@
 <p class="text-amber-500">{{ __('Saving will revoke the current API key.') }}</p>
 @endif
 @if($editor)<p class="muted">{{ __('Leave hours blank to inherit. Shortening retention permanently deletes older events on the next cleanup.') }}</p>@endif
+<div class="stream-block space-y-3">
 <label>{{ __('Text parser') }}
 <select class="ctrl" wire:model="format">
 <option value="">{{ __('Default') }} · {{ __('Plain text') }} / NDJSON</option>
@@ -34,8 +35,11 @@
 <small class="muted">{{ __('Leave blank to disable. Use a trusted context or tags field. Requires instance GeoIP.') }}</small>
 @error('geoPath')<p role="alert">{{ $message }}</p>@enderror
 </details>
+</div>
+<div class="stream-block space-y-3">
 <h2><flux:icon.shield-check class="cue purple"/>{{ __('Ingestion security') }}</h2>
 @include('livewire.ingestion-policy')
+</div>
 @else
 <p class="muted">{{ __('Automatic') }} · API + Logivelle Agent · Standard · {{ $current->days*24 }} h</p>
 @endif
