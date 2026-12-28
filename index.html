@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#090c12">
 <meta property="og:image" content="https://raw.githubusercontent.com/pokertour/Logivelle/gh-pages/assets/english.png">
 <link rel="icon" href="assets/logivelle.png">
-<link rel="stylesheet" href="style.css?v=0482">
-<script src="site.js?v=0482" defer></script>
+<link rel="stylesheet" href="style.css?v=0490">
+<script src="site.js?v=0490" defer></script>
 </head>
 <body>
 <header><nav>
@@ -35,6 +35,7 @@
 <button aria-pressed="false" data-image="studio" data-alt="Checkout activity grouped by level on a filtered dashboard">Custom widget</button>
 <button aria-pressed="false" data-image="neighbors" data-alt="A payment timeout in context, with the previous retry and surrounding Docker events">Context</button>
 <button aria-pressed="false" data-image="routing" data-alt="Three ordered rules sending Docker logs to Schedule, Errors and General">Routing</button>
+<button aria-pressed="false" data-image="streams" data-alt="Stream settings with search, retention, authentication and parser actions">Streams</button>
 <button aria-pressed="false" data-image="parser" data-alt="Visual parser matching two requests with different timestamps, levels and messages">Visual parser</button>
 <button aria-pressed="false" data-image="intelligence" data-alt="Checkout events linked by their correlation ID">Intelligence</button>
 <button aria-pressed="false" data-image="insights" data-alt="Error patterns and deployment comparisons for Checkout">Insights</button>
@@ -52,7 +53,7 @@
 <button aria-pressed="false" data-image="transfer" data-alt="Transfer stream configuration and restore a separate SQLite copy">Data transfer</button>
 <button aria-pressed="false" data-image="agents" data-alt="Preview of two classified Nginx log lines before association">Agents</button>
 </div>
-<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0482"><img src="assets/english.png?v=0482" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0490"><img src="assets/english.png?v=0490" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
 <p id="caption" aria-live="polite">Filter by application, stream, severity and time range.</p>
 </section>
 <section class="features">
@@ -101,7 +102,7 @@
   umask 077
   mkdir logivelle
   cd logivelle
-  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.48.2
+  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.49.0
   curl -fsSLo compose.yaml "$base/compose.yaml"
   curl -fsSLo setup.sh "$base/setup.sh"
   sh setup.sh sqlite http://localhost:8080
