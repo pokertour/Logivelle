@@ -22,6 +22,7 @@ const captions = {
   neighbors:'Follow a retry and timeout in reception order while keeping the original search open.',
   studio:'Filter checkout errors by application and stream. Switching applications clears incompatible stream filters.',
   routing:'Test a mixed Docker log sample and change which rule takes priority.',
+  parser:'Search recent logs, map key-value fields and verify highlighted captures on multiple samples.',
   health:'Track local disk capacity, pending alerts and scheduler health.',
   rules:'Group incidents, schedule maintenance and test rules against retained logs.',
   deliveries:'Set quiet hours and inspect the last 50 personal delivery attempts.',
@@ -35,7 +36,7 @@ const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0480'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0481'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -43,9 +44,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0480'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0481'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0480'
+  img.src = 'assets/'+image+'.png?v=0481'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
