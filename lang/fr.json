@@ -356,6 +356,8 @@
   "Relative directory": "Répertoire relatif",
   "Mount NFS first and create the .logivelle-volume marker.": "Montez NFS et créez le fichier témoin .logivelle-volume.",
   "Allowed host": "Hôte autorisé",
+  "None (unencrypted)": "Aucun (non chiffré)",
+  "Without TLS, SMTP sends credentials and messages in clear text. Use it only on a trusted network.": "Sans TLS, SMTP transmet les identifiants et les messages en clair. À réserver à un réseau de confiance.",
   "FTP sends credentials and logs in clear text.": "FTP transmet les identifiants et les logs en clair.",
   "Username or access key": "Identifiant ou clé d’accès",
   "Password or secret": "Mot de passe ou secret",

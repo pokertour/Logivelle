@@ -163,3 +163,7 @@ Use the existing event_timeline and event detail tools with the OAuth user's liv
 The visual parser picker, local pattern builder and draft validation are editor operations. No MCP endpoint exposes draft samples or changes parsers. Existing read-only event search remains subject to application access and privacy rules.
 
 Stream settings use existing list_streams and event search permissions. The editor preview reads retained raw samples for authorized application administrators. Neither the sample picker nor batch testing is exposed via MCP, and stream assignment remains a UI write.
+
+## SMTP encryption modes
+
+Choosing STARTTLS, SMTPS or unencrypted SMTP is an instance administrator setting. No MCP tool reads or changes mail settings, so no tool, input schema or OAuth scope is added.

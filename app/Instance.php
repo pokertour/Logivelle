@@ -38,13 +38,23 @@ class Instance
         return self::get('smtp') !== [] || ! in_array(config('mail.default'), ['array', 'log']);
     }
 
+    public static function transport(array $smtp): array
+    {
+        $plain = ($smtp['scheme'] ?? null) === 'plain';
+        if ($plain) {
+            $smtp['scheme'] = 'smtp';
+        }
+
+        return ['transport' => 'smtp', 'timeout' => 8, 'auto_tls' => ! $plain, 'require_tls' => ! $plain] + $smtp;
+    }
+
     public static function raw($text, $callback)
     {
         $smtp = self::get('smtp');
         if (! $smtp) {
             return Mail::raw($text, $callback);
         }
-        $mailer = Mail::build(['transport' => 'smtp', 'timeout' => 8, 'require_tls' => true] + $smtp);
+        $mailer = Mail::build(self::transport($smtp));
         $mailer->alwaysFrom($smtp['from'],'Logivelle');
 
         return $mailer->raw($text,$callback);

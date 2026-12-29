@@ -39,7 +39,7 @@ class Tools
                 }
                 break;
             case 'smtp':
-                $data = $request->validate(['host' => ['required', 'max:253', 'regex:/^[a-zA-Z0-9.-]+$/D'], 'scheme' => 'required|in:smtp,smtps', 'port' => 'required|integer|between:1,65535', 'from' => 'required|email', 'username' => 'nullable|string|max:254', 'password' => 'nullable|string|max:512']);
+                $data = $request->validate(['host' => ['required', 'max:253', 'regex:/^[a-zA-Z0-9.-]+$/D'], 'scheme' => 'required|in:smtp,smtps,plain', 'port' => 'required|integer|between:1,65535', 'from' => 'required|email', 'username' => 'nullable|string|max:254', 'password' => 'nullable|string|max:512']);
                 $old = Instance::get('smtp');
                 if (($data['password'] ?? null) === null && ($old['host'] ?? null) === $data['host'] && ($old['username'] ?? null) === ($data['username'] ?? null)) {
                     $data['password'] = $old['password'] ?? null;

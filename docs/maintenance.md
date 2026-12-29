@@ -24,7 +24,7 @@ To switch the app container to the verified copy, set DB_DATABASE=/data/restored
 
 ## Administration
 
-**Maintenance** requires an instance administrator. Configure the sender address and SMTP host with required STARTTLS or implicit TLS. Credentials are encrypted with APP_KEY. A blank password keeps the existing password for the same host and username. Reset SMTP to return to the environment mailer. The test button sends to the current administrator only.
+**Maintenance** requires an instance administrator. Configure the sender address and SMTP host with required STARTTLS, implicit TLS (SMTPS) or no encryption. STARTTLS never falls back to an unencrypted connection. **None (unencrypted)** disables TLS even when the server offers it, and sends credentials and messages in clear text, so reserve it for a relay on a trusted network, typically on port 25. Credentials are encrypted with APP_KEY. A blank password keeps the existing password for the same host and username. Reset SMTP to return to the environment mailer. The test button sends to the current administrator only.
 
 The scheduler checks GitHub releases daily at 04:17 UTC. The public GitHub API cannot see a private repository. For a private installation, supply LOGIVELLE_GITHUB_TOKEN with read-only Contents permission for pokertour/Logivelle to the app container. Check now runs the same request immediately. A newer stable version appears in the admin sidebar. No image is installed automatically.
 
