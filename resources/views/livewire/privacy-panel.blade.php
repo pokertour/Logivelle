@@ -44,7 +44,7 @@
                 <label>{{ __('Remove these paths') }}<input class="ctrl w-full" wire:model.live.debounce.500ms="policy.paths" placeholder="context.phone, tags.device"></label>
             @endif
             @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
-            <button type="submit" class="btn primary" wire:loading.attr="disabled">{{ __('Save') }}</button>
+            <button type="submit" class="btn primary ml-auto" wire:loading.attr="disabled">{{ __('Save') }}</button>
         </form>
         <div class="space-y-4 min-w-0">
             <section class="card space-y-3">

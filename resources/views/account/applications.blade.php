@@ -7,7 +7,7 @@
 <div class="line flex-wrap gap-2">
 <x-link class="text-lg font-semibold break-all" href="/{{ $app->id }}">{{ $app->name }}</x-link>
 <span class="state {{ $app->paused?'open':'resolved' }}">{{ $app->paused?__('Ingestion paused'):__('Ingestion enabled') }}</span></div>
-<p class="muted">{{ __('Streams') }} · {{ $app->streams }} &nbsp; / &nbsp; {{ __('Members') }} · {{ $app->members }} &nbsp; / &nbsp; {{ __('Retention') }} · {{ $app->days }} {{ __('days') }} &nbsp; / &nbsp; {{ $app->quota }} / min</p>
+<p class="muted">{{ __('Streams') }} · {{ $app->streams }} &nbsp; / &nbsp; {{ __('Members') }} · {{ $app->members }} &nbsp; / &nbsp; {{ __('Retention') }} · {{ $app->days }} {{ __('days') }} &nbsp; / &nbsp; {{ number_format($app->quota,0,'.',app()->isLocale('fr') ? ' ' : ',') }} / min</p>
 @if($app->deleting)
 <p>{{ __('Archive cleanup pending') }}</p>
 @else

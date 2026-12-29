@@ -5,7 +5,7 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 @custom-variant dark (&:where(.dark, .dark *));
-:root{--bg:#f6f7fc;--paper:#fff;--ink:#191d35;--muted:#606981;--line:#e4e6f0;--accent:#5940d9;--wash:#efedff;--soft:#f9fafe}
+:root{color-scheme:light;--bg:#f6f7fc;--paper:#fff;--ink:#191d35;--muted:#606981;--line:#e4e6f0;--accent:#5940d9;--wash:#efedff;--soft:#f9fafe}
 .dark{color-scheme:dark;--bg:#10111b;--paper:#191c29;--ink:#edf0ff;--muted:#a9b0cb;--line:#303449;--accent:#b9acff;--wash:#322956;--soft:#202334}
 body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .shell{display:grid;grid-template-columns:244px minmax(0,1fr)}
@@ -101,7 +101,7 @@ aside.shown{display:flex}
 .refresh,.columns,.event>svg,header .flex:first-child>*:not(button):not(b){display:none}
 .event{grid-template-columns:1fr auto auto;gap:8px}
 .message{grid-column:1/-1;grid-row:1}
-time{grid-column:1/-1;font-size:11px}
+.event time{grid-column:1/-1;font-size:11px}
 .metric{padding:12px;gap:6px;font-size:11px}
 .tile{width:27px;height:30px;border-radius:7px}
 .metric strong{font-size:23px}
@@ -132,7 +132,8 @@ aside{padding:10px 12px}
 .brand img{width:36px;height:36px}
 header{padding-block:8px;font-size:12px}
 header,.logout,.badge,.legend,.period,.message small,.columns,time,.tip,pre,.gridline,.bar small,h3,.metric,.state,.refresh,.avatar{font-family:var(--mono)}
-h3{margin:22px 10px 7px;font-weight:400;font-size:10px}
+h3{margin:22px 10px 7px;font-weight:400;font-size:11px}
+.page-content h3{margin-inline:0}
 h1{font-size:22px;font-weight:600;letter-spacing:-.6px}
 h2{font-size:15px;font-weight:580;letter-spacing:-.2px}
 .btn,.nav,.ctrl,summary,.panel,.card,pre,.tabs,.tabs button{border-radius:5px;box-shadow:none}
@@ -170,7 +171,7 @@ h2{font-size:15px;font-weight:580;letter-spacing:-.2px}
 .event{padding:10px 16px}
 .message b{font-size:13px;font-weight:510}
 .message small,.state,time{font-size:11px}
-.columns{font-size:10px;padding-block:8px}
+.columns{font-size:11px;letter-spacing:0;white-space:nowrap;padding-block:8px}
 .badge{font-size:11px;background:transparent;color:var(--accent);border:1px solid currentColor;padding:2px 6px;border-radius:3px}
 .error,.critical,.alert,.emergency{color:#bb294c}
 .warning{color:#966212}
@@ -192,13 +193,13 @@ pre{background:#0b0e13;border:1px solid #252f39;color:#cedbe7;font-size:12px}
 }
 @media(max-width:740px){
 .metric{padding:10px}
-.metric .muted{font-size:10px}
+.metric .muted{font-size:11px}
 .metric .tile{display:none}
 .activity,.card{padding:12px}
 .filters{padding:10px}
 .metric strong{font-size:21px}
 .toolbar{padding:0 10px;gap:2px}
-.legend{font-size:10px}
+.legend{font-size:11px}
 .preferences{padding:0 10px}
 }
 @font-face{font-family:"Inter Variable";font-weight:100 900;font-display:swap;src:url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2")}
@@ -306,8 +307,8 @@ aside .nav.active .locator{
 @media(max-width:850px){.tail-line{grid-template-columns:1fr auto;gap:6px}.tail-line>span:nth-child(3),.tail-line code{grid-column:1/-1}}
 
 .incident{border-block:1px solid var(--line);padding-block:18px}
-.incident-history{max-height:250px;overflow:auto}
-.incident-history .person{font-size:13px;margin:6px 0;padding:8px 0}
+.incident-history{overflow:auto}
+.incident-history .person{font-size:13px}
 .state.waiting:before{background:#a78bfa}
 .state.working:before{background:#60a5fa}
 .incident .state,.incident-history time{font:12px var(--mono)}
@@ -325,9 +326,9 @@ aside .branch .nav{font-size:12px;padding:7px 10px;min-height:32px;height:auto}
 .notice-row i{width:7px;height:7px;flex:none;border-radius:50%}
 .notice-row .fresh{background:var(--accent)}
 .notice-row a:hover{color:var(--accent)}
-.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
-.vitals > div{padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow-wrap:anywhere}
-.vitals strong{display:block;font:600 19px var(--mono);margin-top:9px}
+.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
+.vitals > div{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow-wrap:anywhere}
+.vitals strong{display:block;font:600 15px var(--mono);margin-top:5px}
 .vitals small{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.branch{transition:none!important}}
 
@@ -387,7 +388,7 @@ body:has(.signal-field){isolation:isolate}
 .branch details summary{cursor:pointer}
 #studio{scroll-margin:64px}
 #studio>summary{cursor:pointer;font-weight:600}
-@media(max-width:780px){.bar small.minor-tick{display:none}.chart .bar small{font-size:9px}}
+@media(max-width:780px){.bar small.minor-tick{display:none}.chart .bar small{font-size:10px}}
 .advanced-filters[open]{flex-basis:100%}.advanced-filters summary{cursor:pointer;width:fit-content}.bar small{white-space:nowrap}.agent-row>summary{list-style:none}
 
 body:has(.log-drawer[open]){overflow:hidden}
@@ -413,7 +414,6 @@ dialog.log-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,100vw
 @keyframes panel-busy{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){[data-saving] button:not(dialog button)::after{animation:none}}
 
-.mailbox{max-width:1180px;padding-top:clamp(20px,4vh,42px)}
 .mail-list{overflow:hidden;margin:22px 0 16px;border-radius:10px}
 .mail-toolbar,.mail-clear,.mail-entry,.mail-open,.mail-title,.mail-toggle,.mail-day{display:flex;align-items:center}
 .mail-toolbar{padding:0 20px;gap:20px;flex-wrap:wrap}
@@ -448,7 +448,7 @@ dialog.log-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,100vw
 .mail-empty strong{color:var(--ink);font-size:16px}
 @media(max-width:760px){
 .mail-toolbar{gap:10px;padding:0 12px 12px}.mail-toolbar .tabs{width:100%}.mail-toolbar .tabs button{padding:12px 0}
-.mail-toolbar select{flex:1;min-width:110px;max-width:100%}.mail-clear{font-size:12px}
+.mail-toolbar select{flex:1;flex-basis:100%;max-width:100%}.mail-clear{font-size:12px;min-height:32px}
 .mail-open{padding-left:9px;gap:9px}.mail-entry{padding-right:3px;gap:3px}.mail-icon{display:none}
 .mail-open time,.mail-title code{font-size:11px}.mail-context{font-size:12px}.mail-day{padding:8px 12px}
 }
@@ -1042,4 +1042,55 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .access-card .access-role select.ctrl{width:100%;max-width:none}
 .access-actions>*{width:100%;justify-content:center}
 .access-actions span button{width:100%}
+}
+
+/* Shared page rhythm. */
+@layer base{
+small{font-size:max(80%,11px)}
+.page-content label:has(>:is(input:not([type=checkbox],[type=radio]),select,textarea).ctrl){display:grid;gap:6px;color:var(--muted)}
+.page-content label>.ctrl{color:var(--ink)}
+.page-content .preferences>*{max-width:1112px}
+}
+@theme{
+--color-red-500:light-dark(#bb294c,#ff8494);
+--color-rose-500:light-dark(#bb294c,#ff8494);
+--color-amber-500:light-dark(#8a4b08,#f6bf66);
+--color-amber-600:light-dark(#8a4b08,#f6bf66);
+--color-emerald-500:light-dark(#006953,#62e1b5);
+--color-teal-500:light-dark(#006953,#62e1b5);
+}
+.page-content .preferences{max-width:1630px;margin:auto;padding:18px 3.5% 48px}
+header .brand{font-family:inherit}
+:where(.dark) input[data-flux-control]{background:var(--bg);border-color:var(--line)}
+details:not([open])>summary{margin-block-end:0!important}
+.card details>summary:not(.btn),details.card>summary{padding-inline:0}
+.preferences summary.btn{color:var(--ink)}
+:is(.pattern-row,.intel-signal):not(:last-child){margin-block-end:0!important}
+.release-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(130px,auto);gap:12px;align-items:center;overflow-wrap:anywhere}
+.release-row time{text-align:end}
+.badge.debug{color:var(--muted)}
+aside .nav:has(.notice-count){white-space:nowrap}
+.crumb{max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pager,.pager-pages{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pager{justify-content:space-between;margin-top:16px}
+.pager .btn{min-width:36px}
+.pager [aria-current]{color:var(--accent);border-color:var(--accent);background:var(--wash)}
+@media(min-width:1024px){html:not([data-compact=true]) .admin-sections{display:none}}
+@media(max-width:640px){
+.page-content h1:has(>.cue){display:flex;align-items:flex-start}
+.vitals>div:last-child:nth-child(odd){grid-column:1/-1}
+.release-row{grid-template-columns:minmax(0,1fr) auto}.release-row time{grid-column:1/-1;text-align:start}}
+
+/* Tablets: four readable totals, two per row until the sidebar leaves enough room. */
+@media(min-width:741px) and (max-width:1240px){
+.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.columns{white-space:normal}
+}
+.page-content .line.items-end{align-items:flex-end}
+.page-content details.agent-options.agent-options>summary.line{padding:12px 16px}
+@media(max-width:740px){
+main>header.line{flex-wrap:nowrap}
+main>header.line>div:first-child{flex:1;min-width:0}
+main>header.line>div:first-child>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main>header.line>div:last-child{flex:none}
 }

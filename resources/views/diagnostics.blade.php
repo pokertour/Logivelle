@@ -13,10 +13,10 @@
     @if($app->paused)<p class="data-sheet sheet-note caution">{{ __('Ingestion paused') }}</p>@endif
     @if($app->archive_failure)<p class="data-sheet sheet-note caution">{{ __('Archive failed. Local payloads retained.') }} · {{ $app->archive_failure }}</p>@endif
     <dl class="reading-grid">
-        <div><dt><flux:icon.signal/>{{ __('API requests · 24 h') }}</dt><dd>{{ $requests->sum('hits') }}</dd></div>
-        <div><dt><flux:icon.check-circle/>{{ __('Accepted') }} · 24 h</dt><dd class="positive">{{ $success }}</dd></div>
-        <div><dt><flux:icon.exclamation-triangle/>{{ __('HTTP errors') }} · 24 h</dt><dd @class(['caution'=>$failures])>{{ $failures }}</dd></div>
-        <div><dt><flux:icon.clock/>{{ __('Quota usage per minute') }}</dt><dd @class(['caution'=>$used >= $app->quota])>{{ $used }} <small>/ {{ $app->quota }}</small></dd></div>
+        <div><dt><flux:icon.signal/>{{ __('API requests · 24 h') }}</dt><dd>{{ number_format($requests->sum('hits'),0,'.',app()->isLocale('fr') ? ' ' : ',') }}</dd></div>
+        <div><dt><flux:icon.check-circle/>{{ __('Accepted') }} · 24 h</dt><dd class="positive">{{ number_format($success,0,'.',app()->isLocale('fr') ? ' ' : ',') }}</dd></div>
+        <div><dt><flux:icon.exclamation-triangle/>{{ __('HTTP errors') }} · 24 h</dt><dd @class(['caution'=>$failures])>{{ number_format($failures,0,'.',app()->isLocale('fr') ? ' ' : ',') }}</dd></div>
+        <div><dt><flux:icon.clock/>{{ __('Quota usage per minute') }}</dt><dd @class(['caution'=>$used >= $app->quota])>{{ number_format($used,0,'.',app()->isLocale('fr') ? ' ' : ',') }} <small>/ {{ number_format($app->quota,0,'.',app()->isLocale('fr') ? ' ' : ',') }}</small></dd></div>
     </dl>
     <section class="data-sheet">
         <div class="sheet-heading"><h2><flux:icon.signal class="cue green"/>{{ __('Streams') }} · {{ $streams->count() }}</h2><span class="muted">{{ __('API requests · 24 h') }}</span></div>

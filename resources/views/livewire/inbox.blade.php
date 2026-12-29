@@ -3,7 +3,7 @@
         <h1><flux:icon.inbox class="cue green"/>{{ __('Inbox') }}</h1>
         <x-link href="/notifications" class="btn"><flux:icon.adjustments-horizontal class="size-4"/>{{ __('Notification channels') }}</x-link>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap gap-2 mt-3">
         <button class="btn" wire:click="$toggle('showHistory')" aria-expanded="{{ $showHistory?'true':'false' }}"><flux:icon.clock class="size-4"/>{{ __('Delivery history') }}</button>
         <details class="grow">
             <summary class="btn w-fit">{{ __('Quiet hours') }} · UTC {{ auth()->user()->quiet_start }} {{ auth()->user()->quiet_end }}</summary>

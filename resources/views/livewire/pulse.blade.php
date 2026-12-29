@@ -1,12 +1,12 @@
 <div class="content space-y-5 pulse-page" @unless($paused) wire:poll.visible.5s @endunless>
     <div class="line flex-wrap gap-3">
-        <h1><flux:icon.bolt class="cue green"/>Logivelle Pulse</h1>
+        <h1><flux:icon.bolt class="cue green"/>{{ $name }} / Pulse</h1>
         <div class="flex gap-2">
             <button class="btn" wire:click="$toggle('paused')">{{ $paused?__('Resume'):__('Pause') }}</button>
             <button class="btn" @click="window.lvScreen($el.closest('.pulse-page'))" aria-label="{{ __('Full screen') }}"><flux:icon.arrows-pointing-out class="size-4"/></button>
         </div>
     </div>
-    <p class="muted">{{ $name }} · {{ $utc }} UTC · {{ __('Last 60 seconds') }} · {{ $paused?__('Paused'):'5 s' }}</p>
+    <p class="muted">{{ $utc }} UTC · {{ __('Last 60 seconds') }} · {{ $paused?__('Paused'):'5 s' }}</p>
     <div class="pulse-board card {{ $paused?'still':'' }}">
         <div class="pulse-input">
             <h3>{{ __('Active streams') }} · {{ $active }}</h3>
