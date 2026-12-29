@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#090c12">
 <meta property="og:image" content="https://raw.githubusercontent.com/pokertour/Logivelle/gh-pages/assets/english.png">
 <link rel="icon" href="assets/logivelle.png">
-<link rel="stylesheet" href="style.css?v=0500">
-<script src="site.js?v=0500" defer></script>
+<link rel="stylesheet" href="style.css?v=0510">
+<script src="site.js?v=0510" defer></script>
 </head>
 <body>
 <header><nav>
@@ -48,17 +48,18 @@
 <button aria-pressed="false" data-image="health" data-alt="Instance health showing a missing scheduler heartbeat">Health</button>
 <button aria-pressed="false" data-image="rules" data-alt="Incident grouping and UTC maintenance settings">Alerts</button>
 <button aria-pressed="false" data-image="resolution" data-alt="Confirm resolution for the filtered incidents or the entire application">Resolve incidents</button>
+<button aria-pressed="false" data-image="groups" data-alt="Invite users and assign application roles to an access group">Access groups</button>
 <button aria-pressed="false" data-image="deliveries" data-alt="Personal quiet hours and delivery history">Deliveries</button>
 <button aria-pressed="false" data-image="storage" data-alt="Zstandard and gzip usage with optional background conversion">Archives</button>
 <button aria-pressed="false" data-image="volumes" data-alt="Storage volumes and compressed archive search">Volumes</button>
 <button aria-pressed="false" data-image="transfer" data-alt="Transfer stream configuration and restore a separate SQLite copy">Data transfer</button>
 <button aria-pressed="false" data-image="agents" data-alt="Preview of two classified Nginx log lines before association">Agents</button>
 </div>
-<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0500"><img src="assets/english.png?v=0500" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+<a id="screen" href="assets/english.png" target="_blank" rel="noopener"><picture><source media="(max-width: 600px)" srcset="assets/english-mobile.png?v=0510"><img src="assets/english.png?v=0510" alt="Checkout dashboard with event counts, hourly activity and searchable logs"></picture><span>Expand <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
 <p id="caption" aria-live="polite">Filter by application, stream, severity and time range.</p>
 </section>
 <section class="features">
-<article><b>01 / COLLECT</b><h2>Separate your streams</h2><p>Send app and security events to separate streams. Set access by application and choose how long each stream keeps its logs.</p><a href="https://github.com/pokertour/Logivelle/tree/main/integrations">Sender examples <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+<article><b>01 / COLLECT</b><h2>Separate your streams</h2><p>Create as many custom streams as you need. Route each event with its own destination key. Set access by application and choose how long each stream keeps its logs.</p><a href="https://github.com/pokertour/Logivelle/tree/main/integrations">Sender examples <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
 <article><b>02 / INVESTIGATE</b><h2>Trace a request</h2><p>Compare events, group nearby errors and share pinned evidence. Check release markers from Laravel alongside SQL warnings and job failures.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/intelligence.md">Application intelligence ↗</a></article>
 <article><b>03 / RESPOND</b><h2>Track recurring errors</h2><p>Group repeated failures into incidents, assign an owner and open a GitHub or GitLab issue. Simulate rules, group alerts, schedule maintenance and escalate unassigned incidents.</p><a href="https://github.com/pokertour/Logivelle/blob/main/docs/monitors.md">Monitor guide <svg class="out" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
 </section>
@@ -103,7 +104,7 @@
   umask 077
   mkdir logivelle
   cd logivelle
-  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.50.0
+  base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.51.0
   curl -fsSLo compose.yaml "$base/compose.yaml"
   curl -fsSLo setup.sh "$base/setup.sh"
   sh setup.sh sqlite http://localhost:8080
