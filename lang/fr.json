@@ -1435,5 +1435,7 @@
   "Remove direct access?": "Retirer l’accès direct ?",
   "Select as many streams as you need. Names are customizable. Each direct stream needs its own key.": "Sélectionnez autant de flux que nécessaire. Les noms sont personnalisables. Chaque flux direct a sa propre clé.",
   "Additional scopes": "Scopes supplémentaires",
-  "Separate scopes with spaces. Logivelle always includes openid. Scopes do not grant application roles.": "Séparez les scopes par des espaces. Logivelle inclut toujours openid. Les scopes n’accordent aucun rôle dans les applications."
+  "Separate scopes with spaces. Logivelle always includes openid. Scopes do not grant application roles.": "Séparez les scopes par des espaces. Logivelle inclut toujours openid. Les scopes n’accordent aucun rôle dans les applications.",
+  "Optional": "Facultatif",
+  "Give a team access to several applications with a separate role for each.": "Donnez à une équipe accès à plusieurs applications avec un rôle différent pour chacune."
 }

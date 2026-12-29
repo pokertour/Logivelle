@@ -1,15 +1,17 @@
 <div class="space-y-4" data-panel>
-<section class="card space-y-3">
+<section class="card access-card">
 <h2><flux:icon.user-plus class="cue green"/>{{ __('Invite a user') }}</h2>
-<p class="muted">{{ __('The recipient chooses a password. Links expire after 48 hours.') }}</p>
-<form data-panel-form data-clear action="/admin/invitations" method="post" class="flex flex-wrap gap-2">@csrf
-<input name="email" type="email" class="ctrl grow min-w-0" aria-label="{{ __('Email address') }}" placeholder="alex@example.org" required>
-<fieldset class="w-full min-w-0"><legend class="muted">{{ __('Applications (optional) · one role for all selected applications') }}</legend>
-<div class="flex flex-wrap gap-3 max-h-40 overflow-auto py-2">
-@foreach($projects as $id=>$name)<label class="break-all"><input type="checkbox" name="project_ids[]" value="{{ $id }}"> {{ $name }}</label>@endforeach
+<form data-panel-form data-clear action="/admin/invitations" method="post" class="invite-grid">@csrf
+<label>{{ __('Email address') }}<input name="email" type="email" class="ctrl" placeholder="alex@example.org" required></label>
+<label>{{ __('Role') }}<select name="role" class="ctrl"><x-role-options/></select></label>
+<fieldset><legend>{{ __('Applications') }} <span class="muted">· {{ __('Optional') }}</span></legend>
+<div class="invite-apps">
+@foreach($projects as $id=>$name)
+<label class="access-choice"><input type="checkbox" name="project_ids[]" value="{{ $id }}"><span>{{ $name }}</span></label>
+@endforeach
 </div></fieldset>
-<select name="role" class="ctrl" aria-label="{{ __('Role') }}"><x-role-options/></select>
-<button class="btn primary">{{ __('Invite') }}</button>
+<div class="access-actions"><span class="muted">{{ __('The recipient chooses a password. Links expire after 48 hours.') }}</span>
+<button class="btn primary"><flux:icon.envelope class="size-4"/>{{ __('Invite') }}</button></div>
 </form>
 @if(session('invitation'))
 <label>{{ __('Email delivery is off. Share this private link securely now.') }}

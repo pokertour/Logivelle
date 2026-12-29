@@ -20,6 +20,8 @@ class AccessGroups extends Component
     #[Locked]
     public int $revision = 0;
 
+    public bool $editing = false;
+
     public string $name = '';
 
     public array $people = [];
@@ -35,6 +37,7 @@ class AccessGroups extends Component
     {
         $this->reset();
         $this->resetValidation();
+        $this->editing = true;
         if (! $id) {
             return;
         }
@@ -108,13 +111,17 @@ class AccessGroups extends Component
             return $id;
         });
         $this->edit($delete ? null : $id);
+        $this->editing = ! $delete;
         $this->dispatch('toast', message: __('Saved'));
     }
 
     public function render()
     {
         return view('livewire.access-groups', [
-            'groups' => DB::table('access_groups')->orderBy('name')->get(),
+            'groups' => DB::table('access_groups')->select('id', 'name')
+                ->selectSub(DB::table('access_group_users')->whereColumn('group_id', 'access_groups.id')->selectRaw('count(*)'), 'members')
+                ->selectSub(DB::table('access_group_projects')->whereColumn('group_id', 'access_groups.id')->selectRaw('count(*)'), 'apps')
+                ->orderBy('name')->get(),
             'accounts' => DB::table('users')->orderBy('email')->get(['id', 'email', 'name', 'suspended']),
             'applications' => DB::table('projects')->orderBy('name')->pluck('name','id'),
         ]);

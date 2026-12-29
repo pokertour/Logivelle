@@ -1005,3 +1005,41 @@ p.sheet-note:not(.data-sheet){border-top:1px solid var(--line)}
 .settings-stream .stream-title{overflow-wrap:anywhere;min-width:0}
 .settings-stream .stream-actions{min-width:0;max-width:100%}
 @media(max-width:700px){.stream-more{grid-column:1/-1}.stream-context label{flex-basis:100%}}
+
+/* Administration · invitations and group roles */
+.access-card{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;container-type:inline-size}
+.access-bar,.access-actions,.access-pane h3,.invite-apps{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.access-bar{justify-content:space-between}
+.access-actions{padding-top:14px;border-top:1px solid var(--line)}
+.access-actions .muted{margin-right:auto;flex:1 1 270px}
+.access-total{font:12px var(--mono);color:var(--accent);background:var(--wash);padding:3px 7px;border-radius:6px}
+.invite-grid,.access-panes{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.invite-grid{grid-template-columns:minmax(0,1fr) minmax(210px,32%)}
+.invite-grid>label,.access-card form>label{display:grid;gap:6px;min-width:0}
+.invite-grid fieldset,.invite-grid .access-actions{grid-column:1/-1;min-width:0}
+.invite-apps{margin-top:8px;max-height:160px;overflow:auto;gap:8px}
+.access-card .access-choice,.access-card .access-role,.access-summary{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:9px 11px;cursor:pointer;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.access-card .access-choice input{margin:0;flex:none}
+.invite-apps .access-choice,.access-pane,.access-summary{border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.access-choice:hover,.access-summary:hover,.access-choice:has(:checked){background:var(--wash);border-color:var(--accent)}
+.access-choice:has(:checked) span,.access-summary svg{color:var(--accent)}
+.access-pane{min-width:0;padding:12px}
+.access-pane h3{margin:0 0 10px;font-weight:600;justify-content:space-between}
+.access-list{margin-top:10px;max-height:260px;overflow:auto}
+.access-list label{min-height:60px;border-radius:6px}
+.access-list label+label{margin-top:3px}
+.access-choice small,.access-summary span{display:block;color:var(--muted);font-size:12px}
+.access-role span,.access-summary b{margin-right:auto;text-align:left}
+.access-role select{width:56%;flex:none;max-width:215px}
+.access-summary{width:100%;flex-wrap:wrap}
+@container(max-width:680px){
+.invite-grid,.access-panes{grid-template-columns:minmax(0,1fr)}
+.access-summary b{width:100%}
+.access-actions .primary{flex:auto}
+}
+@container(max-width:360px){
+.access-card .access-role{display:grid;gap:5px;padding-inline:0}
+.access-card .access-role select.ctrl{width:100%;max-width:none}
+.access-actions>*{width:100%;justify-content:center}
+.access-actions span button{width:100%}
+}
