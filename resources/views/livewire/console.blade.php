@@ -47,6 +47,7 @@
 <button class="btn" wire:click="clearFilters"><flux:icon.arrow-path class="size-4"/> {{ __('Reset filters') }}</button>
 </div>
 <div class="filters">@include('console.filters')</div>
+@include('console.resolve-many')
 <div class="lv-loading" wire:loading.delay.long wire:target="search,period,rememberQuery,clearFilters,gotoPage,nextPage" role="status" aria-label="{{ __('Loading') }}"></div>
 <div class="event columns"><span>{{ __('Level') }}</span><span>Message</span><span>{{ __('Status') }}</span><span>{{ $mode==='issues'?'Occurrences':'ID' }}</span><span>{{ __('Last received · UTC') }}</span><span></span></div>
 @php

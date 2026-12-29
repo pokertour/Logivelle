@@ -157,4 +157,44 @@ class IncidentTest extends TestCase
         Http::assertSentCount(1);
         $this->assertDatabaseHas('incident_tickets',['state' => 'uncertain']);
     }
+
+    public function test_bulk_resolution_is_scoped_and_crosses_pages(): void
+    {
+        DB::table('projects')->insert(['id'=>2,'name'=>'Other']);
+        DB::table('streams')->insert(['id'=>2,'project_id'=>2,'name'=>'Other','digest'=>hash('sha256','other')]);
+        foreach (range(1,207) as $id) {
+            DB::table('issues')->insert(['id'=>$id,'stream_id'=>$id===207?2:1,'fingerprint'=>hash('sha256',(string)$id),
+                'severity'=>$id===206?1:4,'environment'=>'prod','status'=>match ($id) {
+                    1=>'working',2=>'waiting',204=>'ignored',205=>'resolved',default=>'open',
+                }]);
+            DB::table('events')->insert(['issue_id'=>$id,'received'=>now(),'environment'=>'prod','message'=>'Example '.$id,'level'=>'error','payload'=>'{}']);
+        }
+        $ui = $this->console()->set('mode','issues')->set('status','working')->call('previewResolution')
+            ->assertSet('resolution.filtered.count',1)->assertSet('resolution.all.count',203)
+            ->call('resolveMany','filtered')->assertDispatched('toast');
+        $this->assertDatabaseHas('issues',['id'=>1,'status'=>'resolved']);
+        $this->assertDatabaseHas('issues',['id'=>2,'status'=>'waiting']);
+        $ui->call('previewResolution')->call('resolveMany','all')->assertSet('resolution',null);
+        $this->assertDatabaseHas('issues',['id'=>204,'status'=>'ignored']);
+        $this->assertDatabaseHas('issues',['id'=>206,'status'=>'open']);
+        $this->assertDatabaseHas('issues',['id'=>207,'status'=>'open']);
+        $this->assertSame(203, DB::table('incident_history')->where('action','resolved')->where('user_id',auth()->id())->count());
+        $this->assertDatabaseCount('events',207);
+    }
+
+    public function test_bulk_resolution_requires_current_review_and_write_access(): void
+    {
+        $this->event();
+        $user = User::factory()->create();
+        DB::table('members')->insert(['project_id'=>1,'user_id'=>$user->id,'role'=>'developer']);
+        $this->actingAs($user);
+        $ui=$this->console()->set('mode','issues')->call('previewResolution');
+        DB::table('issues')->update(['status'=>'working']);
+        $ui->call('resolveMany','all')->assertSet('resolution',null)->call('previewResolution');
+        $this->assertDatabaseHas('issues',['status'=>'working']);
+        DB::table('members')->update(['role'=>'reader']);
+        $ui->call('resolveMany','all')->assertForbidden();
+        $this->console()->set('mode','issues')->assertDontSee(__('Resolve all'))->call('previewResolution')->assertForbidden();
+        $this->assertDatabaseHas('issues',['status'=>'working']);
+    }
 }

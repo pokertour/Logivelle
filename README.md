@@ -19,6 +19,8 @@ Logivelle receives JSON events, groups repeated errors and lets each team invest
 ![Application dashboard showing event volume, severity and grouped errors](docs/images/english.png)
 **[Scheduled reports](docs/reports.md)** · Compare closed days, weeks and months, download PDF or HTML and schedule personal summaries.
 
+**[Resolve incidents in bulk](docs/monitors.md#resolve-incidents-in-bulk)** · Review counts for all filtered pages or the entire application before resolving active incidents.
+
 **[Alert controls](docs/monitors.md#incident-notifications-and-maintenance)** · Simulate event rules, detect silent streams, group incidents and review personal deliveries.
 
 **[Security investigation](docs/investigation.md)** · Review risky sign-ins and local IP reputation. [Compare identity searches](docs/performance.md#identity-windows) across SQLite, PostgreSQL and MariaDB.
@@ -263,7 +265,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.49.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.50.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180

@@ -39,3 +39,14 @@ A silent stream is evaluated by the latest received event, independently of hear
 Open **Inbox → Quiet hours** to silence personal channels daily in UTC, including across midnight. Inbox entries remain available. Delivery attempts during quiet hours are recorded and skipped without catch-up. Manual tests bypass quiet hours. The application-wide email address is independent.
 
 **Delivery history** shows the last 50 personal attempts within 30 days for current subscriptions. Sent means the transport accepted delivery. Failed incident, monitor and test attempts can be retried once per failed row using the current channel configuration. Another failure creates a new row. The limit is five retries per user per minute. Membership is checked again. Agent diagnostics are not replayable. Removing a subscription also removes its history. A worker interruption after the provider accepts a message but before local completion can result in a duplicate.
+
+## Resolve incidents in bulk
+
+Open an application's **Incidents** tab and choose **Resolve all**. Application administrators and developers can use the same permissions as individual resolution. The global overview and reader accounts have no bulk action.
+
+![Review the counts before resolving incidents](images/resolution.png)
+
+- **Current filters · all pages** is selected by default. It includes incidents with an event matching the current search, period and filters, including results beyond the visible page.
+- **Entire application · all time** ignores filters and includes eligible incidents across every active stream in this application.
+
+Review the count and confirm. Open, in-progress and next-release incidents are eligible. Already resolved and ignored incidents remain unchanged. No logs are deleted and external tickets are untouched. Changes are processed in groups of 200 in one transaction. If the selection changes, reopen the dialog to review the new counts. Each incident records the actor and resolution in its history. A new qualifying occurrence can reopen it.

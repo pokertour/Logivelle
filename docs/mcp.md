@@ -167,3 +167,7 @@ Stream settings use existing list_streams and event search permissions. The edit
 ## SMTP encryption modes
 
 Choosing STARTTLS, SMTPS or unencrypted SMTP is an instance administrator setting. No MCP tool reads or changes mail settings, so no tool, input schema or OAuth scope is added.
+
+## Bulk incident resolution
+
+Bulk incident resolution is a confirmed write restricted to the application UI. Existing incident reads remain scoped to the OAuth user. No new MCP tool or permission is introduced.

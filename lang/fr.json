@@ -1409,5 +1409,12 @@
   "Test last 100 text logs": "Tester les 100 derniers logs texte",
   "Message only": "Message seul",
   "No text logs": "Aucun log texte",
-  "Next": "Suivant"
+  "Next": "Suivant",
+  "Resolve all": "Tout clôturer",
+  "Resolve incidents": "Clôturer les incidents",
+  "Current filters · all pages": "Filtres actuels · toutes les pages",
+  "Entire application · all time": "Toute l’application · toutes périodes",
+  "Includes open, in-progress and next-release incidents. Ignored incidents and logs are preserved. A new occurrence can reopen an incident.": "Les incidents ouverts, en cours ou en attente de la prochaine version seront clôturés. Les incidents ignorés et les logs seront conservés. Une nouvelle occurrence peut rouvrir un incident.",
+  "Incidents changed. Review the selection again.": "Les incidents ont changé. Vérifiez à nouveau la sélection.",
+  "Incidents resolved: :count": "Incidents clôturés · :count"
 }

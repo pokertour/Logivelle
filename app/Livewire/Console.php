@@ -18,7 +18,7 @@ use Livewire\WithPagination;
 
 class Console extends Component
 {
-    use ToastErrors, StreamEditor;
+    use ToastErrors, StreamEditor, ResolveIncidents;
 
     use WithPagination;
 

@@ -383,6 +383,24 @@ async function journey() {
                 await page.setViewportSize({width:1280,height:960})
             }
         }
+        await page.goto('/1/incidents')
+        await page.locator('button[wire\\:click="previewResolution"]').click()
+        const resolution = page.locator('dialog[aria-labelledby=resolve-title][open]')
+        await resolution.waitFor()
+        await resolution.locator('input[value=all]').check()
+        if (process.env.SHOTS) for (const width of [1440,390,320]) {
+            await page.setViewportSize({width,height:width===1440?930:850})
+            await page.waitForTimeout(400)
+            assert.equal(await resolution.evaluate(e=>e.scrollWidth<=e.clientWidth),true)
+            await page.screenshot({path:process.env.SHOTS+'/resolution-'+width+'.png'})
+        }
+        await resolution.locator('button.primary').click()
+        await resolution.waitFor({state:'detached'})
+        await page.locator('button[wire\\:click="previewResolution"]').click()
+        await resolution.waitFor()
+        assert.equal(await resolution.locator('strong').last().textContent(),'0')
+        await page.keyboard.press('Escape')
+        await resolution.waitFor({state:'detached'})
         await page.goto('/')
         await page.focus('.skip-main')
         await page.keyboard.press('Enter')
