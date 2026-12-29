@@ -29,11 +29,17 @@ class SignIn
         if ($driver === 'oidc' && ! preg_match('~^https://[a-z0-9.-]+(?:/[a-zA-Z0-9._/-]+)?$~D', $issuer)) {
             return back()->withErrors(['issuer' => __('Invalid issuer')]);
         }
-        DB::transaction(function () use ($current, $request, $issuer, $driver) {
+        $scopes = null;
+        if ($driver === 'oidc') {
+            $request->validate(['scopes' => ['nullable', 'string', 'max:1024', 'regex:/\A[\x20-\x21\x23-\x5B\x5D-\x7E]*\z/']]);
+            $tokens = explode(' ', $request->input('scopes', $current?->scopes) ?? '');
+            $scopes = implode(' ', array_unique(array_diff($tokens, ['', 'openid'])));
+        }
+        DB::transaction(function () use ($current, $request, $issuer, $driver, $scopes) {
             if ($current && ($issuer !== $current->issuer || $request->client !== $current->client)) {
                 DB::table('providers')->where('id', $current->id)->delete();
             }
-            DB::table('providers')->updateOrInsert(compact('driver'), ['issuer' => $issuer, 'client' => $request->client, 'secret' => encrypt($request->password), 'enabled' => true]);
+            DB::table('providers')->updateOrInsert(compact('driver'), ['scopes' => $scopes, 'issuer' => $issuer, 'client' => $request->client, 'secret' => encrypt($request->password), 'enabled' => true]);
         });
 
         \App\Security::record('sso.configured', $driver);
@@ -107,7 +113,7 @@ class SignIn
         $verifier = Str::random(64);
         $redirect = rtrim(config('app.url'), '/')."/sso/$driver/callback";
         $request->session()->put('sso', compact('state', 'nonce', 'verifier', 'redirect') + ['provider' => $p->id, 'user' => auth()->id(), 'time' => time()]);
-        $params = ['client_id' => $p->client, 'redirect_uri' => $redirect, 'response_type' => 'code', 'state' => $state, 'scope' => $driver === 'github' ? 'read:user' : 'openid', 'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='), 'code_challenge_method' => 'S256'];
+        $params = ['client_id' => $p->client, 'redirect_uri' => $redirect, 'response_type' => 'code', 'state' => $state, 'scope' => $driver === 'github' ? 'read:user' : trim('openid '.($p->scopes ?? '')), 'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='), 'code_challenge_method' => 'S256'];
         if ($driver === 'oidc') {
             $params['nonce'] = $nonce;
         }

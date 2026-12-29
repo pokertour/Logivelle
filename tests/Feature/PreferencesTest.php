@@ -196,7 +196,12 @@ class PreferencesTest extends TestCase
         $user = User::factory()->create(['admin' => true]);
         $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->post('/security/oidc', ['client' => 'logivelle', 'issuer' => $issuer, 'password' => 'secret'])->assertSessionHasNoErrors();
         $claims = ['sub' => 'abc', 'aud' => 'logivelle', 'iss' => $issuer, 'exp' => time() + 180, 'iat' => time()];
-        $this->post('/identity/oidc')->assertRedirectContains('/auth?');
+        $this->post('/identity/oidc')->assertRedirectContains('scope=openid&');
+        $config = ['client'=>'logivelle','issuer'=>$issuer,'password'=>'secret'];
+        $this->post('/security/oidc', $config + ['scopes'=>'bad"scope'])->assertSessionHasErrors('scopes');
+        $this->post('/security/oidc', $config + ['scopes'=>'openid profile  groups api:read groups'])->assertSessionHasNoErrors();
+        $this->get('/admin/sso')->assertOk()->assertSee('profile groups api:read');
+        $this->post('/identity/oidc')->assertRedirectContains('scope=openid+profile+groups+api%3Aread&');
         $token = JWT::encode($claims + ['nonce' => session('sso.nonce')], $key, 'RS256', 'test');
         $this->get('/sso/oidc/callback?code=demo&state='.session('sso.state'))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('identities', 1);

@@ -182,7 +182,7 @@ final class LogReview
             $user = User::find($job->user_id);
             if (! $source || ! $user || $source->routing_version != $job->version ||
                 ! DB::table('projects')->where('deleting', false)->find($source->project_id) ||
-                (! $user->admin && ! DB::table('members')->where(['user_id' => $user->id, 'project_id' => $source->project_id, 'role' => 'admin'])->exists())) {
+                (! $user->admin && ! \App\Access::members()->where(['user_id' => $user->id, 'project_id' => $source->project_id, 'role' => 'admin'])->exists())) {
                 throw new \RuntimeException;
             }
             $review = new self($source);

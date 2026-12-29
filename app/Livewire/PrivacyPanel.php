@@ -27,7 +27,7 @@ final class PrivacyPanel extends Component
 
     private function check(): void
     {
-        abort_unless(auth()->user()->admin || ($this->project && DB::table('members')->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists()), 403);
+        abort_unless(auth()->user()->admin || ($this->project && \App\Access::members()->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists()), 403);
         if ($this->project) {
             abort_unless(DB::table('projects')->where('deleting', false)->find($this->project), 404);
         }

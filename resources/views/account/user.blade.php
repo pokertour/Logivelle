@@ -26,6 +26,7 @@
 <form data-panel-form class="person line flex-wrap gap-3" method="post">@csrf
 <input type="hidden" name="action" value="access"><input type="hidden" name="project_id" value="{{ $id }}">
 <x-link class="grow break-all" href="/{{ $id }}/settings">{{ $name }}</x-link>
+@if(isset($effective[$id]) && $effective[$id]!==($roles[$id]??null))<span class="muted">{{ __('Via group') }} · {{ __(['admin'=>'Application administrator','developer'=>'Developer','reader'=>'Reader'][$effective[$id]]) }}</span>@endif
 <select class="ctrl max-w-full" name="role" aria-label="{{ $name }}" @disabled($person->admin)>
 <option value="none" @selected(!isset($roles[$id]))>{{ __('No explicit access') }}</option>
 <x-role-options :selected="$roles[$id]??'none'"/>

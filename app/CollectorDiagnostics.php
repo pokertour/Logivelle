@@ -128,7 +128,7 @@ final class CollectorDiagnostics
             ->where(function ($q) use ($route) {
                 $q->where('u.admin', true);
                 if ($route) {
-                    $q->orWhereExists(fn ($m) => $m->selectRaw('1')->from('members')->whereColumn('members.user_id', 'u.id')
+                    $q->orWhereExists(fn ($m) => $m->selectRaw('1')->fromSub(\App\Access::members(),'members')->whereColumn('members.user_id', 'u.id')
                         ->whereColumn('members.project_id', 's.project_id')->whereIn('members.role', ['admin', 'developer']));
                 }
             })->select('s.*')->get();

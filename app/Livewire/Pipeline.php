@@ -88,7 +88,7 @@ class Pipeline extends Component
 
     private function admin(): bool
     {
-        return auth()->user()->admin || $this->query('members')->where('user_id', auth()->id())->value('role') === 'admin';
+        return auth()->user()->admin || \App\Access::members()->where('project_id',$this->project)->where('user_id', auth()->id())->value('role') === 'admin';
     }
 
     private function guard()

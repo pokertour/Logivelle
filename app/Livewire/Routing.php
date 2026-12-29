@@ -140,7 +140,7 @@ class Routing extends Component
 
     private function streams()
     {
-        abort_unless(auth()->user()->admin || DB::table('members')->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists(), 403);
+        abort_unless(auth()->user()->admin || \App\Access::members()->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists(), 403);
         abort_unless(DB::table('projects')->where('deleting', false)->find($this->project), 404);
 
         return DB::table('streams')->where('project_id', $this->project)->where('deleting', false);

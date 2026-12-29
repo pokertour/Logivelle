@@ -14,7 +14,7 @@ final class IngestionIdentity
         RateLimiter::attempt('ingest-denied:'.$target.':'.$reason, 1, function () use ($reason, $target, $project) {
             Security::record('ingestion.'.$reason, $target);
             if ($project) {
-                $users = DB::table('users')->where('suspended', false)->where(fn ($q) => $q->where('admin', true)->orWhereIn('id', DB::table('members')->where('project_id', $project)->where('role', 'admin')->select('user_id')));
+                $users = DB::table('users')->where('suspended', false)->where(fn ($q) => $q->where('admin', true)->orWhereIn('id', \App\Access::members()->where('project_id', $project)->where('role', 'admin')->select('user_id')));
                 DB::table('notices')->insertUsing(['user_id', 'project_id', 'kind', 'created_at'], $users->selectRaw('id, ?, ?, ?', [$project, 'Ingestion authentication alert', now()]));
             }
 

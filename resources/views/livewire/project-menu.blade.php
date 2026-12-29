@@ -1,5 +1,5 @@
 <div class="contents">
-@php $managedProjects=auth()->user()->admin ? [] : DB::table('members')->where('user_id',auth()->id())->where('role','admin')->pluck('project_id')->all(); @endphp
+@php $managedProjects=auth()->user()->admin ? [] : \App\Access::members()->where('user_id',auth()->id())->where('role','admin')->pluck('project_id')->all(); @endphp
 @php
 $openCounts=DB::table('issues as i')->join('streams as s','s.id','i.stream_id')->join('projects as p','p.id','s.project_id')
     ->whereIn('p.id',\App\Alerts::projects(auth()->user())->select('id'))->where('s.deleting',false)

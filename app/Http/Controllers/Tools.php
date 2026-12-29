@@ -47,7 +47,7 @@ class Tools
                 Instance::put('smtp', $data);
                 break;
             case 'test':
-                if (! Instance::get('smtp') || ! rescue(fn () => Instance::raw('Logivelle SMTP test', fn ($m) => $m->to(auth()->user()->email)->subject('Logivelle SMTP')), null, false)) {
+                if (! Instance::get('smtp') || ! rescue(fn () => Instance::email(auth()->user()->email, 'SMTP', __('Test notification')), null, false)) {
                     return back()->withErrors(['smtp' => __('Delivery failed. Check your settings.')]);
                 }
                 break;

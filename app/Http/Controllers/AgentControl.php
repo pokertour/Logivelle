@@ -16,7 +16,7 @@ class AgentControl
     {
         abort_unless(Alerts::projects(auth()->user())->find($project), 403);
 
-        return auth()->user()->admin ? 'admin' : DB::table('members')->where('project_id', $project)->where('user_id', auth()->id())->value('role') ?? abort(403);
+        return auth()->user()->admin ? 'admin' : \App\Access::members()->where('project_id', $project)->where('user_id', auth()->id())->value('role') ?? abort(403);
     }
 
     private function scoped(int $project)

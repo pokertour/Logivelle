@@ -124,7 +124,7 @@ abstract class ScopedTool extends Tool
         }
         $events = Operations::events($project)->where('s.deleting', false);
         if ($this instanceof Diagnostics) {
-            if (!$user->admin && !DB::table('members')->where('project_id',$project)->where('user_id',$user->id)->whereIn('role',['admin','developer'])->exists()) {
+            if (!$user->admin && !\App\Access::members()->where('project_id',$project)->where('user_id',$user->id)->whereIn('role',['admin','developer'])->exists()) {
                 return Response::error('Forbidden');
             }
             $rows = DB::table('agent_routes as r')->join('streams as s','s.id','r.stream_id')->join('agents as a','a.id','r.agent_id')

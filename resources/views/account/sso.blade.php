@@ -10,6 +10,8 @@
 <form data-panel-form method="post" action="/security/{{ $driver }}" class="space-y-4">@csrf
 @if($driver==='oidc')
 <label>{{ __('Issuer URL') }}<input class="ctrl" type="url" required name="issuer" placeholder="https://id.example.org/realms/team" value="{{ $p?->issuer }}"></label>
+<label>{{ __('Additional scopes') }}<input class="ctrl" name="scopes" maxlength="1024" placeholder="profile email groups" value="{{ $p?->scopes }}" aria-describedby="scope-help"></label>
+<p id="scope-help" class="muted">{{ __('Separate scopes with spaces. Logivelle always includes openid. Scopes do not grant application roles.') }}</p>
 @endif
 <label>Client ID<input class="ctrl" name="client" required value="{{ $p?->client }}"></label>
 <label>Client secret<input class="ctrl" type="password" name="password" required autocomplete="new-password"></label>

@@ -72,6 +72,6 @@ class Panel extends Component
     {
         abort_unless(auth()->user()->admin, 403);
 
-        return view('account.sso', ['providers' => DB::table('providers')->get(['driver', 'client', 'issuer', 'enabled'])->keyBy('driver')]);
+        return view('account.sso', ['providers' => DB::table('providers')->get(['driver', 'client', 'issuer', 'enabled', 'scopes'])->keyBy('driver')]);
     }
 }

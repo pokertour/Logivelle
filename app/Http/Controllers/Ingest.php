@@ -218,7 +218,7 @@ class Ingest
             Alerts::queue($project->id, $count[0] === 2, $stream->id, $count[1]);
             if ($project->alert && !Alerts::paused($project->id,$stream->id)) {
                 try {
-                    RateLimiter::attempt('alert:'.$project->id, 1, fn () => \App\Instance::raw("Nouvelle erreur sur {$project->name} / {$stream->name}. ".url('/'), fn ($m) => $m->to($project->alert)->subject('Logivelle · Nouvelle erreur')), 300);
+                    RateLimiter::attempt('alert:'.$project->id, 1, fn () => \App\Instance::email($project->alert, __('New error'), $project->name.' / '.$stream->name, rtrim(config('app.url'), '/').'/'.$project->id), 300);
                 } catch (\Throwable $e) {
                     logger()->warning("Project alert delivery failed");
                 }

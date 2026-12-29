@@ -171,3 +171,9 @@ Choosing STARTTLS, SMTPS or unencrypted SMTP is an instance administrator settin
 ## Bulk incident resolution
 
 Bulk incident resolution is a confirmed write restricted to the application UI. Existing incident reads remain scoped to the OAuth user. No new MCP tool or permission is introduced.
+
+### Group access (0.51)
+
+All existing application-scoped tools use the OAuth user's current direct and group grants. The highest role wins per application. Removing the last grant removes that application from subsequent calls, including correlations in an existing session. Tool schemas are unchanged. Invitations, directory suggestions, groups and outbound email are administrative or private data. No directory, mail or permission-management tool is exposed.
+
+Custom OIDC scopes affect interactive sign-in only. MCP OAuth scopes and tool schemas remain unchanged. No provider configuration is exposed.

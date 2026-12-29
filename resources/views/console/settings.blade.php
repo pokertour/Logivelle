@@ -50,8 +50,10 @@
 </section>
 @if($access==='admin')
 <section x-cloak x-show="tab==='members'" class="card space-y-4"><h2><flux:icon.user-group class="cue blue"/>{{ __('Members') }}</h2><p class="muted">{{ __('Assign an existing account a role for this application only.') }}</p>
-@foreach($members as $m)<div class="line">{{ $m->email }} · {{ ['admin'=>__('Administrator'),'developer'=>__('Developer'),'reader'=>__('Reader')][$m->role] }} <x-confirm :message="__('Remove this member?')" action="$wire.remove({{ $m->user_id }})">{{ __('Remove') }}</x-confirm></div>@endforeach
-<form wire:submit="member" class="line"><input class="ctrl grow" type="email" wire:model="email" placeholder="{{ __('Existing account email') }}" required>
+@foreach($members as $m)<div class="line flex-wrap break-all">{{ $m->email }} · {{ ['admin'=>__('Administrator'),'developer'=>__('Developer'),'reader'=>__('Reader')][$m->role] }} @if(($direct[$m->user_id]??null)!==$m->role)<span class="muted">{{ __('Via group') }}</span>@endif
+@if(isset($direct[$m->user_id]))<x-confirm :message="__('Remove direct access?')" action="$wire.remove({{ $m->user_id }})">{{ __('Remove direct access') }}</x-confirm>@endif</div>@endforeach
+<form wire:submit="member" class="line"><input class="ctrl grow" type="email" wire:model.live.debounce.300ms="email" list="member-emails" placeholder="{{ __('Existing account email') }}" required>
+<datalist id="member-emails">@foreach($suggestions as $address)<option value="{{ $address }}"></option>@endforeach</datalist>
 <select class="ctrl" wire:model="role"><option value="reader">{{ __('Reader') }}</option><option value="developer">{{ __('Developer') }}</option><option value="admin">{{ __('Administrator') }}</option></select>
 <button class="btn primary">{{ __('Assign role') }}</button></form></section>
 <div x-cloak x-show="tab==='defaults'" class="space-y-5">

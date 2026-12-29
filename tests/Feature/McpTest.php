@@ -69,7 +69,9 @@ class McpTest extends TestCase
         foreach (['log_insights','correlate_requests'] as $name) {
             $call($name,['application_id'=>2])->assertSee('Application unavailable');
         }
-        DB::table('members')->insert(['user_id'=>$user->id,'project_id'=>2,'role'=>'reader']);
+        $group = DB::table('access_groups')->insertGetId(['name'=>'Operations']);
+        DB::table('access_group_users')->insert(['user_id'=>$user->id,'group_id'=>$group]);
+        DB::table('access_group_projects')->insert(['group_id'=>$group,'project_id'=>2,'role'=>'reader']);
         $call('correlate_requests',['application_id'=>1])->assertSee('Stream2')->assertSee('shared-test');
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertSee('Stream2')->assertSee('Event2');
         $call('event_timeline',['application_id'=>1,'event_id'=>1,'exact'=>true])->assertSee('first_error_id')->assertSee('Stream2');
@@ -78,7 +80,7 @@ class McpTest extends TestCase
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertDontSee('Stream2')->assertDontSee('Event2');
         $call('correlate_requests',['application_id'=>1])->assertDontSee('Stream2');
         DB::table('privacy_settings')->where('scope','project:2')->delete();
-        DB::table('members')->where('project_id',2)->delete();
+        DB::table('access_groups')->where('id',$group)->delete();
         $call('event_timeline',['application_id'=>1,'event_id'=>1])->assertDontSee('Stream2');
         $call('event_timeline',['application_id'=>1,'event_id'=>2])->assertSee('Event unavailable');
         $call('event_timeline',['application_id'=>2,'event_id'=>2])->assertSee('Application unavailable');

@@ -15,10 +15,11 @@ class Directory
         abort_unless(auth()->user()->admin, 403);
         $person = DB::table('users')->find($id, ['id', 'name', 'email', 'admin', 'suspended', 'two_factor_confirmed_at']) ?? abort(404);
         $roles = DB::table('members')->where('user_id', $id)->pluck('role', 'project_id');
+        $effective = \App\Access::members()->where('user_id',$id)->pluck('role','project_id');
         $projects = DB::table('projects')->orderBy('name')->pluck('name', 'id');
         $last = DB::table('security_events')->where('actor', $id)->where('action', 'login.success')->max('created_at');
 
-        return view('account.user', compact('person', 'roles', 'projects', 'last'));
+        return view('account.user', compact('person', 'effective', 'roles', 'projects', 'last'));
     }
 
     public function change(Request $request, int $id)
@@ -45,9 +46,7 @@ class Directory
                 $pair = ['user_id' => $id, 'project_id' => $project];
                 if ($data['role'] === 'none') {
                     DB::table('members')->where($pair)->delete();
-                    DB::table('subscriptions')->where($pair)->delete();
-                    DB::table('read_tokens')->where($pair)->delete();
-                    DB::table('issues')->whereIn('stream_id', DB::table('streams')->where('project_id', $project)->select('id'))->where('assignee', $id)->update(['assignee' => null]);
+                    \App\Access::clean($project, [$id]);
                 } else {
                     DB::table('members')->updateOrInsert($pair, ['role' => $data['role']]);
                 }
@@ -74,7 +73,7 @@ class Directory
         abort_unless(auth()->user()->admin, 403);
         $apps = DB::table('projects')->orderBy('name')->select(['id', 'name', 'paused', 'deleting', 'days', 'quota'])
             ->selectSub(DB::table('streams')->whereColumn('project_id', 'projects.id')->selectRaw('count(*)'), 'streams')
-            ->selectSub(DB::table('members')->whereColumn('project_id', 'projects.id')->selectRaw('count(*)'), 'members')->get();
+            ->selectSub(\App\Access::members()->whereColumn('project_id', 'projects.id')->selectRaw('count(*)'), 'members')->get();
 
         return view('account.applications', compact('apps'));
     }

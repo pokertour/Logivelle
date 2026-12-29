@@ -11,7 +11,7 @@ class Alerts
 {
     public static function projects(User $user)
     {
-        return DB::table('projects')->when(! $user->admin, fn ($q) => $q->whereIn('id', DB::table('members')->where('user_id', $user->id)->select('project_id')));
+        return DB::table('projects')->when(! $user->admin, fn ($q) => $q->whereIn('id', \App\Access::members()->where('user_id', $user->id)->select('project_id')));
     }
 
     public static function paused(int $project, ?int $stream = null): bool
@@ -138,17 +138,24 @@ class Alerts
         }
         $locale = $user->locale ?? 'fr';
         $title = __($label, [], $locale).($total > 1 ? ' ×'.$total : '');
-        $text = ($test ? 'Logivelle · Test' : $title.($monitor !== null ? ' · '.$monitor : '')).' · '.$project->name.' · '.rtrim(config('app.url'), '/').'/'.$project->id.($agent ? '/agents' : ($monitor !== null ? '/ops/monitors' : ''));
+        $link = rtrim(config('app.url'), '/').'/'.$project->id.($agent ? '/agents' : ($monitor !== null ? '/ops/monitors' : ''));
+        $body = $project->name.(!$test && $monitor !== null ? ' · '.$monitor : '');
+        $text = ($test ? 'Logivelle · Test' : $title.($monitor !== null ? ' · '.$monitor : '')).' · '.$project->name.' · '.$link;
         try {
             if ($reportKey && !str_starts_with($sub->channel,'push:')) {
                 $text = Reports::message($user,$sub,$reportKey);
+                $lines = explode("\n",$text);
+                if (str_starts_with(end($lines), rtrim(config('app.url'), '/').'/reports?')) {
+                    $link = array_pop($lines);
+                }
+                $body = implode("\n",$lines);
             }
             $config = decrypt($sub->settings);
             $http = Http::withoutRedirecting()->connectTimeout(2)->timeout(5);
             $channel = str_starts_with($sub->channel, 'push:') ? 'push' : $sub->channel;
             $success = match ($channel) {
                 'push' => app(BrowserPush::class)->deliver($sub, $config, $test ? __('Test notification', [], $locale) : $title, $monitor !== null, agent: $agent, reportKey: $reportKey),
-                'email' => (config('mail.default') === 'array' || Instance::mailEnabled()) && Instance::raw($text, fn ($m) => $m->to($user->email)->subject($reportKey ? 'Logivelle · '.$title : 'Logivelle')) !== null,
+                'email' => (config('mail.default') === 'array' || Instance::mailEnabled()) && Instance::email($user->email, $test ? __('Test notification', [], $locale) : $title, $body, $link, locale: $locale) !== null,
                 'telegram' => $http->post('https://api.telegram.org/bot'.$config['password'].'/sendMessage', ['chat_id' => $config['chat'], 'text' => $text, 'disable_web_page_preview' => true])->json('ok') === true,
                 'ntfy' => $http->withToken($config['password'])->withBody($text, 'text/plain')->post('https://ntfy.sh/'.$config['topic'])->successful(),
             };

@@ -61,7 +61,7 @@ class Workspace extends Component
 
     private function admin(): bool
     {
-        return auth()->user()->admin || DB::table('members')->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists();
+        return auth()->user()->admin || \App\Access::members()->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists();
     }
 
     private function streams()

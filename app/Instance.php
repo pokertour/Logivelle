@@ -48,15 +48,19 @@ class Instance
         return ['transport' => 'smtp', 'timeout' => 8, 'auto_tls' => ! $plain, 'require_tls' => ! $plain] + $smtp;
     }
 
-    public static function raw($text, $callback)
+    public static function email(string $to, string $heading, string $body, ?string $link = null, ?string $action = null, ?string $locale = null)
     {
         $smtp = self::get('smtp');
-        if (! $smtp) {
-            return Mail::raw($text, $callback);
+        $mailer = $smtp ? Mail::build(self::transport($smtp)) : Mail::mailer();
+        if ($smtp) {
+            $mailer->alwaysFrom($smtp['from'], 'Logivelle');
         }
-        $mailer = Mail::build(self::transport($smtp));
-        $mailer->alwaysFrom($smtp['from'],'Logivelle');
+        $locale ??= app()->getLocale();
+        $action ??= __('Open Logivelle', [], $locale);
+        $plain = $heading."\n\n".$body.($link ? "\n\n".$action."\n".$link : '');
 
-        return $mailer->raw($text,$callback);
+        return $mailer->send(['html'=>'emails.notice','raw'=>$plain],
+            compact('heading','body','link','action','locale'),
+            fn ($message) => $message->to($to)->subject('Logivelle · '.$heading));
     }
 }

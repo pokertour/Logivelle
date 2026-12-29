@@ -33,7 +33,7 @@ class NavigationTest extends TestCase
     public function test_internal_links_use_the_navigation_component()
     {
         foreach (File::allFiles(resource_path('views')) as $view) {
-            if ($view->getRelativePathname() === 'components/link.blade.php') {
+            if (in_array($view->getRelativePathname(), ['components/link.blade.php', 'emails/notice.blade.php'], true)) {
                 continue;
             }
             $this->assertDoesNotMatchRegularExpression('/<a\s+(?![^>]*href="(?:https?:|mailto:|tel:|#))/i', $view->getContents(), $view->getRelativePathname().' must use x-link for internal navigation');

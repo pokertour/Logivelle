@@ -265,7 +265,7 @@ The **Linux amd64** image runs PHP 8.4 on Alpine with FrankenPHP and Laravel Oct
 For a **new installation**, download the Compose file and [setup.sh](setup.sh) from the same release into an empty directory. Choose `sqlite`, `postgres` or `mariadb` and supply the public origin. This PostgreSQL example requires Docker Compose 2.23.1 or later.
 
 ```bash
-base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.50.0
+base=https://raw.githubusercontent.com/pokertour/Logivelle/v0.51.0
 wget "$base/setup.sh" "$base/compose.postgres.yaml"
 sh setup.sh postgres https://logs.example.org
 docker compose up -d --wait --wait-timeout 180
@@ -343,7 +343,7 @@ Use [Intelligence](docs/intelligence.md#investigate-a-change) to compare event f
 
 For Laravel 13, run `composer require logivelle/laravel`. For standalone PHP 8.2+, run `composer require logivelle/php`. The [Laravel package](https://packagist.org/packages/logivelle/laravel) includes the [PHP client](https://packagist.org/packages/logivelle/php). Follow the [stream setup guide](integrations/README.md#composer-packages) and disable duplicate forwarding.
 
-Open **Streams and settings → Integrations** beside the default stream. Select additional destinations to generate a [multi-stream configuration](integrations/README.md#route-to-several-streams), a secret-free coding prompt and per-stream tests. Choose [Laravel, PHP, Node.js, Python or cURL](integrations/README.md) to copy the setup and verify delivery. [Preview the integration screen](docs/images/integrations.png).
+Open **Streams and settings → Integrations** beside the default stream. Use as many custom streams as needed. The example names are optional. [Add a billing stream](integrations/README.md#add-another-destination) or select additional destinations to generate a [multi-stream configuration](integrations/README.md#route-to-several-streams), a secret-free coding prompt and per-stream tests. Choose [Laravel, PHP, Node.js, Python or cURL](integrations/README.md) to copy the setup and verify delivery. [Preview the integration screen](docs/images/integrations.png).
 
 Run the following from the Docker host. Keep ingestion keys on trusted servers. Each key selects one stream and its parent application. Rotating or revoking a key immediately invalidates the old value.
 
@@ -481,6 +481,8 @@ Open **My profile → Security** and confirm your local password. Keep a working
 | GitHub OAuth App | `/sso/github/callback` | Authorization code, read:user scope |
 | OpenID Connect | `/sso/oidc/callback` | HTTPS issuer URL, discovery, authorization code with S256 PKCE, RS256 ID tokens and JWKS |
 
+In **Administration → SSO → OpenID Connect**, enter space-separated additional scopes such as `profile email groups`. Enable them for the client at your identity provider first. Logivelle always requests `openid` exactly once. Clear the field to request only `openid`. Scope changes preserve linked accounts. Requesting `groups` does not synchronize memberships or assign permissions. Manage access in **Administration → Users**.
+
 This version supports one GitHub application and one OIDC issuer. The issuer must resolve to a public IPv4 address on port 443. Its discovery document must list authorization, token and JWKS endpoints on that same origin. PHP cURL is required. Private network issuers and split-domain discovery are unsupported.
 
 **Linking.** Each member signs in locally and selects **Link account** in Security. Complete the provider flow, then use the provider button on the sign-in page. Logivelle matches the linked provider subject. It never grants access by matching email or creates accounts on first sign-in. Disabling a provider preserves links. Changing the issuer or client ID removes links and requires members to link again. Local passwords are still needed to manage security.
@@ -572,3 +574,15 @@ The check refuses redirects and requires HTTPS except on loopback. A login page 
 ## License
 
 The original code and documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software. Third-party components retain their own licenses. In particular, livewire/flux declares a proprietary license. Review its terms when distributing builds. See the [Logivelle name and logo policy](https://github.com/pokertour/Logivelle/blob/main/TRADEMARKS.md).
+
+## Manage application access
+
+Instance administrators can open **Administration → Users** and select several applications when inviting someone. One role applies to the whole selection. Leave the selection empty for an account without application access. A new invitation for the same address replaces the previous link and selection. Invitations expire after 48 hours.
+
+Under **Access groups**, enter a group name, select existing users and choose a role for each application. For example, give Support reader access to Checkout and developer access to Helpdesk. The highest role from direct membership and all groups applies separately to each application. Application administrator rights never confer instance administrator rights. Removing a grant preserves any remaining grants. Review direct access before removing a group.
+
+In **Streams and settings → Members**, type at least three characters of an email address. Instance administrators can find active accounts across the instance. Application administrators see suggestions for accounts in shared applications and can enter a known address in full.
+
+![Manage access groups and invitations](docs/images/groups.png)
+
+Invitations, email alerts, reports and SMTP checks include responsive HTML and plain text. Set APP_URL to the public origin for working links. Test delivery in **Administration → Maintenance**.

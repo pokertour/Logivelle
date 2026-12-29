@@ -30,7 +30,7 @@ final class Investigation extends Component
 
     private function manage(): bool
     {
-        return auth()->user()->admin || DB::table('members')->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists();
+        return auth()->user()->admin || \App\Access::members()->where(['user_id' => auth()->id(), 'project_id' => $this->project, 'role' => 'admin'])->exists();
     }
 
     private function application()

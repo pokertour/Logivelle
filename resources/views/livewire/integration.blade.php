@@ -42,7 +42,7 @@ $showScript = $multi || $protected;
 @endif
 <section class="card space-y-4">
 <h2>01 · {{ __('Configure the sender') }}</h2>
-<p>{{ __('Select the streams used by this sender. Each direct stream needs its own key.') }}</p>
+<p>{{ __('Select as many streams as you need. Names are customizable. Each direct stream needs its own key.') }}</p>
 <div class="flex flex-wrap gap-2">
 @foreach($streams->sortBy(fn($item)=>$item->id===$stream?0:1) as $item)
 <label class="btn" wire:key="route-{{ $item->id }}">

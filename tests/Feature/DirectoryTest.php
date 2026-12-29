@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Access;
+use App\Instance;
+use App\Livewire\AccessGroups;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DirectoryTest extends TestCase
@@ -72,5 +76,51 @@ class DirectoryTest extends TestCase
         auth()->logout();
         $this->post($link, ['name' => 'New', 'role' => 'admin', 'password' => 'twelve-letters', 'password_confirmation' => 'twelve-letters'])->assertRedirect('/login');
         $this->assertDatabaseHas('members', ['project_id' => 1, 'role' => 'reader', 'user_id' => User::whereEmail('new@example.org')->firstOrFail()->id]);
+    }
+
+    public function test_group_grants_overlap_direct_permissions_and_revoke_live(): void
+    {
+        $member = User::factory()->create();
+        DB::table('projects')->insert(['id' => 2, 'name' => 'Ops']);
+        DB::table('members')->insert(['user_id' => $member->id, 'project_id' => 1, 'role' => 'developer']);
+        $group = Livewire::test(AccessGroups::class)
+            ->set('name', 'Operations')->set('people', [$member->id])->set('roles', [1 => 'reader', 2 => 'admin'])
+            ->call('save')->assertHasNoErrors();
+        $roles = fn () => Access::members()->where('user_id', $member->id)->orderBy('project_id')->pluck('role')->all();
+        $this->assertSame(['developer', 'admin'], $roles());
+        $stale = Livewire::test(AccessGroups::class)->call('edit', $group->get('groupId'));
+        $group->set('roles', [1 => 'admin', 2 => 'reader'])->call('save')->assertHasNoErrors();
+        $stale->call('deleteGroup')->assertHasErrors('name');
+        $this->assertSame(['admin', 'reader'], $roles());
+        $group->call('deleteGroup');
+        $this->assertSame(['developer'], $roles());
+        $this->actingAs($member);
+        Livewire::test(AccessGroups::class)->assertForbidden();
+    }
+
+    public function test_invitation_replacement_and_multiple_destinations(): void
+    {
+        DB::table('projects')->insert([['id' => 2, 'name' => 'Ops'], ['id' => 3, 'name' => 'Dev']]);
+        $email = 'multi@example.org';
+        foreach ([[3], [1, 2]] as $ids) {
+            $this->post('/admin/invitations', ['email' => $email, 'project_ids' => $ids, 'role' => 'developer'])->assertSessionHasNoErrors();
+        }
+        $link = decrypt(session('invitation'));
+        $this->get('/admin')->assertOk()->assertSee($email);
+        auth()->logout();
+        $this->post($link, ['name' => 'New', 'password' => 'twelve-letters', 'password_confirmation' => 'twelve-letters'])->assertRedirect('/login');
+        $this->assertSame([1, 2], DB::table('members')->where('role', 'developer')->orderBy('project_id')->pluck('project_id')->all());
+        $this->assertDatabaseCount('invitation_projects', 0);
+    }
+
+    public function test_multipart_email_escapes_content(): void
+    {
+        config(['mail.default' => 'array']);
+        $link = 'https://example.org/invite/demo';
+        $mail = Instance::email('demo@example.org', 'Invitation', '<script>alert(1)</script>', $link)->getOriginalMessage();
+        $this->assertStringContainsString('&lt;script&gt;', $mail->getHtmlBody());
+        $this->assertStringContainsString('href="'.$link.'"', $mail->getHtmlBody());
+        $this->assertStringContainsString($link, $mail->getTextBody());
+        $this->assertStringNotContainsString('wire:navigate',$mail->getHtmlBody());
     }
 }

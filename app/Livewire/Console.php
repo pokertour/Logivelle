@@ -130,12 +130,12 @@ class Console extends Component
 
     private function projects()
     {
-        return DB::table('projects')->when(! auth()->user()->admin, fn ($q) => $q->whereIn('id', DB::table('members')->where('user_id', auth()->id())->select('project_id')));
+        return DB::table('projects')->when(! auth()->user()->admin, fn ($q) => $q->whereIn('id', \App\Access::members()->where('user_id', auth()->id())->select('project_id')));
     }
 
     private function members()
     {
-        return DB::table('members')->where('project_id', $this->project);
+        return \App\Access::members()->where('project_id', $this->project);
     }
 
     private function access()
@@ -180,11 +180,9 @@ class Console extends Component
     public function remove(int $id)
     {
         $this->manage();
-        $this->members()->where('user_id', $id)->delete();
-        DB::table('issues')->whereIn('stream_id', $this->streams()->select('id'))->where('assignee', $id)->update(['assignee' => null]);
+        DB::table('members')->where('project_id',$this->project)->where('user_id', $id)->delete();
+        \App\Access::clean($this->project, [$id]);
         Security::record('member.removed', 'project:'.$this->project.'/user:'.$id);
-        DB::table('subscriptions')->where('user_id', $id)->where('project_id', $this->project)->delete();
-        DB::table('read_tokens')->where('user_id', $id)->where('project_id', $this->project)->delete();
         $this->dispatch('toast', message: __('Saved'));
     }
 
@@ -410,6 +408,17 @@ class Console extends Component
         $current = $projects->firstWhere('id', $this->project);
         abort_if($this->project !== null && ! $current, 403);
         $streams = DB::table('streams')->whereIn('project_id', $projects->pluck('id'))->when($current, fn ($q) => $q->where('project_id', $current->id))->get(['id', 'project_id', 'name', 'heartbeat', 'deleting', 'ingest_mode', 'agents_only', 'api_only', 'preset', 'parser_id', 'retention_hours', 'key_expires_at', DB::raw('digest is not null as active')]);
+        $suggestions = [];
+        if ($this->showSettings && $access === 'admin' && mb_strlen(trim($this->email)) >= 3) {
+            $prefix = trim($this->email);
+            if (!preg_match('/[%_\\\\]/', $prefix)) {
+                $suggestions = User::whereLike('email',$prefix.'%')
+                    ->when(!auth()->user()->admin, fn($q) => $q->whereIn('id', \App\Access::members()
+                        ->whereIn('project_id',$projects->pluck('id'))->select('user_id')))
+                    ->orderBy('email')->limit(8)->pluck('email');
+            }
+        }
+        $direct = $this->showSettings && $access === 'admin' ? DB::table('members')->where('project_id',$this->project)->pluck('role','user_id') : [];
         $members = $access === 'admin' ? $this->members()->join('users', 'users.id', '=', 'members.user_id')->get(['user_id', 'email', 'role']) : [];
         foreach ($streams as $stream) {
             $stream->active = $stream->active && (! $stream->key_expires_at || $stream->key_expires_at > now()->toDateTimeString());
@@ -496,6 +505,6 @@ class Console extends Component
 
         $formats = $current && ($this->showSettings || $this->editor !== null)
             ? DB::table('parsers')->where('project_id', $current->id)->pluck('name', 'id') : [];
-        return view('livewire.console', compact('calendarDays','trends','previous','recentQueries','formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
+        return view('livewire.console', compact('direct','suggestions','calendarDays','trends','previous','recentQueries','formats','fieldHints','views','charts','start','width','end','ticks','agentLinked', 'received', 'series', 'access', 'projects', 'current', 'members', 'streams', 'rows', 'stats', 'selected','history','tickets','drivers','people'));
     }
 }

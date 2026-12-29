@@ -20,14 +20,17 @@ Look for HTTP 201 and accepted=1. The visible receipt panel checks every five se
 
 ## Route to several streams
 
+**Use as many streams as your application needs.** `app`, `security` and `schedule` are examples. You can rename them, omit them or add destinations such as `billing`, `imports` and `audit`. Each event goes to the stream identified by its key. A tag does not change the destination. All streams in an application share its ingestion quota.
+
 Open **Integrations** from the default stream, then check additional streams in the same application. Copy the generated configuration, helper and tests for your language. Logivelle generates aliases from stream names. Keep aliases stable in your application, even if a stream is renamed. Each stream enforces its own authentication policy. Each test has its own receipt. A copyable prompt for your AI coding agent includes the aliases and variable names without secret values.
 
-For example, use the following server secrets for streams named app and security. These names are examples. Keep secrets out of source control and prompts. Only use aliases selected by trusted server code. Do not accept a stream name from a request.
+For example, use the following server secrets for three standard streams named app, security and billing. These names are examples. Keep secrets out of source control and prompts. Only use aliases selected by trusted server code. Do not accept a stream name from a request.
 
 ~~~dotenv
 LOGIVELLE_URL=https://logs.example.org
 LOGIVELLE_KEY_APP=REPLACE_ME
 LOGIVELLE_KEY_SECURITY=REPLACE_ME
+LOGIVELLE_KEY_BILLING=REPLACE_ME
 ~~~
 
 | Client | Route an event to security |
@@ -38,6 +41,13 @@ LOGIVELLE_KEY_SECURITY=REPLACE_ME
 | Python | send('Access denied', 'warning', stream='security') |
 
 An explicit destination without a key fails locally. No other stream receives the message. Single-stream clients can still use LOGIVELLE_KEY. For Laravel, replace the previous listener and config together to avoid duplicate sends. Laravel's config maps arbitrary environment variable names to aliases.
+
+### Add another destination
+
+1. Create **billing** in **Streams and settings**. Select it alongside **app** and **security** in **Integrations**. Save its own key as `LOGIVELLE_KEY_BILLING` on the sender.
+2. Refresh the generated configuration. For the helpers above, replace the destination argument `security` with `billing` for payment events. Keep login events on `security`. For the PHP SDK, add `'billing' => getenv('LOGIVELLE_KEY_BILLING')` to the streams map and call `$logs->send('Invoice paid', stream: 'billing')`.
+3. With **logivelle/laravel**, publish the config once with `php artisan vendor:publish --tag=logivelle-config`. Add `billing` to the list used to build `$streams` in `config/logivelle.php`. Add `'payments' => 'billing'` to the existing `channels` map. Rebuild cached config and restart persistent workers. Run `php artisan logivelle:test billing`, then try `Log::channel('payments')->info('Invoice paid')`. A custom environment variable alone does not register a new channel.
+4. Verify the test in **billing** and check for duplicate forwarding in the other streams. Repeat for each new destination, following its own signing policy. Never reuse a key to target a different stream.
 
 ## Composer packages
 
