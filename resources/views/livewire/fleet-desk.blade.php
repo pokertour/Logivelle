@@ -1,5 +1,5 @@
 <div class="content space-y-5">
-    <div class="line flex-wrap"><h1><flux:icon.server-stack class="cue green"/>{{ __('Fleet operations') }}</h1>
+    <div class="line flex-wrap"><h1><flux:icon.server-stack class="cue green"/>Administration / {{ __('Fleet operations') }}</h1>
         <x-link class="btn" href="/admin/agents">{{ __('Configuration templates') }} →</x-link>
     </div>
     @if(!$a)<p>{{ __('Register an agent') }}</p>@else
@@ -24,7 +24,7 @@
                 </div>
                 <p class="muted">{{ __('Leave the group empty for independent updates. The daily window limits when an update can start.') }}</p>
                 @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
-                <button class="btn primary">{{ __('Save') }}</button>
+                <button class="btn primary ml-auto">{{ __('Save') }}</button>
             </form>
             @if($members->isNotEmpty())
                 <h3>{{ $a->cohort }} · {{ $members->count() }}</h3>

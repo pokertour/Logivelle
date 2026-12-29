@@ -47,9 +47,9 @@
 @if($selected->request_id)<x-link class="btn w-fit" :href="'/'.$selected->project_id.'/ops/tail?q='.rawurlencode('request_id:'.$selected->request_id)">{{ __('Related events') }} · {{ $selected->request_id }} →</x-link>@endif
 @if($access==='admin' && $current)
 @if($native)
-<x-link class="btn" :href="'/'.$current->id.'/pipeline?source='.$selected->stream_id.'&native=1#native-rules'">{{ __('Native JSON rules') }}</x-link>
+<x-link class="btn w-fit" :href="'/'.$current->id.'/pipeline?source='.$selected->stream_id.'&native=1#native-rules'">{{ __('Native JSON rules') }}</x-link>
 @else
-<x-link class="btn" :href="'/'.$current->id.'/pipeline?source='.$selected->stream_id.'&example='.$selected->id.'#studio'">{{ __('Test this log in the parser') }}</x-link>
+<x-link class="btn w-fit" :href="'/'.$current->id.'/pipeline?source='.$selected->stream_id.'&example='.$selected->id.'#studio'">{{ __('Test this log in the parser') }}</x-link>
 @endif
 @endif
 <p class="muted">{{ $selected->project }} / {{ $selected->stream }} · {{ $selected->environment }}</p>

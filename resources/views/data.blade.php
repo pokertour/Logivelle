@@ -1,5 +1,5 @@
 <div data-panel class="preferences space-y-5">
-<h1><flux:icon.arrow-down-tray class="cue green"/>{{ __('Exports and API') }}</h1>
+<h1><flux:icon.arrow-down-tray class="cue green"/>{{ $app->name }} / {{ __('Exports and API') }}</h1>
 <section class="card space-y-4">
 <h2><flux:icon.arrow-down-tray class="cue blue"/>{{ __('Export logs') }}</h2>
 <form method="get" action="/{{ $app->id }}/data/export/json" class="flex flex-wrap gap-3">

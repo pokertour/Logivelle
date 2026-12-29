@@ -4,8 +4,8 @@
 @if($global)
 <p class="muted">{{ __('Register the exact OAuth callback URL supplied by your AI client. Only trusted HTTPS or loopback destinations are allowed.') }}</p>
 <form data-panel-form method="post" action="/admin/security/mcp" class="flex flex-wrap gap-2">@csrf
-<input required class="ctrl" name="name" maxlength="80" placeholder="{{ __('Client name') }}">
-<input required type="url" class="ctrl grow" name="redirect" placeholder="https://…/oauth/callback">
+<input required class="ctrl" name="name" maxlength="80" aria-label="{{ __('Client name') }}" placeholder="{{ __('Client name') }}">
+<input required type="url" class="ctrl grow" name="redirect" aria-label="{{ __('Callback URL') }}" placeholder="https://…/oauth/callback">
 <button class="btn primary">{{ __('Add') }}</button>
 </form>
 @else

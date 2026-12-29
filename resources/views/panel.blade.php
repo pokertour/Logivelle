@@ -1,7 +1,7 @@
 @php($projectId = request()->route('project'))
 @if($projectId)
 <x-frame><x-shell>
-<x-slot:title>{{ $screen==='project-agents' ? 'Agents' : \App\Alerts::projects(auth()->user())->where('id',$projectId)->value('name') }}</x-slot:title>
+<x-slot:title>{{ ['project-agents'=>'Agents','diagnostics'=>__('Ingestion diagnostics'),'data'=>__('Exports and API')][$screen] }}</x-slot:title>
 <livewire:panel :screen="$screen" :resource="(int)$projectId"/>
 </x-shell></x-frame>
 @else

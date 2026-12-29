@@ -24,7 +24,7 @@
 </div>@endif
 </section>
 <section class="card space-y-2"><h2><flux:icon.circle-stack class="cue purple"/>{{ __('Backup and restore') }}</h2>
-<x-link class="btn" href="/admin/portability">{{ __("Data transfer") }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></x-link>
+<x-link class="btn w-fit" href="/admin/portability">{{ __("Data transfer") }} <flux:icon.arrow-up-right class="inline-block size-3.5 shrink-0 align-middle" aria-hidden="true"/></x-link>
 @php
 $engine=DB::getDriverName();
 $guide=\App\RecoveryGuide::commands($engine);

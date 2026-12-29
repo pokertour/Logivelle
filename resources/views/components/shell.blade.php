@@ -53,7 +53,9 @@
 <div role="status" x-cloak x-data="{online:navigator.onLine}" @offline.window="online=false" @online.window="online=true" x-show="!online" class="p-3 text-center text-amber-500">{{ __('Offline · displayed data may be out of date.') }}</div>
 <header class="line">
 <div class="flex items-center gap-3"><button class="mobile" aria-controls="navigation" :aria-expanded="menu" @click="menu=true" aria-label="Menu"><flux:icon.bars-3 class="size-5"/></button>
-<flux:icon.home class="size-4"/><span>/</span><x-link href="/">{{ __('Monitoring') }}</x-link> <span>/</span><b>{{ $title }}</b></div>
+<x-link href="/" aria-label="{{ __('Overview') }}"><flux:icon.home class="size-4"/></x-link><span>/</span>@if(request()->is('admin','admin/*'))<x-link href="/admin">Administration</x-link>
+@elseif($crumb = request()->route('project') ? \App\Alerts::projects(auth()->user())->where('id',request()->route('project'))->value('name') : null)<x-link class="crumb" href="/{{ (int) request()->route('project') }}">{{ $crumb }}</x-link>
+@else<x-link href="/">{{ __('Monitoring') }}</x-link>@endif <span>/</span><b>{{ $title }}</b></div>
 <div class="flex items-center gap-4">
 <button class="btn" aria-label="{{ __('Appearance') }}" title="{{ __('Appearance') }}" @click="$refs.appearance.showModal()"><flux:icon.adjustments-horizontal class="size-4"/></button><livewire:quick-find/>
 @if(request()->routeIs('home'))<span class="refresh"><i></i> {{ __('Refresh') }} · 30 s</span>@endif

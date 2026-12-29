@@ -1,5 +1,5 @@
 <div class="content space-y-5">
-    <h1><flux:icon.arrows-right-left class="cue green"/>{{ __('Data transfer') }}</h1>
+    <h1><flux:icon.arrows-right-left class="cue green"/>Administration / {{ __('Data transfer') }}</h1>
     <p class="muted">{{ __('Move stream settings without credentials or restore a separate database copy.') }}</p>
     @if($errors->any())<p role="alert" class="text-red-500">{{ $errors->first() }}</p>@endif
     <div class="grid gap-5 lg:grid-cols-2 items-start">
@@ -41,7 +41,7 @@
                 @if($restored)<p class="wrap-anywhere green">{{ __('Restored copy') }} · {{ $restored }}</p>@endif
             @endif
             <p class="muted">{{ __('The active database is unchanged. Check the restored data before switching.') }}</p>
-            <x-link class="btn" href="/admin/tools">{{ __('Recovery assistant') }} →</x-link>
+            <x-link class="btn w-fit" href="/admin/tools">{{ __('Recovery assistant') }} →</x-link>
         </section>
     </div>
 </div>

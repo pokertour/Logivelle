@@ -19,7 +19,7 @@ $size = function($n) {
 <span>{{ $s->preset ? ($labels[$s->preset]??ucfirst($s->preset)) : ($parsers[$s->parser_id]->name??__('Default')) }}<br><small class="muted">{{ $textCount ? __('Text received') : __('Text parser unused') }}</small></span><span>{{ $s->retention_hours??($app->days*24) }} h</span></div>
 @empty <p>{{ __('Add a stream in application settings first.') }}</p>@endforelse
 @if($admin && $streams->count())
-<div class="line flex-wrap gap-2">
+<div class="line flex-wrap gap-2 items-end">
 <label>{{ __('Native JSON rules') }} · {{ __('Stream') }}<select class="ctrl" wire:model.live="stream">@foreach($streams as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></label>
 <x-link class="btn" :href="'/'.$project.'/settings?edit='.$stream">{{ __('Edit stream') }} →</x-link>
 </div>

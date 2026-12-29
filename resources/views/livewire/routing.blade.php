@@ -1,5 +1,5 @@
 <div class="content space-y-5 routing">
-<div class="line flex-wrap"><h1><flux:icon.arrows-right-left class="cue green"/>{{ __('Stream routing') }}</h1>
+<div class="line flex-wrap"><h1><flux:icon.arrows-right-left class="cue green"/>{{ DB::table('projects')->where('id',$project)->value('name') }} / {{ __('Stream routing') }}</h1>
 <x-link class="btn" :href="'/'.$project.'/settings'">{{ __('Streams and settings') }}</x-link></div>
 <section class="card space-y-3">
 <div class="routing-source">
