@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class ToolsTest extends TestCase
@@ -121,6 +122,21 @@ class ToolsTest extends TestCase
         $this->post('/admin/users/'.$member->id, ['action' => 'delete', 'confirmation' => 'wrong'])->assertUnprocessable();
         $this->post('/admin/users/'.$member->id, ['action' => 'delete', 'confirmation' => $member->email])->assertRedirect('/admin');
         $this->assertDatabaseMissing('users', ['id' => $member->id]);
+    }
+
+    public function test_smtp_encryption_modes(): void
+    {
+        $input = ['action' => 'smtp', 'host' => 'relay.example.org', 'port' => 25, 'from' => 'support@example.org'];
+        foreach (['smtp' => [true, true, false], 'smtps' => [true, true, true], 'plain' => [false, false, false]] as $scheme => [$auto, $required, $implicit]) {
+            $this->post('/admin/tools', $input + ['scheme' => $scheme])->assertSessionHasNoErrors();
+            $transport = Mail::build(Instance::transport(Instance::get('smtp')))->getSymfonyTransport();
+            $this->assertSame($auto, $transport->isAutoTls());
+            $this->assertSame($required, $transport->isTlsRequired());
+            $this->assertSame($implicit, $transport->getStream()->isTLS());
+            $this->get('/admin/tools')->assertOk()->assertSee('<option value="plain" '.($scheme === 'plain' ? 'selected' : ''), false);
+        }
+        $this->post('/admin/tools', $input + ['scheme' => 'none'])->assertSessionHasErrors('scheme');
+        $this->assertSame('plain', Instance::get('smtp')['scheme']);
     }
 
     public function test_upgrade_only_removes_the_activation_setting(): void

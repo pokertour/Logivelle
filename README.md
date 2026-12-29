@@ -243,7 +243,7 @@ Confirm results in deployment history and the instance administrator inbox. A tr
 
 [Logivelle Agent](https://github.com/pokertour/Logivelle-Agent) forwards new lines from files, systemd units, Docker containers, stdin and UDP syslog. Use a dedicated agent key for managed mode or a stream key for legacy clients.
 
-Read the [operations guide](docs/maintenance.md) for portable SQLite backups, restoration, SMTP, release checks, dashboard preferences, account deletion, exports and scoped read tokens.
+Read the [operations guide](docs/maintenance.md) for portable SQLite backups, restoration, SMTP with or without TLS, release checks, dashboard preferences, account deletion, exports and scoped read tokens.
 
 | Maintenance | Exports and API | Dashboard widgets |
 | --- | --- | --- |

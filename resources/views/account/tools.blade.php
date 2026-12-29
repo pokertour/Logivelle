@@ -7,13 +7,14 @@
 </section>
 @include('account.geo')
 <section class="card space-y-4"><h2><flux:icon.envelope class="cue blue"/>SMTP</h2>
-<form data-panel-form method="post" class="space-y-3">@csrf
+<form data-panel-form method="post" class="space-y-3" x-data="{ scheme: @js($smtp['scheme']??'smtp') }">@csrf
 <div class="grid gap-3 sm:grid-cols-2">
 @foreach(['host'=>'Host','port'=>'Port','from'=>'Sender email','username'=>'Username','password'=>'Password'] as $name=>$title)
 <label>{{ __($title) }}<input class="ctrl w-full" type="{{ ['password'=>'password','port'=>'number','from'=>'email'][$name]??'text' }}" name="{{ $name }}" value="{{ $smtp[$name]??($name==='port'?587:'') }}" autocomplete="off" @required(!in_array($name,['username','password']))></label>
 @endforeach
-<label>TLS<select class="ctrl w-full" name="scheme"><option value="smtp">STARTTLS</option><option value="smtps" @selected(($smtp['scheme']??'')==='smtps')>SMTPS</option></select></label>
+<label>TLS<select class="ctrl w-full" name="scheme" x-model="scheme"><option value="smtp">STARTTLS</option><option value="smtps" @selected(($smtp['scheme']??'')==='smtps')>SMTPS</option><option value="plain" @selected(($smtp['scheme']??'')==='plain')>{{ __('None (unencrypted)') }}</option></select></label>
 </div>
+<p class="text-rose-500" x-show="scheme==='plain'" x-cloak>{{ __('Without TLS, SMTP sends credentials and messages in clear text. Use it only on a trusted network.') }}</p>
 <button name="action" value="smtp" class="btn primary">{{ __('Save') }}</button>
 </form>
 @if($smtp)
