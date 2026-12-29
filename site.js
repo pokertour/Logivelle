@@ -27,7 +27,7 @@ const captions = {
   health:'Track local disk capacity, pending alerts and scheduler health.',
   rules:'Group incidents, schedule maintenance and test rules against retained logs.',
   resolution:'Check the counts for all filtered pages and the entire application. Resolve active incidents without deleting logs.',
-  groups:'Invite users to several applications by email or assign roles per application. Custom OpenID Connect scopes are separate from Logivelle permissions.',
+  groups:'Select applications for invitations and search members and roles in the group editor. Custom OpenID Connect scopes are separate from Logivelle permissions.',
   deliveries:'Set quiet hours and inspect the last 50 personal delivery attempts.',
   storage:'Review stored bytes by codec and optionally convert existing archives.',
   volumes:'Search five compressed blocks at a time and inspect the matching events.',
@@ -39,7 +39,7 @@ const screenLink = document.querySelector('#screen')
 const mobile = window.matchMedia('(max-width: 600px)')
 const updateLink = () => {
   const { image } = document.querySelector('.views button[aria-pressed=true]').dataset
-  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0510'
+  screenLink.href = 'assets/' + image + (mobile.matches ? '-mobile' : '') + '.png?v=0511'
 }
 mobile.addEventListener('change', updateLink)
 updateLink()
@@ -47,9 +47,9 @@ for (const button of buttons) button.addEventListener('click', () => {
   for (const other of buttons) other.setAttribute('aria-pressed',String(other===button))
   const {image,alt} = button.dataset
   updateLink()
-  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0510'
+  screenLink.querySelector('source').srcset = 'assets/'+image+'-mobile.png?v=0511'
   const img = screenLink.querySelector('img')
-  img.src = 'assets/'+image+'.png?v=0510'
+  img.src = 'assets/'+image+'.png?v=0511'
   img.alt = alt
   document.querySelector('#caption').textContent = captions[image]
 })
