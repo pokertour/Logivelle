@@ -51,7 +51,7 @@ Under **My profile → Notifications**, enable monitor alerts for each desired c
 
 ## Releases and deployments
 
-![Versions](images/releases.png)
+![Deployments](images/releases.png)
 
 Send a deployment marker from CI after deployment. The endpoint accepts ten markers per minute per stream and returns HTTP 201. Markers do not tag subsequent events automatically. Send release and environment on each event.
 

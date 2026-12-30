@@ -1,7 +1,7 @@
 # Dashboard controls
 
 On Overview or an application dashboard, open the three-dot menu on mobile. Select a saved view or start from a template.
-![A named level widget on a filtered checkout dashboard](images/studio.png)
+![A named route widget on a filtered checkout dashboard](images/studio.png)
 
 
 - Changing the application keeps the selected stream only when it belongs to that application. On mobile, open **Filters** and select **Apply** to commit the draft. Custom periods use UTC and require the end to follow the start.
