@@ -178,7 +178,7 @@ In **Administration → Agents → Collector settings**, enable Docker, apply th
 
 #### Browse discovered sources
 
-![Discovered sources on a host with 121 entries](docs/images/discovery-fr.png)
+![Discovered sources on a host with 122 entries](docs/images/discovery-fr.png)
 
 Use **Available sources** or **Ignored sources** to browse unassigned inputs. Filter by type, combine search terms across names, aliases, projects and images, or jump to a page. Choose 8, 16 or 32 rows per page. Assigned sources appear below the inventory.
 
